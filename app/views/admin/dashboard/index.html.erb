@@ -107,6 +107,17 @@
             <td class="px-4 py-1.5 font-bold border-t border-gray-400">Total</td>
             <td class="px-4 py-1.5 text-right font-bold border-t border-gray-400"><%= @link_check ? counts["total"].to_i : "—" %></td>
           </tr>
+          <%# Visits to addresses that don't exist (NotFoundHit), not part of the
+              links check's Total above. Always opens the 404 list. %>
+          <tr class="border-t border-dashed border-gray-300 <%= @recent_404s.positive? ? 'bg-amber-50/60' : '' %>" data-test="dashboard-not-found">
+            <td class="px-4 py-1.5">
+              <%= link_to "404s (last 30 days)", admin_not_found_hits_path,
+                    class: "#{@recent_404s.positive? ? 'text-amber-900' : 'text-gray-900'} hover:underline" %>
+            </td>
+            <td class="px-4 py-1.5 text-right w-24 <%= @recent_404s.positive? ? 'text-amber-700' : 'text-green-700' %>">
+              <%= @recent_404s %>
+            </td>
+          </tr>
         </tbody>
       </table>
       <div class="px-4 pt-1 pb-3 bg-[#fffdf9] flex items-center gap-3 text-xs">
@@ -117,8 +128,6 @@
         <%= button_to "[ CHECK NOW ]", admin_check_links_path, method: :post,
               form_class: "shrink-0",
               class: "text-blue-700 hover:underline whitespace-nowrap cursor-pointer" %>
-        <%= link_to "404s", admin_not_found_hits_path,
-              class: "text-blue-700 hover:underline whitespace-nowrap", data: { test: "dashboard-not-found" } %>
         <%= link_to "View links →", admin_links_path,
               class: "uppercase text-xs px-2 py-1 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs no-underline text-gray-900 whitespace-nowrap" %>
       </div>

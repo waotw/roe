@@ -24,6 +24,19 @@ class NotFoundHit < ApplicationRecord
 
   scope :listed, -> { where(ignored_at: nil) }
 
+  # What the 404 list shows: not ignored, and not already redirected (a rule
+  # added in redirects.yml by hand answers the address before it can 404).
+  def self.waiting
+    redirected = RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") }
+    listed.order(hits: :desc, last_seen_at: :desc).reject { |hit| redirected.include?(hit.path) }
+  end
+
+  # The dashboard's count: addresses on the list visited in the last 30 days,
+  # so ones nobody asks for any more don't keep it amber.
+  def self.recent_count(since: 30.days.ago)
+    waiting.count { |hit| hit.last_seen_at >= since }
+  end
+
   def self.record!(path, referrer: nil, user_agent: nil)
     path = path.to_s.split("?", 2).first.to_s.chomp("/")
     path = "/" if path.empty?

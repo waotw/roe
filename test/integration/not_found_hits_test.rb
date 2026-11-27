@@ -60,6 +60,18 @@ class NotFoundHitsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/about"
   end
 
+  test "the dashboard counts addresses visited in the last 30 days, and the row opens the list" do
+    NotFoundHit.record!("/recent", user_agent: "Mozilla")
+    NotFoundHit.record!("/stale", user_agent: "Mozilla")
+    NotFoundHit.where(path: "/stale").update_all(last_seen_at: 40.days.ago)
+    sign_in_as(User.take)
+
+    get admin_root_path
+
+    assert_select "[data-test=dashboard-not-found] a[href=?]", admin_not_found_hits_path, text: "404s (last 30 days)"
+    assert_select "[data-test=dashboard-not-found] td", text: "1"
+  end
+
   test "IGNORE leaves it a 404 and takes it off the list" do
     get "/never-mind", headers: BROWSER
     sign_in_as(User.take)

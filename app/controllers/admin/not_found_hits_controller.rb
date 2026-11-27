@@ -5,9 +5,7 @@
 # (SiteSync::RedirectMerge). Most useful on live, where visitors are.
 class Admin::NotFoundHitsController < Admin::BaseController
   def index
-    redirected = RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") }
-    @hits = NotFoundHit.listed.order(hits: :desc, last_seen_at: :desc)
-                       .reject { |hit| redirected.include?(hit.path) }
+    @hits = NotFoundHit.waiting
     @ignored = NotFoundHit.where.not(ignored_at: nil).count
   end
 
