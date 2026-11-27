@@ -117,6 +117,8 @@
         <%= button_to "[ CHECK NOW ]", admin_check_links_path, method: :post,
               form_class: "shrink-0",
               class: "text-blue-700 hover:underline whitespace-nowrap cursor-pointer" %>
+        <%= link_to "404s", admin_not_found_hits_path,
+              class: "text-blue-700 hover:underline whitespace-nowrap", data: { test: "dashboard-not-found" } %>
         <%= link_to "View links →", admin_links_path,
               class: "uppercase text-xs px-2 py-1 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs no-underline text-gray-900 whitespace-nowrap" %>
       </div>

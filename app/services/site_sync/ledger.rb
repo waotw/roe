@@ -36,7 +36,11 @@ module SiteSync
     #                       own content, so copying it would overwrite one
     #                       side's tags with the other's. SiteSync::TagMerge
     #                       combines the two after the content has moved.
-    EXCLUDED_PATHS = %w[system/secrets media/images/variants system/global/tags.yml].freeze
+    #   - system/global/redirects.yml  the redirect rules. Both sides add
+    #                       rules (renames, ADD REDIRECT on live's 404 list),
+    #                       so SiteSync::RedirectMerge merges them rule by
+    #                       rule instead.
+    EXCLUDED_PATHS = %w[system/secrets media/images/variants system/global/tags.yml system/global/redirects.yml].freeze
 
     # Roe's bundled documentation — 85 files a site may not want to carry.
     # Kept off the wire unless the site publishes them.
@@ -49,7 +53,8 @@ module SiteSync
     #   - .last_deploy.yml tracks local deploy state, environment-specific
     #   - .tags-synced.json the tag list both sides agreed at the last sync
     #                     (SiteSync::TagMerge), kept by the writing computer
-    EXCLUDED_FILES = %w[.DS_Store .sync-state.json .last_deploy.yml .tags-synced.json].freeze
+    #   - .redirects-synced.json  the same for redirects (SiteSync::RedirectMerge)
+    EXCLUDED_FILES = %w[.DS_Store .sync-state.json .last_deploy.yml .tags-synced.json .redirects-synced.json].freeze
 
     class << self
       def current

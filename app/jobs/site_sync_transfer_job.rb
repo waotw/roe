@@ -35,6 +35,7 @@ class SiteSyncTransferJob < ApplicationJob
     realigning_mtimes:   "Aligning file timestamps…",
     reconciling_content: "Updating the database to match new files…",
     merging_tags:        "Combining the tag lists…",
+    merging_redirects:   "Combining the redirects…",
     notifying_peer:      "Notifying peer to refresh its ledger…",
     backing_up_database: "Backing up live database (encrypted)…",
     # SiteSyncRewindJob, which shares this status.
@@ -114,6 +115,9 @@ class SiteSyncTransferJob < ApplicationJob
     # deleted on one side). tags.yml itself is never copied.
     update_step(:merging_tags)
     SiteSync::TagMerge.run!
+    # redirects.yml the same way: rules added on either side are kept.
+    update_step(:merging_redirects)
+    SiteSync::RedirectMerge.run!
 
     # Phantom-mtime realignment. A peer-side rewrite during reconcile (e.g. a
     # config file re-serialized by ContentSync) can leave a file byte-identical

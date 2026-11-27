@@ -60,6 +60,8 @@ class ApplicationController < ActionController::Base
   def render_not_found
     return render_plain_not_found if request.path.start_with?("/admin") || !request.format.html? || file_address?
 
+    # Visits only: a HEAD is a check, not someone arriving at the page.
+    NotFoundHit.record!(request.path, referrer: request.referer, user_agent: request.user_agent) if request.request_method == "GET"
     @page = not_found_page
     render "errors/not_found", layout: "site", status: :not_found, formats: [ :html ]
   rescue StandardError => e

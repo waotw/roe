@@ -76,6 +76,18 @@ class RedirectManager
     r.is_a?(Hash) ? r : {}
   end
 
+  # Every rule at once, in this order: the merged list Site Sync agreed
+  # (SiteSync::RedirectMerge). Anything else in the file is kept.
+  def self.replace!(rules) = new.replace!(rules)
+
+  def replace!(rules)
+    data = read
+    data["redirects"] = rules
+    written = SiteFile.write(CONFIG_PATH, dump(data))
+    reload! if written
+    written
+  end
+
   private
 
   def read
