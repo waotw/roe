@@ -34,7 +34,8 @@ module SystemPages
     "donation-success" => { purpose: "after a donation", file: "donation-success", url_name: "donation-success" },
     "donation-cancel" => { purpose: "when a donation is cancelled", file: "donation-cancel", url_name: "donation-cancel" },
     "archive" => { purpose: "as \"View all\" for a collection with no filters", file: "archive", url_name: "archive" },
-    "store" => { purpose: "as the store, linked from every product's breadcrumbs", file: "store", url_name: "store" }
+    "store" => { purpose: "as the store, linked from every product's breadcrumbs", file: "store", url_name: "store" },
+    "not_found" => { purpose: "when a page can't be found (404)", file: "404", url_name: "404" }
   }.freeze
 
   module_function

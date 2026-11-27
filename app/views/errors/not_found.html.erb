@@ -1,5 +1,17 @@
-<div class="error-page">
-  <h1>404 - Page Not Found</h1>
-  <p>Sorry, the page you're looking for doesn't exist.</p>
-  <p><%= link_to "Return to home page", "/" %></p>
-</div>
+<%# The 404 page. A page marked `page_type: not_found` replaces Roe's own
+    message: it's drawn like any page, so owners write their own words.
+    .error-page has shipped; keep it on both. %>
+<% if @page %>
+  <article class="<%= [ "page", "error-page", @page.name_class, "page-type-not-found" ].compact.join(" ") %>">
+    <div class="content">
+      <%= render_content_layout(@page) %>
+    </div>
+  </article>
+<% else %>
+  <%# COPY: the built-in 404 page %>
+  <div class="error-page">
+    <h1>Page not found</h1>
+    <p>There's nothing at this address. It may have moved, or the link may be wrong.</p>
+    <p><%= link_to "Go to the home page", "/" %></p>
+  </div>
+<% end %>

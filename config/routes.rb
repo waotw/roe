@@ -635,6 +635,13 @@ Rails.application.routes.draw do
   post "webhooks/snipcart/:token", to: "webhooks/snipcart#create", as: :snipcart_webhook
   post "webhooks/snipcart", to: "webhooks/snipcart#create"
 
-  # Pages catch-all (MUST BE LAST)
+  get "sitemap.xml", to: "sitemaps#show", format: false, as: :sitemap
+
+  # Pages catch-all (MUST BE LAST, but for the 404 below)
   get ":url_name", to: "pages#show", as: :page
+
+  # Anything else is the site's 404 page, not Rails' plain one. /rails/ is
+  # left to Rails' own routes, which are drawn after these.
+  get "*path", to: "errors#not_found", format: false,
+               constraints: ->(request) { !request.path.start_with?("/rails/") }
 end

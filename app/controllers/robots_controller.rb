@@ -16,12 +16,8 @@ class RobotsController < ApplicationController
 
   private
 
-  # Only static builds produce a sitemap.xml; pointing at one that isn't there
-  # is worse than saying nothing.
+  # Served here (SitemapsController) and written by static builds alike.
   def sitemap_url
-    return nil unless SiteConfig.get("static_generation_enabled")
-
-    base = SiteConfig.get("url").to_s.strip
-    base.present? ? "#{base.chomp('/')}/sitemap.xml" : nil
+    "#{helpers.full_site_url.chomp('/')}/sitemap.xml"
   end
 end
