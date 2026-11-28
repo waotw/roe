@@ -35,7 +35,6 @@ class Admin::ThemeReferenceController < Admin::BaseController
 
   # The site layout draws flash messages itself, so the Layout page shows
   # them by setting real ones for this request only.
-  # COPY: example flash messages
   def show_flash_examples
     flash.now[:notice] = "A notice, as shown after a form is sent"
     flash.now[:alert] = "An alert, as shown when something went wrong"

@@ -63,8 +63,6 @@ class ApplicationController < ActionController::Base
     # Visits only: a HEAD is a check, not someone arriving at the page.
     NotFoundHit.record!(request.path, referrer: request.referer, user_agent: request.user_agent) if request.request_method == "GET"
     @page = not_found_page
-    # COPY: the 404 page's browser tab, without a page of the owner's
-    # (a not_found page's own title is used when there is one).
     @page_heading = "Page not found" unless @page
     render "errors/not_found", layout: "site", status: :not_found, formats: [ :html ]
   rescue StandardError => e

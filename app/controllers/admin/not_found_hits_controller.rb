@@ -14,8 +14,7 @@ class Admin::NotFoundHitsController < Admin::BaseController
   def redirect
     hit = NotFoundHit.find_by!(path: params[:path].to_s)
     to = params[:to].to_s.strip
-    # COPY: 404 list notices
-    return redirect_to(admin_not_found_hits_path, alert: "Choose where #{hit.path} should go.") if to.empty?
+    return redirect_to(admin_not_found_hits_path, alert: "Choose a new URL where #{hit.path} should be sent.") if to.empty?
 
     result = RedirectManager.add_301(from: hit.path, to: to)
     if result.from == result.to

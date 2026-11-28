@@ -73,7 +73,7 @@ class RoeDocsLinksTest < ActiveSupport::TestCase
 
     assert_equal [ :site_name ], check.problems.map { |p| p[:type] }
     refute check.broken?
-    assert_includes check.report_lines, "    welcome is a post on the site, not a doc, so this card only shows on a site that has it"
+    assert_includes check.report_lines, "    welcome: this post is on this site, so this card only shows on a site that has it"
     assert check.report_lines.any? { |l| l.start_with?("NEEDS THE SITE'S OWN POSTS OR PAGES (1,") }
   end
 

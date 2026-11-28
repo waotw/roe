@@ -608,7 +608,6 @@ def step_links
   end
 
   report = out.lines.map(&:rstrip).reject(&:empty?)
-  # COPY: links step
   bad("Broken links or missing media in the docs:")
   list(report, 40)
   say "Fix them in site/documentation/roe/, then check again."

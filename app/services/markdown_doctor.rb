@@ -398,8 +398,7 @@ class MarkdownDoctor
       next unless name
 
       if @site_names&.call(:card, nil)
-        # COPY: card name in text that ships to many sites
-        site_name_issue(name, line_num, "a post on the site, not a doc, so this card only shows on a site that has it")
+        site_name_issue(name, line_num, "this post is on this site, so this card only shows on a site that has it")
       else
         name_issue(name, line_num, missing: "so the card can't show it")
       end
@@ -407,14 +406,13 @@ class MarkdownDoctor
   end
 
   def site_name_issue(name, line_num, what)
-    @issues << { type: :site_name, line: line_num, target: name, message: "#{name} is #{what}" }
+    @issues << { type: :site_name, line: line_num, target: name, message: "#{name}: #{what}" }
   end
 
   # A name that matches nothing, or more than one thing. Shared by cards and
   # `order:`, which read names the same way (ItemName).
   def name_issue(name, line_num, missing:)
     found = Array(@name_matches.call(name))
-    # COPY: name check messages
     if found.empty?
       @issues << { type: :broken_internal_link, line: line_num, target: name,
                    message: "#{name} doesn't match a post, page, product or doc, #{missing}" }
@@ -466,8 +464,7 @@ class MarkdownDoctor
       next if name.empty? || name.match?(MENU_ENTRY_LINK_RE) || SORT_KEYWORDS.include?(name.downcase)
 
       if site
-        # COPY: order name in text that ships to many sites
-        site_name_issue(name, line_num, "a page on the site, not a doc, so this list only shows it on a site that has it")
+        site_name_issue(name, line_num, "this is a page on this site, so this list only shows it on a site that has this page")
       else
         name_issue(name, line_num, missing: "so it's left out")
       end
@@ -512,9 +509,8 @@ class MarkdownDoctor
         state, detail = @address_status.call(path)
         if state == :moved
           replacement = detail + target.delete_prefix(path)
-          # COPY: old address message
           @issues << { type: :old_address, line: line_num, target: target, replacement: replacement,
-                       message: "#{target} still works, but it's an old address. Change it to #{replacement}" }
+                       message: "#{target} still works, but it's an old url pattern. Change it to #{replacement}" }
           next
         end
         issue = internal_link_issue(state, nil, target)
@@ -540,7 +536,6 @@ class MarkdownDoctor
       paths.compact.map(&:strip).uniq.each do |path|
         next if @media_exists.call(media_path(path))
 
-        # COPY: missing media message
         @issues << { type: :missing_media, line: line_num, target: path,
                      message: "#{path} isn't in the media library" }
       end
@@ -585,7 +580,6 @@ class MarkdownDoctor
   end
 
   def internal_link_issue(state, detail, shown)
-    # COPY: link check messages
     case state
     when :missing
       { type: :broken_internal_link, message: "#{shown} doesn't match a post, page, product or doc, so it shows as plain text" }

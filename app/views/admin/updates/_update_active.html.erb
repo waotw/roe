@@ -24,11 +24,10 @@
       </p>
     </div>
 
-    <%# COPY: shown when the new version's installer has been quiet for 10 minutes %>
     <p class="text-sm text-amber-900 mb-4 <%= 'hidden' unless @handoff&.slow %>"
        data-updates-target="slowNotice" data-test="update-slow">
       This is taking longer than usual. It may still be working: the log
-      below shows what it's doing.
+      below shows what is happening.
     </p>
     <div class="text-sm text-amber-900 mb-4 [&_a]:underline <%= 'hidden' unless @handoff&.help %>"
          data-updates-target="help" data-test="update-help">
@@ -68,7 +67,6 @@
   <%# An update the new version ran itself, which stopped partway or couldn't
       roll itself back. The commands work from any terminal. %>
   <div class="bg-red-50 border border-red-200 rounded-xs p-6" data-test="update-failed-handoff">
-    <%# COPY: an update that stopped or couldn't roll back %>
     <h3 class="text-sm font-semibold text-red-900 mb-2">
       <%= @handoff.interrupted ? "The update stopped partway" : "The update didn't finish" %>
     </h3>

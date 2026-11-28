@@ -512,7 +512,6 @@ class Admin::MediumController < Admin::BaseController
     end
 
     count = VideoVariantGenerator.optimize_all!
-    # COPY: OPTIMIZE VIDEOS result
     notice = if count.zero?
       "Every video is already optimized."
     else

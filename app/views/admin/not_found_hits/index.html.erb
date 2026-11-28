@@ -6,8 +6,7 @@
     <div class="sm:flex-auto font-sans">
       <h1 class="text-3xl font-bold text-gray-900">404s</h1>
       <p class="mt-2 text-sm text-gray-700">
-        Addresses visitors asked for that don't exist on this site, most asked-for first.
-        Give one a redirect and its visitors arrive at the right page.
+        URLs that cound not be found and served the 404 (page not found) page. You can assign a redirect to any URL that recieved a 404 below.
         <% if @redirected.positive? %>
           <span data-test="not-found-redirected"><%= pluralize(@redirected, "address") %> redirected so far.</span>
         <% end %>
@@ -37,8 +36,6 @@
       </thead>
       <tbody class="divide-y divide-gray-100">
         <% if @hits.empty? %>
-          <%# COPY: empty list. Says when earlier 404s were dealt with, so an
-              empty list doesn't read as "there never were any". %>
           <tr><td colspan="4" class="px-3 py-2 text-green-700" data-test="not-found-empty">
             <% if @redirected.positive? && @ignored.positive? %>
               None. No new visitors have hit your 404 (page not found) page. Previous 404s have been redirected or ignored.

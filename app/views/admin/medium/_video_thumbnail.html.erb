@@ -26,7 +26,6 @@
   <% else %>
     <span class="text-4xl">🎬</span>
   <% end %>
-  <%# COPY: small status label on a video thumbnail %>
   <% if optimizing %>
     <span class="absolute top-1 right-1 font-mono text-[10px] uppercase px-1 bg-black/70 text-amber-300 rounded-xs">optimizing <%= video[:percent] %>%</span>
     <span class="absolute bottom-0 left-0 h-1 bg-amber-400" style="width: <%= video[:percent] %>%"></span>

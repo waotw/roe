@@ -1,15 +1,14 @@
 <% content_for :title, "Imports" %>
-<%# COPY: Imports page heading, intro, and each importer's title + description %>
 <% importers = [
   { title: "Substack",
     path: admin_imports_path,
-    text: "Upload your Substack export ZIP. Brings in posts, members and newsletter history, in steps you review." },
+    text: "Upload your Substack export ZIP. Roe will import posts, members and newsletter history, step-by-step. You can review each step and choose settings as you go." },
   { title: "Feed",
     path: admin_feed_imports_path,
-    text: "Paste an RSS or Atom feed URL, or an Apple Podcasts link. Episodes come in as podcast posts, everything else as articles." },
+    text: "Paste an RSS or Atom feed URL, or an Apple Podcasts link. Episodes come in as posts with post_type: podcast, everything else has post_type: article." },
   { title: "Files",
     path: admin_file_imports_path,
-    text: "Upload a ZIP of markdown or HTML: a blog export, a static site, a folder of notes. Bundled images and media come with it." },
+    text: "Upload a ZIP of markdown or HTML: a blog export, a static site, a folder of notes. Bundled images and media are imported as well." },
   { title: "Media",
     path: admin_media_imports_path,
     text: "Download the external images, audio and video linked in your posts, pages and products into your media library, and update the links." }

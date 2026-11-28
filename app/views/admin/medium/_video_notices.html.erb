@@ -9,7 +9,6 @@
   <div id="video-notices" class="mt-3 border rounded-xs p-3 <%= failed.any? && done.empty? ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200' %>">
     <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <%# COPY: video-optimized notice heading %>
         <h3 class="text-sm font-semibold <%= done.any? ? 'text-green-900' : 'text-red-900' %>">
           <% if done.any? %>
             <%= done.one? ? "Video optimized" : "#{done.size} videos optimized" %>

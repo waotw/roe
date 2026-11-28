@@ -106,6 +106,24 @@ class SitemapAndNotFoundTest < ActionDispatch::IntegrationTest
     assert_not_includes locs, "https://example.com/sm-lost"
   end
 
+  test "only page_type: not_found makes a page the 404 page, not its file or url_name" do
+    SystemPages.stubs(:installed).returns(nil)
+    write("pages/sm-plain.md", "title: Missing\nurl_name: \"404\"\nstatus: published\n", "Not the 404 page.")
+
+    get "/sm-no-such-page"
+    assert_response :not_found
+    assert_no_match "Not the 404 page.", response.body
+    assert_nil SystemPages.find("not_found")
+  end
+
+  test "a page titled with a number (title: 404) still loads" do
+    write("pages/sm-404.md", "title: 404\nstatus: published\npage_type: not_found\n", "Numbered.")
+
+    get "/sm-no-such-page"
+    assert_response :not_found
+    assert_match "Numbered.", response.body
+  end
+
   test "a draft 404 page isn't used" do
     write("pages/sm-404.md", "title: Lost?\nurl_name: sm-lost\nstatus: draft\npage_type: not_found\n", "Custom words.")
 

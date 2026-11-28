@@ -80,10 +80,6 @@ class Post < ApplicationRecord
       metadata_fields: [
         { name: "audio", type: :text, required: true, label: "Audio File",
           hint: "Path to audio file (e.g., /media/audio/episode-1.mp3)" },
-        # COPY: video field hint (podcast)
-        # auto_add: false — shown when the post has a video, otherwise
-        # offered in + Add Field rather than added to every podcast
-        # (metadata_editor_controller#updateFieldVisibility).
         { name: "video", type: :text, label: "Video File", auto_add: false,
           hint: "Optional. Adds a video version of this episode: a file (e.g., /media/video/episode-1.mp4) or a YouTube link. The site renders video when present; the RSS feed still uses the audio file." },
         { name: "duration", type: :text, required: true, label: "Duration",  # ← Mark as required
@@ -162,7 +158,6 @@ class Post < ApplicationRecord
       description: "Article with featured video player",
       icon: "🎬",
       metadata_fields: [
-        # COPY: video field label + hint (video post)
         { name: "video", type: :text, required: true, label: "Video",
           hint: "A video file (e.g., /media/video/my-video.mp4) or a YouTube link from its Share button" },
         { name: "duration", type: :text, label: "Duration",

@@ -259,7 +259,8 @@ module HasMetadata
 
   def calculate_url_name
     if metadata["title"].present?
-      metadata["title"].parameterize
+      # .to_s: a title YAML reads as a number (`title: 404`).
+      metadata["title"].to_s.parameterize
     else
       File.basename(file_path, ".md")
     end
