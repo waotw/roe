@@ -2,18 +2,24 @@ import { Controller } from "@hotwired/stimulus";
 import { load, loaded, rank, detail } from "markdown_editor/link_targets";
 
 // The link list for a field that takes an address, not Markdown: the 404
-// list's "Redirect to". Typing / opens the same list as the editor
-// (link_targets.js); picking writes the item's address (/posts/x, /about).
-// Anything else typed is left alone, so a full https:// address works too.
+// list's "Redirect to". The same list as the editor (link_targets.js), open
+// as soon as the field has the cursor, no / needed; typing narrows it, and
+// picking writes the item's address (/posts/x, /about). An address nothing
+// matches (https://elsewhere…) closes the list and is kept as typed.
 //
 // Its own controller, on the table, listening for every text field in it.
 export default class extends Controller {
   connect() {
     this.onInput = (e) => this.update(e.target);
+    this.onFocus = (e) => this.update(e.target);
+    // A click on a field that already has the cursor (after Escape) reopens it.
+    this.onClick = (e) => this.update(e.target);
     this.onKey = (e) => this.key(e);
     this.onBlur = () => setTimeout(() => this.close(), 150);
     this.onScroll = () => this.place();
     this.element.addEventListener("input", this.onInput);
+    this.element.addEventListener("focusin", this.onFocus);
+    this.element.addEventListener("click", this.onClick);
     this.element.addEventListener("keydown", this.onKey, true);
     this.element.addEventListener("focusout", this.onBlur);
     window.addEventListener("scroll", this.onScroll, true);
@@ -21,6 +27,8 @@ export default class extends Controller {
 
   disconnect() {
     this.element.removeEventListener("input", this.onInput);
+    this.element.removeEventListener("focusin", this.onFocus);
+    this.element.removeEventListener("click", this.onClick);
     this.element.removeEventListener("keydown", this.onKey, true);
     this.element.removeEventListener("focusout", this.onBlur);
     window.removeEventListener("scroll", this.onScroll, true);
@@ -29,11 +37,10 @@ export default class extends Controller {
 
   async update(el) {
     if (!(el instanceof HTMLInputElement) || el.type !== "text") return;
-    const value = el.value;
-    if (!value.startsWith("/")) return this.close();
     if (!loaded()) await load();
 
-    const list = rank(value, null);
+    // rank() ignores a leading /, so "/about" and "about" find the same.
+    const list = rank(el.value, null);
     if (!list.length) return this.close();
     this.open(el, list);
   }
@@ -116,7 +123,6 @@ export default class extends Controller {
     if (!item || !this.input) return;
     this.input.value = item.address;
     this.close();
-    this.input.focus();
   }
 
   close() {

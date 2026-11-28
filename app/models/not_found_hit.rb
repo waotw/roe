@@ -24,11 +24,23 @@ class NotFoundHit < ApplicationRecord
 
   scope :listed, -> { where(ignored_at: nil) }
 
-  # What the 404 list shows: not ignored, and not already redirected (a rule
-  # added in redirects.yml by hand answers the address before it can 404).
+  # What the 404 list shows: not ignored, and not redirected. A redirected
+  # address is kept (not deleted) so the list can say its 404s were dealt
+  # with; it can't 404 again while the rule is there, and shows up again if
+  # the rule is taken out of redirects.yml.
   def self.waiting
-    redirected = RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") }
+    redirected = redirected_paths
     listed.order(hits: :desc, last_seen_at: :desc).reject { |hit| redirected.include?(hit.path) }
+  end
+
+  # How many addresses on the list now have a redirect.
+  def self.redirected_count
+    redirected = redirected_paths
+    listed.pluck(:path).count { |path| redirected.include?(path) }
+  end
+
+  def self.redirected_paths
+    RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") }.to_set
   end
 
   # The dashboard's count: addresses on the list visited in the last 30 days,

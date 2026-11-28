@@ -7,6 +7,7 @@ class Admin::NotFoundHitsController < Admin::BaseController
   def index
     @hits = NotFoundHit.waiting
     @ignored = NotFoundHit.where.not(ignored_at: nil).count
+    @redirected = NotFoundHit.redirected_count
   end
 
   # POST /admin/404s/redirect — path, to.
@@ -20,7 +21,7 @@ class Admin::NotFoundHitsController < Admin::BaseController
     if result.from == result.to
       redirect_to admin_not_found_hits_path, alert: "#{hit.path} can't redirect to itself."
     else
-      hit.destroy
+      # Kept: the list counts it as redirected (NotFoundHit.waiting).
       redirect_to admin_not_found_hits_path, notice: "#{result.from} now goes to #{result.to}."
     end
   end

@@ -8,12 +8,15 @@
       <p class="mt-2 text-sm text-gray-700">
         Addresses visitors asked for that don't exist on this site, most asked-for first.
         Give one a redirect and its visitors arrive at the right page.
+        <% if @redirected.positive? %>
+          <span data-test="not-found-redirected"><%= pluralize(@redirected, "address") %> redirected so far.</span>
+        <% end %>
       </p>
     </div>
     <div class="mt-4 sm:mt-0 sm:ml-4 flex items-center gap-4 text-xs">
       <%= link_to "Links", admin_links_path, class: "text-blue-700 hover:underline" %>
       <%= link_to "redirects.yml", admin_edit_redirects_config_path, class: "text-blue-700 hover:underline" %>
-      <% if @hits.any? || @ignored.positive? %>
+      <% if @hits.any? || @ignored.positive? || @redirected.positive? %>
         <%= button_to "[ CLEAR LIST ]", admin_clear_not_found_hits_path, method: :delete,
               form: { data: { turbo_confirm: "Clear the 404 list?" } },
               data: { test: "not-found-clear" },
@@ -34,7 +37,19 @@
       </thead>
       <tbody class="divide-y divide-gray-100">
         <% if @hits.empty? %>
-          <tr><td colspan="4" class="px-3 py-2 text-green-700" data-test="not-found-empty">None. No visitor has asked for an address that isn't here.</td></tr>
+          <%# COPY: empty list. Says when earlier 404s were dealt with, so an
+              empty list doesn't read as "there never were any". %>
+          <tr><td colspan="4" class="px-3 py-2 text-green-700" data-test="not-found-empty">
+            <% if @redirected.positive? && @ignored.positive? %>
+              None. No new visitors have hit your 404 (page not found) page. Previous 404s have been redirected or ignored.
+            <% elsif @redirected.positive? %>
+              None. No new visitors have hit your 404 (page not found) page. Redirects have been created for all previous 404s.
+            <% elsif @ignored.positive? %>
+              None. No new visitors have hit your 404 (page not found) page.
+            <% else %>
+              None. No visitor has hit your 404 (page not found) page.
+            <% end %>
+          </td></tr>
         <% end %>
         <% @hits.each do |hit| %>
           <tr class="align-top" data-test="not-found-row">
@@ -50,8 +65,8 @@
               <div class="flex flex-wrap items-center gap-2">
                 <%= form_with url: admin_redirect_not_found_hit_path, method: :post, class: "flex items-center gap-2" do |f| %>
                   <%= f.hidden_field :path, value: hit.path %>
-                  <%= f.text_field :to, placeholder: "/ to choose a page", autocomplete: "off",
-                        class: "w-56 border border-gray-300 rounded-xs px-2 py-1 text-xs",
+                  <%= f.text_field :to, placeholder: "Choose a page or type an address", autocomplete: "off",
+                        class: "w-72 border border-gray-300 rounded-xs px-2 py-1 text-xs",
                         data: { test: "not-found-to" } %>
                   <%= f.submit "ADD REDIRECT", data: { test: "not-found-redirect" },
                         class: "uppercase text-xs px-2 py-1 border border-gray-800 bg-blue-200 hover:bg-blue-300 rounded-xs cursor-pointer" %>

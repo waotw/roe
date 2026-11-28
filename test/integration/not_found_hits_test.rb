@@ -54,10 +54,13 @@ class NotFoundHitsTest < ActionDispatch::IntegrationTest
     post admin_redirect_not_found_hit_path, params: { path: "/old-contact", to: "/about" }
     assert_redirected_to admin_not_found_hits_path
     assert_equal "/about", RedirectManager.rules.dig("/old-contact", "to")
-    assert_not NotFoundHit.exists?(path: "/old-contact")
 
     get "/old-contact"
     assert_redirected_to "/about"
+
+    get admin_not_found_hits_path
+    assert_select "[data-test=not-found-path]", count: 0
+    assert_select "[data-test=not-found-empty]", /Redirects have been created for all previous 404s/
   end
 
   test "the dashboard counts addresses visited in the last 30 days, and the row opens the list" do
@@ -70,6 +73,13 @@ class NotFoundHitsTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-test=dashboard-not-found] a[href=?]", admin_not_found_hits_path, text: "404s (last 30 days)"
     assert_select "[data-test=dashboard-not-found] td", text: "1"
+  end
+
+  test "an empty list that never had a 404 says so" do
+    sign_in_as(User.take)
+    get admin_not_found_hits_path
+
+    assert_select "[data-test=not-found-empty]", /No visitor has hit your 404/
   end
 
   test "IGNORE leaves it a 404 and takes it off the list" do
