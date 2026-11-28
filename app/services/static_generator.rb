@@ -1181,7 +1181,7 @@ class StaticGenerator
     puts "🔍 Generating 404 page..."
     page = SystemPages.find("not_found")
     page = nil unless page && (page.published? || page.unlisted?)
-    html = render_with_layout(template: "errors/not_found", assigns: { page: page })
+    html = render_with_layout(template: "errors/not_found", assigns: { page: page, page_heading: (page ? nil : "Page not found") })
     write_file("404.html", html)
     puts "  ✓ 404 page generated"
   rescue => e

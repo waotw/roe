@@ -36,11 +36,20 @@ module SiteSync
     #                       own content, so copying it would overwrite one
     #                       side's tags with the other's. SiteSync::TagMerge
     #                       combines the two after the content has moved.
-    #   - system/global/redirects.yml  the redirect rules. Both sides add
-    #                       rules (renames, ADD REDIRECT on live's 404 list),
-    #                       so SiteSync::RedirectMerge merges them rule by
-    #                       rule instead.
-    EXCLUDED_PATHS = %w[system/secrets media/images/variants system/global/tags.yml system/global/redirects.yml].freeze
+    EXCLUDED_PATHS = %w[system/secrets media/images/variants system/global/tags.yml].freeze
+
+    # Files merged after a sync instead of copied (SiteSync::TagMerge,
+    # SiteSync::RedirectMerge), so a change on each side never becomes a
+    # conflict. A sync never pushes, pulls or flags them: they're out of scope
+    # for planning a transfer (out_of_scope?, and diff unless report:).
+    #
+    # redirects.yml is still tracked like any other file, so a rule changed on
+    # either side shows as a change to sync (diff with report: true, and the
+    # fingerprints). tags.yml isn't tracked at all (EXCLUDED_PATHS): each side
+    # rewrites it from its own content, which would show as a change after
+    # every edit. A baseline from before it was excluded may still list it.
+    MERGED_PATHS = %w[system/global/tags.yml system/global/redirects.yml].freeze
+    REPORTED_MERGED_PATHS = (MERGED_PATHS - EXCLUDED_PATHS).freeze
 
     # Roe's bundled documentation — 85 files a site may not want to carry.
     # Kept off the wire unless the site publishes them.
@@ -180,8 +189,14 @@ module SiteSync
 
       # Compare two file-hashes, returning the file-level diff. Sorted
       # lists so the UI is stable across reloads.
-      def diff(current_files, recorded_files)
+      # report: true is for saying what changed (the banner, Site Sync's
+      # lists): merged files that are tracked (REPORTED_MERGED_PATHS) are
+      # included. Without it the result plans a transfer, which never copies
+      # them; the merge after the sync carries them.
+      def diff(current_files, recorded_files, report: false)
         recorded_files ||= {}
+        kept = report ? REPORTED_MERGED_PATHS : []
+        skip = ->(path) { out_of_scope?(path) && !kept.include?(path) }
 
         # A baseline written while Roe's docs were published still lists them
         # after the setting changes to local. current_manifest stops walking
@@ -192,10 +207,8 @@ module SiteSync
         # Dropped from both sides instead: out of scope is not deleted. Done
         # here rather than at each caller because diff is the shared primitive
         # — Checker's banner, and anything else asking what changed.
-        if roe_docs_excluded? || LiveVideo.held_back_paths.any?
-          current_files  = current_files.reject  { |path, _| out_of_scope?(path) }
-          recorded_files = recorded_files.reject { |path, _| out_of_scope?(path) }
-        end
+        current_files  = current_files.reject  { |path, _| skip.call(path) }
+        recorded_files = recorded_files.reject { |path, _| skip.call(path) }
 
         added = current_files.keys - recorded_files.keys
         deleted = recorded_files.keys - current_files.keys
@@ -256,7 +269,8 @@ module SiteSync
       # comparison too — otherwise it reads as deleted. Out of scope is not
       # deleted.
       def out_of_scope?(relative_path)
-        (roe_docs_excluded? && roe_docs_path?(relative_path)) || LiveVideo.held_back?(relative_path)
+        MERGED_PATHS.include?(relative_path) ||
+          (roe_docs_excluded? && roe_docs_path?(relative_path)) || LiveVideo.held_back?(relative_path)
       end
 
       # Drop out-of-scope paths from a peer's manifest (as returned by
@@ -265,10 +279,15 @@ module SiteSync
       # what to remove — but a held-back original it still holds isn't a
       # difference.
       def comparable_peer_manifest(peer)
-        return peer if peer.nil? || LiveVideo.held_back_paths.empty?
+        return peer if peer.nil?
 
+        # Untracked merged files (tags.yml) an older live may still report.
+        # redirects.yml stays: rules that differ should read as out of sync.
+        untracked = MERGED_PATHS - REPORTED_MERGED_PATHS
         raw = peer["files"] || {}
-        files = raw.reject { |path, _| LiveVideo.held_back?(path) }
+        return peer if LiveVideo.held_back_paths.empty? && untracked.none? { |path| raw.key?(path) }
+
+        files = raw.reject { |path, _| LiveVideo.held_back?(path) || untracked.include?(path) }
         peer.merge(
           "files" => files, "fingerprint" => fingerprint_of(files), "file_count" => files.size,
           # The ones live still has and can drop. A sync with nothing else to

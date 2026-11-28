@@ -1,12 +1,15 @@
 module SiteSync
   # Combines the two sides' redirects.yml after a sync.
   #
+  # The file is tracked like any other (a rule changed on either side shows
+  # as a change to sync) but never pushed, pulled or flagged as a conflict
+  # (Ledger::MERGED_PATHS): this merge carries it instead.
+  #
   # Rules are added on both sides: renames write one wherever the rename
   # happens, and ADD REDIRECT on the 404 list writes one on live, where
   # visitors are. Copied as a whole file, a rule added on each side made
   # redirects.yml a conflict, and keeping one side lost the other's rule. So
-  # the file isn't copied (Ledger::EXCLUDED_PATHS); its rules are merged,
-  # the way SiteSync::TagMerge merges the tag list.
+  # its rules are merged, the way SiteSync::TagMerge merges the tag list.
   #
   # Against the rules both sides agreed at the last sync (.redirects-synced.json,
   # kept by the writing computer and never copied), rule by rule (by the old
@@ -86,10 +89,12 @@ module SiteSync
       peer = fetch
       return false if peer.nil?
 
-      local = RedirectManager.rules
-      merged = self.class.merge(local, peer, base)
-      RedirectManager.replace!(merged) unless merged == self.class.clean(local)
-      return false unless merged == self.class.clean(peer) || send_to_peer(merged)
+      merged = self.class.merge(RedirectManager.rules, peer, base)
+      # Both sides write the same rules the same way, so the two files end
+      # byte for byte the same (the sync then reads them as agreed). Each
+      # write is skipped when the file already holds exactly that.
+      RedirectManager.replace!(merged)
+      return false unless send_to_peer(merged)
 
       save_base(merged)
       true

@@ -84,6 +84,7 @@ class SitemapAndNotFoundTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_select ".error-page h1"
+    assert_select "title", /\APage not found/
     assert_select "link[rel=stylesheet]", minimum: 1
   end
 

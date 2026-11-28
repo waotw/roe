@@ -97,7 +97,7 @@ module SiteSync
         }
 
         if recorded
-          diff = SiteSync::Ledger.diff(current_files, recorded_files)
+          diff = SiteSync::Ledger.diff(current_files, recorded_files, report: true)
           state[:drift] = build_drift_payload(diff)
         end
 

@@ -294,7 +294,7 @@ Markdown files in `site/` are the source of truth. `ContentSync` parses front-ma
 
 **One answer for sync state**: `SiteSync::Conclusion` — `in_sync` / `out_of_sync` / `unknown`, carrying `as_of`. Every surface (banner, nav dot, imports panel, Site Sync page) reads it, so they can't contradict each other. `unknown` matters: peer data is cached and may predate the last local change, and reporting that as drift produced a warning no amount of syncing cleared.
 
-**Merged, not copied**: `tags.yml` and `redirects.yml` are left out of the file copy (`Ledger::EXCLUDED_PATHS`) and merged after each sync (`SiteSync::TagMerge`, `SiteSync::RedirectMerge`), so a tag or redirect added on each side both survive instead of becoming a conflict. A live site on an older Roe skips the merge until it's deployed.
+**Merged, not copied**: `tags.yml` and `redirects.yml` are never pushed, pulled or flagged as conflicts (`Ledger::MERGED_PATHS`); they're merged after each sync (`SiteSync::TagMerge`, `SiteSync::RedirectMerge`), so a tag or redirect added on each side both survive. `redirects.yml` is still tracked, so a changed rule shows as a change to sync (`Ledger.diff(..., report: true)`); `tags.yml` isn't. A live site on an older Roe skips the merge until it's deployed.
 
 **Sync History**: every version a sync, rewind or conflict resolution replaces or deletes is saved first in `SiteSync::Versions` (`backups/versions/`), and a sync stops if it can't save one. That store backs Sync History, REWIND and the deletion guard's relaxed default. Decisions and traps: [`docs/agents/site-sync.md`](docs/agents/site-sync.md).
 

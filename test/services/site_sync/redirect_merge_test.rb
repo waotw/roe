@@ -87,8 +87,21 @@ class SiteSync::RedirectMergeTest < ActiveSupport::TestCase
     assert_equal expected, SiteSync::RedirectMerge.new.base
   end
 
-  test "redirects.yml isn't copied by Site Sync" do
-    assert_includes SiteSync::Ledger::EXCLUDED_PATHS, "system/global/redirects.yml"
+  test "redirects.yml is reported as a change but never copied" do
+    entry = { "size" => 10, "mtime" => 1 }
+    changed = { "system/global/redirects.yml" => entry.merge("mtime" => 2) }
+    baseline = { "system/global/redirects.yml" => entry }
+
+    assert_equal [ "system/global/redirects.yml" ], SiteSync::Ledger.diff(changed, baseline, report: true)[:modified]
+    assert_empty SiteSync::Ledger.diff(changed, baseline)[:modified], "a transfer never copies it"
     assert_includes SiteSync::Ledger::EXCLUDED_FILES, SiteSync::RedirectMerge::BASE_FILENAME
+  end
+
+  test "both sides end with the same bytes, so the sync reads the file as agreed" do
+    File.write(RedirectManager::CONFIG_PATH, "redirects:\n  /a: /one\n")
+    fake_peer({ "/a" => rule("/one") })
+
+    assert SiteSync::RedirectMerge.run!
+    assert_equal RedirectManager.new.send(:dump, { "redirects" => @peer }), File.read(RedirectManager::CONFIG_PATH)
   end
 end
