@@ -53,6 +53,24 @@ The Admin shows product metadata as a simple form.
 | `digital` | No | Tick to sell a downloadable file — see [Digital goods](#digital-goods) |
 | `file_guid` | Yes, if `digital` is toggled on | The file's GUID from your Snipcart dashboard |
 
+## Create a page for your `category`
+
+Categories in Roe describe the type of product: books, shirts, ebooks, music, etc. You can also apply `tags` to products and these would be things like: fiction, screenprinted, rock-and-roll, etc. A product has only one `category` but can have multiple `tags`.
+
+Roe automatically creates pages for product categories with this pattern: `/products/category/<category-name>`. You can create a custom version of these pages by adding `category: <category-name>` to the metadata on a page. For example, `category: books` will tell Roe to use this page instead of the default page it creates.
+
+Roe uses this `collection` format on its default category pages:
+
+````markdown
+```collection
+source: products
+category: <category-name>
+template: grid
+```
+````
+
+You can copy this into your custom page, replace `<category-name>` with your category and it will list all the products in that category in a `grid`.
+
 ## Apply tags to multiple products
 
 On the Products page, there is a `SELECT` button:
