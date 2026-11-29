@@ -52,13 +52,44 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # The site's 404 page, in the site's theme: the page marked
+  # `page_type: not_found` when there is one (SystemPages), else Roe's own
+  # (errors/not_found). Still a 404, so search engines drop the address.
+  # The admin, and anything not asking for a web page (an image, a feed, a
+  # script), get a plain 404 instead.
   def render_not_found
-    static_404 = Rails.root.join("public", "404.html")
-    if File.exist?(static_404)
-      render file: static_404.to_s, status: :not_found, layout: false
-    else
+    return render_plain_not_found if request.path.start_with?("/admin") || !request.format.html? || file_address?
+
+    # Visits only: a HEAD is a check, not someone arriving at the page.
+    NotFoundHit.record!(request.path, referrer: request.referer, user_agent: request.user_agent) if request.request_method == "GET"
+    @page = not_found_page
+    @page_heading = "Page not found" unless @page
+    render "errors/not_found", layout: "site", status: :not_found, formats: [ :html ]
+  rescue StandardError => e
+    # A 404 must never become a 500: fall back to the plain one.
+    Rails.logger.error("[404] #{e.class}: #{e.message}")
+    self.response_body = nil
+    render_plain_not_found
+  end
+
+  # `/wp-content/old.jpg`, `/favicon.ico`: a file, even when the browser's
+  # Accept header reads as a web page. No need to draw a whole page for it.
+  def file_address?
+    ext = File.extname(request.path).downcase
+    ext.present? && !%w[.html .htm].include?(ext)
+  end
+
+  def render_plain_not_found
+    if request.format.html?
       render html: "<h1 style='font-family:sans-serif;padding:2rem'>404 &mdash; Page not found</h1>".html_safe,
              status: :not_found, layout: false
+    else
+      head :not_found
     end
+  end
+
+  def not_found_page
+    page = SystemPages.find("not_found")
+    page if page && (page.published? || page.unlisted?)
   end
 end

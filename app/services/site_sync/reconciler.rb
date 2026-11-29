@@ -88,11 +88,12 @@ module SiteSync
         # safe: each is a file this computer has. A copy live still holds
         # isn't a pull, and the original's absence from our manifest isn't a
         # deletion to confirm.
-        if SiteSync::Ledger.roe_docs_excluded? || SiteSync::LiveVideo.held_back_paths.any?
-          baseline = baseline.reject { |path, _| SiteSync::Ledger.out_of_scope?(path) }
-          local    = local.reject    { |path, _| SiteSync::Ledger.out_of_scope?(path) }
-          peer     = peer.reject     { |path, _| SiteSync::Ledger.out_of_scope?(path) }
-        end
+        #
+        # So are the files merged instead of copied (Ledger::MERGED_PATHS):
+        # an older baseline or an older live still lists them.
+        baseline = baseline.reject { |path, _| SiteSync::Ledger.out_of_scope?(path) }
+        local    = local.reject    { |path, _| SiteSync::Ledger.out_of_scope?(path) }
+        peer     = peer.reject     { |path, _| SiteSync::Ledger.out_of_scope?(path) }
 
         push = []; push_delete = []; pull = []; pull_delete = []; conflicts = []; converged = []
 

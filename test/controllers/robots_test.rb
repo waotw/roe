@@ -68,7 +68,8 @@ class RobotsTest < ActionDispatch::IntegrationTest
     end
     assert_equal AiCrawlers.blocked("block_all").size + 1, body.scan(/^User-agent: /).size,
       "one stanza each, plus the catch-all"
-    assert_match(/User-agent: \*\n(Disallow: \S+\n)*Allow: \/\n\z/, body.sub(/\n+\z/, "\n"))
+    # The Sitemap line belongs to no stanza, so it follows the catch-all.
+    assert_match(/User-agent: \*\n(Disallow: \S+\n)*Allow: \/\n(\nSitemap: \S+\n)?\z/, body.sub(/\n+\z/, "\n"))
   end
 
   # %w[] splits on whitespace, so three agents with spaces in their names were
@@ -87,17 +88,12 @@ class RobotsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # A Sitemap line pointing at a 404 is worse than no line — only static builds
-  # produce one.
-  test "no sitemap is advertised unless static generation makes one" do
-    assert_not_includes body_after("allow"), "Sitemap:"
+  # Roe serves /sitemap.xml itself now (SitemapsController), so every site
+  # can point crawlers at it, not only static builds.
+  test "the sitemap is advertised at the Site URL" do
+    SiteConfig.stubs(:site_url).returns("https://example.com")
 
-    SiteConfig.stubs(:get).with("ai_crawlers").returns("allow")
-    SiteConfig.stubs(:get).with("static_generation_enabled").returns(true)
-    SiteConfig.stubs(:get).with("url").returns("https://example.com/")
-    get "/robots.txt"
-
-    assert_includes response.body, "Sitemap: https://example.com/sitemap.xml"
+    assert_includes body_after("allow"), "Sitemap: https://example.com/sitemap.xml"
   end
 
   # A data file, not a page — it has no business in search results, whatever the

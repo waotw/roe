@@ -107,7 +107,6 @@ class RoeDocsLinks
     lines
   end
 
-  # COPY: report notes for problems that don't fail the check
   def self.warning_note(problem)
     return "" unless problem[:warning] && problem[:type].to_s != "site_name"
 
@@ -163,7 +162,6 @@ class RoeDocsLinks
     names.map { |n| n.to_s.strip }.reject { |n| n.empty? || %w[true false].include?(n) }.each do |name|
       @links += 1
       found = find(name)
-      # COPY: related: message
       next if found.size == 1
 
       if found.empty?

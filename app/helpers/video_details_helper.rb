@@ -11,7 +11,6 @@ module VideoDetailsHelper
 
   # Where the poster came from, under POSTER NOW
   # (VideoVariantGenerator.poster_choice).
-  # COPY: poster captions in the video window
   def video_poster_caption(choice)
     return "No poster yet." if choice.nil?
 

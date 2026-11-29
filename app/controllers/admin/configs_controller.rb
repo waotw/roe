@@ -139,17 +139,15 @@ class Admin::ConfigsController < Admin::BaseController
           placeholder: "20",
           hint: "Site Sync deletes files: a file deleted on live is deleted locally, and vice-versa. Every deleted file is saved first, so REWIND or Sync History can bring it back. You will get a warning if a sync will delete more files than the amount above. Blank warns over 20. 0 warns every time. 'never' turns off this warning entirely."
         },
-        # COPY: label and hint for how long Site Sync keeps old versions
         "sync_history_days" => {
           type: :text,
           label: "Keep old versions for (days)",
           placeholder: "30",
-          hint: "Before a sync replaces or deletes a file, on either side, Roe keeps the old version on this computer so you can reverse any changes via Sync History. Blank keeps 30 days. 'forever' or 0 keeps everything, forever."
+          hint: "Before a sync replaces or deletes a file, on either side, Roe keeps the old version on this computer so you can reverse any changes via Sync History. Default is 30 days. Any number means history is saved for that many days. 'forever' or 0 keeps everything, forever."
         },
-        # COPY: label, option labels and hint for the live video setting
         "sync_live_video" => {
           type: :select,
-          label: "Largest video on the live site",
+          label: "Large video files on the live site",
           options: [
             [ "1080p — originals stay on this computer", "1080p" ],
             [ "720p — only the smallest version goes live", "720p" ],
@@ -273,7 +271,6 @@ class Admin::ConfigsController < Admin::BaseController
           label: "Heading links",
           hint: "Show a copy-link icon when hovering a heading on your public site (desktop only). Click it to copy a link straight to that section."
         },
-        # COPY: auto duration setting — label and hint
         "auto_duration" => {
           type: :checkbox,
           label: "Automatically add audio and video duration",
@@ -293,7 +290,6 @@ class Admin::ConfigsController < Admin::BaseController
       }
     },
 
-    # COPY: Players section — label, field labels, hints
     players: {
       label: "Players",
       fields: {
@@ -303,27 +299,26 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (Post.template_players_enabled?), so the box
           # starts ticked on a site that's never saved this.
           default: true,
-          hint: "Puts a video player at the top of every video post. A post with a player card in its body " \
-                "shows the player card instead. Turn off to place video yourself."
+          hint: "Puts a video player at the top of every video post. A post with a player card in its body (markdown) " \
+                "shows the player card instead. Turn off to place video players yourself."
         },
         "players.audio" => {
           type: :checkbox,
           label: "Show a player on audio, music and podcast posts",
           default: true,
           hint: "Puts a player at the top of every audio, music and podcast post. A post with a player card in " \
-                "its body shows the player card instead. Turn off to place audio yourself."
+                "its body (markdown) shows the player card instead. Turn off to place audio players yourself."
         }
       }
     },
 
-    # COPY: Content Layouts section — label and hint
     layouts: {
       label: "Content Layouts",
       fields: {
         "content_layouts" => {
           type: :checkbox,
           label: "Enable content layouts",
-          hint: "Edit the layouts for posts, pages and products, in Admin → Layouts. Off, Roe's default layouts " \
+          hint: "Customize the structure for posts, pages and products, in Admin → Layouts. Off, Roe's default layouts " \
                 "are used. Turning this off will not delete any layouts you've saved."
         }
       }

@@ -72,14 +72,12 @@
   </style>
   <div id="theme-reference-bar">
     <div class="trb-start">
-      <%# COPY: back button and bar label %>
       <span class="trb-label">Theme reference</span>
       <%= link_to "← Themes", admin_themes_path, class: "trb-back" %>
     </div>
     <div class="trb-end">
       <% active = SiteConfig.get("theme.active") || "default" %>
       <details>
-        <%# COPY: theme picker; "(active)" marks the site's active theme %>
         <summary>Theme: <%= @reference_theme %>.css<%= " (active)" if @reference_theme == active %> ▾</summary>
         <ul>
           <% @reference_themes.each do |name| %>
@@ -91,7 +89,6 @@
           <% end %>
         </ul>
       </details>
-      <%# COPY: button %>
       <%= link_to "Edit CSS", edit_admin_theme_path(@reference_theme), class: "trb-button" %>
     </div>
     <nav aria-label="Theme reference pages">

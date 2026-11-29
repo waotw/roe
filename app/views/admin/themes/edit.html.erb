@@ -27,7 +27,6 @@
       <h1 class="text-2xl font-bold whitespace-nowrap">Edit Theme: <%= @theme_header&.name || @theme_name.titleize %></h1>
       <span class="text-xs text-gray-500 font-mono truncate">
         <%= @theme_name %>.css<% if @theme_header&.version %> · v<%= @theme_header.version %><% end %>
-        <%# COPY: where the theme came from %>
         · <%= @theme_shipped ? "installed from Roe" : "your own theme" %>
       </span>
     </div>
@@ -46,7 +45,6 @@
   <div class="te-draft" data-css-editor-target="draftBanner" role="alert" hidden>
     <p data-message></p>
     <div class="flex gap-2 shrink-0">
-      <%# COPY: draft banner buttons %>
       <button type="button" data-restore class="<%= button %> bg-blue-200 hover:bg-blue-300">Restore</button>
       <button type="button" data-discard class="<%= button %> bg-gray-200 hover:bg-gray-300">Discard</button>
     </div>
@@ -63,7 +61,6 @@
                   data: { action: "click->css-editor#confirmLeave" } %>
       <span class="text-xs font-mono truncate">
         <span data-css-editor-target="saveStatus" aria-live="polite"></span>
-        <%# COPY: unsaved changes %>
         <span data-css-editor-target="unsavedIndicator" class="hidden text-amber-600">● Unsaved changes · undo keeps working after you save</span>
       </span>
     </div>
@@ -95,9 +92,8 @@
                   data-theme-sections-target="hideButton">Hide ‹</button>
         </div>
         <ol data-theme-sections-target="list"></ol>
-        <%# COPY: a theme with no headings in the format %>
         <p class="te-sections-empty hidden" data-theme-sections-target="empty">
-          No sections. A heading written as <code>/* ==== NAME ==== */</code> on its own line shows up here.
+          No sections. A heading written as <code>/* ==== NAME ==== */</code> on its own line becomes a heading here.
         </p>
       </div>
     </aside>
@@ -141,12 +137,9 @@
   <%# SAVE AS… %>
   <dialog class="te-dialog" data-css-editor-target="saveAsDialog">
     <form method="dialog" data-action="submit->css-editor#saveAs">
-      <%# COPY: SAVE AS… dialog %>
       <h2 class="text-lg font-bold mb-1">Save as a new theme</h2>
       <p class="text-sm text-gray-600 mb-3">
-        Saves what's in the editor as a new theme next to this one and opens it.
-        <%= @theme_name %>.css stays as it was saved. The new theme isn't used
-        on the site until you click ACTIVATE on the Themes page.
+        Saves a new copy of this theme separate from <%= @theme_name %>.css. The new theme isn't used on the site until it's activated.
       </p>
       <label class="block text-sm font-medium mb-1" for="te-save-as-name">Name</label>
       <input id="te-save-as-name" type="text" class="w-full border border-gray-400 px-2 py-1 font-mono text-sm"

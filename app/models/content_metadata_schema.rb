@@ -161,7 +161,6 @@ module ContentMetadataSchema
 
       # Media fields — required flag comes from Post::POST_TYPES for the current type
       "audio" => { type: :text, label: "audio", hint: "Example: /media/audio/audio-file.mp3", required: required_for_type.call("audio") },
-      # COPY: video field hint
       "video" => { type: :text, label: "video", hint: "Example: /media/video/video-file.mp4, or a YouTube link", required: required_for_type.call("video") },
       # Editable either way: with auto duration on, Roe replaces it on save
       # only when it can read the file's length, so a length it can't read
@@ -170,7 +169,6 @@ module ContentMetadataSchema
       "duration" => {
         type: :text,
         label: "duration",
-        # COPY: duration field placeholder (auto on / off)
         hint: SiteConfig.auto_duration? ? "Set from the file on save" : "HH:MM:SS",
         required: required_for_type.call("duration")
       },
@@ -363,8 +361,7 @@ module ContentMetadataSchema
     {
       "category" => {
         type: :select, label: "category", options: [ "" ] + categories.uniq.sort, available: store_on,
-        # COPY: page category hint
-        hint: "Makes this the category's page: product breadcrumbs link here instead of Roe's list of the category."
+        hint: "Add a product category to make this the category's page: breadcrumbs link here instead of Roe's default category page."
       }
     }
   end

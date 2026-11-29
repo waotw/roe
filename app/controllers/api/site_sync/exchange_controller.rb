@@ -180,6 +180,22 @@ module Api
         render json: { ok: false, error: "#{e.class}: #{e.message}" }, status: :internal_server_error
       end
 
+      # POST /api/site_sync/redirects
+      #
+      # This side's redirect rules (redirects.yml), for SiteSync::RedirectMerge
+      # on the writing computer. With `set`, replaces them first — the merged
+      # rules the writing computer worked out. Returns: { redirects: {...} }
+      def redirects
+        if params.key?(:set)
+          rules = params[:set].respond_to?(:to_unsafe_h) ? params[:set].to_unsafe_h : {}
+          ::RedirectManager.replace!(::SiteSync::RedirectMerge.clean(rules))
+        end
+        render json: { redirects: ::SiteSync::RedirectMerge.clean(::RedirectManager.rules) }
+      rescue => e
+        Rails.logger.error "[Api::SiteSync::ExchangeController] redirects FAILED: #{e.class} #{e.message}"
+        render json: { ok: false, error: "#{e.class}: #{e.message}" }, status: :internal_server_error
+      end
+
       # GET /api/site_sync/manifest
       #
       # Returns the full file manifest for the site directory.

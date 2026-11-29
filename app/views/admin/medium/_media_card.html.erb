@@ -103,14 +103,12 @@
       <button onclick="copyMarkdown(event, '<%= j(media.file_path) %>', '<%= j(File.basename(media.file_path)) %>')"
           <% if with_details %>title="Copy a Markdown link"<% end %>
           class="flex-1 uppercase text-xs px-1 py-1 border border-gray-800 bg-gray-200 hover:bg-gray-300 font-mono rounded-xs">
-        <%# COPY: Markdown button, full and half width %>
         <%= with_details ? "MD Link" : "Markdown Link" %>
       </button>
     <% end %>
     <% if with_details %>
       <div class="grid grid-cols-2 gap-1">
         <div class="flex flex-col gap-1 min-w-0"><%= copy_buttons %></div>
-        <%# COPY: DETAILS button %>
         <button type="button"
                 data-action="video-details#open"
                 data-video-details-id-param="<%= media.id %>"

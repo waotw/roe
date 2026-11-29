@@ -18,7 +18,9 @@
 # warns about it (shared/_metadata_editor).
 module SystemPages
   # page_type => when Roe shows it, the file it's installed as, and the
-  # url_name it was found by before page_type.
+  # url_name it was found by before page_type. A type added after page_type
+  # existed has neither (not_found): only its page_type finds it, so a page
+  # someone happens to call 404 is never taken over.
   TYPES = {
     "home" => { purpose: "as the home page, at /", file: "home", url_name: "home" },
     "signin" => { purpose: "for signing in", file: "signin", url_name: "sign-in" },
@@ -34,7 +36,8 @@ module SystemPages
     "donation-success" => { purpose: "after a donation", file: "donation-success", url_name: "donation-success" },
     "donation-cancel" => { purpose: "when a donation is cancelled", file: "donation-cancel", url_name: "donation-cancel" },
     "archive" => { purpose: "as \"View all\" for a collection with no filters", file: "archive", url_name: "archive" },
-    "store" => { purpose: "as the store, linked from every product's breadcrumbs", file: "store", url_name: "store" }
+    "store" => { purpose: "as the store, linked from every product's breadcrumbs", file: "store", url_name: "store" },
+    "not_found" => { purpose: "when a page can't be found (404)" }
   }.freeze
 
   module_function
@@ -43,8 +46,8 @@ module SystemPages
   def find(type)
     type = type.to_s
     spec = TYPES.fetch(type)
-    found = MemberPages::STEMS.include?(type) ? MemberPages.find(type) : (declared(type) || installed(spec[:file]))
-    found || by_url_name(spec[:url_name])
+    found = MemberPages::STEMS.include?(type) ? MemberPages.find(type) : (declared(type) || (spec[:file] && installed(spec[:file])))
+    found || (spec[:url_name] && by_url_name(spec[:url_name]))
   rescue StandardError => e
     Rails.logger.warn "[SystemPages] lookup failed for #{type}: #{e.message}"
     nil

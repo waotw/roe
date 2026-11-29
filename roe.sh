@@ -1038,7 +1038,6 @@ ensure_app_ruby_and_gems() {
 
     if [ -n "$required" ] && ! check_ruby; then
         actual=$(cd "$APP_DIR" && ruby --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-        # COPY: Ruby out of date after a git pull
         log_warning "This install needs Ruby ${required}, but found ${actual:-none}."
         if ! command_exists mise; then
             echo "  Install Ruby ${required} with your version manager, then run 'bundle install' in ${APP_DIR}."
@@ -1063,7 +1062,6 @@ ensure_app_ruby_and_gems() {
     fi
 
     if ! (cd "$APP_DIR" && bundle check >/dev/null 2>&1); then
-        # COPY: gems out of date after a git pull or a new Ruby
         log_warning "This install's gems aren't all installed (a new Ruby, or the Gemfile changed)."
         if ! _ask_yes "  Install them now (bundle install)? [Y/n]: "; then
             echo -e "  RUN: ${CYAN}cd \"${APP_DIR}\" && bundle install${NC}, then start again."

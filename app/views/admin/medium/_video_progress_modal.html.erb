@@ -8,7 +8,6 @@
           class="p-0 bg-transparent backdrop:bg-black/50 max-w-[42rem] w-[calc(100%-2rem)] m-auto">
     <div class="bg-[#0d1117] text-amber-300 font-mono text-sm border border-amber-700 rounded-xs shadow-2xl">
       <div class="flex items-center justify-between px-3 py-1.5 border-b border-amber-800 bg-black/40">
-        <%# COPY: modal title %>
         <span class="uppercase tracking-wide text-xs text-amber-400">
           ▸ Optimizing <span data-video-progress-target="name" class="text-amber-200 normal-case"></span>
         </span>
@@ -21,7 +20,6 @@
             (video-details) over this one. The upload carries on either way. %>
         <div data-video-progress-target="poster" class="shrink-0 flex flex-col gap-1.5" hidden>
           <img data-video-progress-target="posterImage" alt="" class="w-36 aspect-video object-cover bg-black border border-amber-900">
-          <%# COPY: progress window poster button %>
           <button type="button" data-action="video-progress#changePoster"
                   class="uppercase text-xs px-3 py-1 border border-amber-600 text-amber-300 hover:bg-amber-900 rounded-xs font-mono">
             Change
@@ -32,11 +30,9 @@
           <pre data-video-progress-target="summary" class="m-0 whitespace-pre-wrap text-amber-200"></pre>
         </div>
       </div>
-
-      <%# COPY: modal explanation %>
       <div data-video-progress-target="footer" class="px-3 py-2 border-t border-amber-900 text-xs text-amber-500 leading-5 font-mono">
         Video is being optimized. Feel free to close this window — optimization will continue in the background.
-        When it's finished, you'll see a notice on the Media Browser page.
+        When it's finished, you'll see a notice on the Media page.
       </div>
 
       <div class="flex justify-end px-3 py-2 border-t border-amber-900">

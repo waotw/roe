@@ -80,7 +80,10 @@ class SiteSyncConflictResolutionJob < ApplicationJob
     update_step(:reconciling_content)
     ContentSync.sync_all if pulled
     SiteSync::Exchange.reconcile_peer_content! if pushed
-    SiteSync::TagMerge.run! unless then_sync # the sync that follows does it
+    unless then_sync # the sync that follows does these
+      SiteSync::TagMerge.run!
+      SiteSync::RedirectMerge.run!
+    end
     update_step(:notifying_peer)
     SiteSync::Exchange.refresh_peer_ledger!
 

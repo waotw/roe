@@ -1,0 +1,88 @@
+<%# COPY — Admin → 404s (NotFoundHit). Title, intro, empty line and button
+    labels are placeholder copy. data-test anchors are stable; tests key off
+    them, not this text. %>
+<div class="px-4 sm:px-0 font-mono">
+  <div class="sm:flex sm:items-center">
+    <div class="sm:flex-auto font-sans">
+      <h1 class="text-3xl font-bold text-gray-900">404s</h1>
+      <p class="mt-2 text-sm text-gray-700">
+        URLs that cound not be found and served the 404 (page not found) page. You can assign a redirect to any URL that recieved a 404 below.
+        <% if @redirected.positive? %>
+          <span data-test="not-found-redirected"><%= pluralize(@redirected, "address") %> redirected so far.</span>
+        <% end %>
+      </p>
+    </div>
+    <div class="mt-4 sm:mt-0 sm:ml-4 flex items-center gap-4 text-xs">
+      <%= link_to "Links", admin_links_path, class: "text-blue-700 hover:underline" %>
+      <%= link_to "redirects.yml", admin_edit_redirects_config_path, class: "text-blue-700 hover:underline" %>
+      <% if @hits.any? || @ignored.positive? || @redirected.positive? %>
+        <%= button_to "[ CLEAR LIST ]", admin_clear_not_found_hits_path, method: :delete,
+              form: { data: { turbo_confirm: "Clear the 404 list?" } },
+              data: { test: "not-found-clear" },
+              class: "text-blue-700 hover:underline whitespace-nowrap cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mt-6 border border-gray-200 bg-white overflow-x-auto" data-controller="address-picker">
+    <table class="min-w-full divide-y divide-gray-200 text-xs">
+      <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+        <tr>
+          <th class="text-left font-medium px-3 py-2">Address</th>
+          <%# Visits and Last shrink to their content (w-px); Redirect to has
+              a set width, so Address takes the rest. %>
+          <th class="text-right font-medium px-3 py-2 w-px whitespace-nowrap">Visits</th>
+          <th class="text-left font-medium px-3 py-2 w-px whitespace-nowrap">Last</th>
+          <th class="text-left font-medium px-3 py-2 w-80">Redirect to</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% if @hits.empty? %>
+          <tr><td colspan="4" class="px-3 py-2 text-green-700" data-test="not-found-empty">
+            <% if @redirected.positive? && @ignored.positive? %>
+              None. No new visitors have hit your 404 (page not found) page. Previous 404s have been redirected or ignored.
+            <% elsif @redirected.positive? %>
+              None. No new visitors have hit your 404 (page not found) page. Redirects have been created for all previous 404s.
+            <% elsif @ignored.positive? %>
+              None. No new visitors have hit your 404 (page not found) page.
+            <% else %>
+              None. No visitor has hit your 404 (page not found) page.
+            <% end %>
+          </td></tr>
+        <% end %>
+        <% @hits.each do |hit| %>
+          <tr class="align-top" data-test="not-found-row">
+            <td class="px-3 py-2 break-all">
+              <span data-test="not-found-path"><%= hit.path %></span>
+              <% if hit.referrer.present? %>
+                <div class="text-[10px] text-gray-400 break-all">from <%= hit.referrer %></div>
+              <% end %>
+            </td>
+            <td class="px-3 py-2 text-right whitespace-nowrap"><%= hit.hits %></td>
+            <td class="px-3 py-2 text-gray-600 whitespace-nowrap"><%= link_check_time("checked_at" => hit.last_seen_at.iso8601) %></td>
+            <td class="px-3 py-2 w-80">
+              <%# One form, the buttons under the field: IGNORE posts the same
+                  path to its own action (formaction). %>
+              <%= form_with url: admin_redirect_not_found_hit_path, method: :post do |f| %>
+                <%= f.hidden_field :path, value: hit.path %>
+                <%= f.text_field :to, placeholder: "Choose a page or type an address", autocomplete: "off",
+                      class: "w-full border border-gray-300 rounded-xs px-2 py-1 text-xs",
+                      data: { test: "not-found-to" } %>
+                <div class="mt-1.5 flex items-center gap-2">
+                  <%= f.submit "ADD REDIRECT", data: { test: "not-found-redirect" },
+                        class: "uppercase text-xs px-2 py-1 border border-gray-800 bg-blue-200 hover:bg-blue-300 rounded-xs cursor-pointer" %>
+                  <%= f.button "IGNORE", type: "submit", formaction: admin_ignore_not_found_hit_path, name: nil,
+                        data: { test: "not-found-ignore" },
+                        class: "uppercase text-xs px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs cursor-pointer" %>
+                </div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% if @ignored.positive? %>
+    <p class="mt-2 text-xs text-gray-500" data-test="not-found-ignored"><%= pluralize(@ignored, "ignored address") %> left as 404s.</p>
+  <% end %>
+</div>

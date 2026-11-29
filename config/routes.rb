@@ -17,6 +17,7 @@ Rails.application.routes.draw do
       post "rewind_ledger",             to: "exchange#rewind_ledger"
       post "reconcile_content",         to: "exchange#reconcile_content"
       post "tags",                      to: "exchange#tags"
+      post "redirects",                 to: "exchange#redirects"
       post "file_states",               to: "exchange#file_states"
       post "file_hashes",               to: "exchange#file_hashes"
       get "manifest",                   to: "exchange#manifest"
@@ -352,6 +353,12 @@ Rails.application.routes.draw do
     # LINKS box. CHECK NOW runs it again.
     get "links", to: "links#index", as: :links
     post "links/check", to: "links#check", as: :check_links
+    # Addresses visitors asked for that didn't exist (NotFoundHit), each one a
+    # redirect away. Linked from the Links page and the dashboard.
+    get    "404s",          to: "not_found_hits#index",    as: :not_found_hits
+    post   "404s/redirect", to: "not_found_hits#redirect", as: :redirect_not_found_hit
+    post   "404s/ignore",   to: "not_found_hits#ignore",   as: :ignore_not_found_hit
+    delete "404s",          to: "not_found_hits#clear",    as: :clear_not_found_hits
 
     resources :imports, only: [ :index, :new, :create, :show, :destroy ] do
       member do
@@ -635,6 +642,13 @@ Rails.application.routes.draw do
   post "webhooks/snipcart/:token", to: "webhooks/snipcart#create", as: :snipcart_webhook
   post "webhooks/snipcart", to: "webhooks/snipcart#create"
 
-  # Pages catch-all (MUST BE LAST)
+  get "sitemap.xml", to: "sitemaps#show", format: false, as: :sitemap
+
+  # Pages catch-all (MUST BE LAST, but for the 404 below)
   get ":url_name", to: "pages#show", as: :page
+
+  # Anything else is the site's 404 page, not Rails' plain one. /rails/ is
+  # left to Rails' own routes, which are drawn after these.
+  get "*path", to: "errors#not_found", format: false,
+               constraints: ->(request) { !request.path.start_with?("/rails/") }
 end

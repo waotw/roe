@@ -33,7 +33,7 @@ module SiteSync
           }
         end
 
-        diff = SiteSync::Ledger.diff(current, recorded["files"] || {})
+        diff = SiteSync::Ledger.diff(current, recorded["files"] || {}, report: true)
         clean = diff[:modified].empty? && diff[:added].empty? && diff[:deleted].empty?
 
         {

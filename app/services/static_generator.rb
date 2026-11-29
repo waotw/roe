@@ -1179,7 +1179,9 @@ class StaticGenerator
 
   def generate_404
     puts "🔍 Generating 404 page..."
-    html = render_with_layout(template: "errors/not_found")
+    page = SystemPages.find("not_found")
+    page = nil unless page && (page.published? || page.unlisted?)
+    html = render_with_layout(template: "errors/not_found", assigns: { page: page, page_heading: (page ? nil : "Page not found") })
     write_file("404.html", html)
     puts "  ✓ 404 page generated"
   rescue => e
@@ -1222,39 +1224,12 @@ class StaticGenerator
   # SITEMAP + ROBOTS
   # ============================================================================
 
+  # The same list the site Roe serves at /sitemap.xml (Sitemap).
   def generate_sitemap
     puts "🗺️  Generating sitemap.xml..."
-    host = site_url_base
-    urls = []
-
-    home = Page.home
-    urls << [ "#{host}/", home&.updated_at ] if home
-
-    static_pages_scope.each do |page|
-      next if page == home
-      urls << [ "#{host}/#{page.url_name}", page.updated_at ]
-    end
-
-    Post.not_draft.each do |post|
-      urls << [ "#{host}/posts/#{post.url_name}", post.updated_at ]
-    end
-
-    Documentation.not_draft.each do |doc|
-      urls << [ "#{host}#{doc.public_url}", doc.updated_at ]
-    end
-
-    xml = +%(<?xml version="1.0" encoding="UTF-8"?>\n)
-    xml << %(<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n)
-    urls.each do |loc, lastmod|
-      xml << "  <url>\n"
-      xml << "    <loc>#{loc}</loc>\n"
-      xml << "    <lastmod>#{lastmod.iso8601}</lastmod>\n" if lastmod
-      xml << "  </url>\n"
-    end
-    xml << "</urlset>\n"
-
-    write_file("sitemap.xml", xml)
-    puts "  ✓ sitemap.xml (#{urls.size} urls)"
+    entries = Sitemap.entries(site_url_base)
+    write_file("sitemap.xml", Sitemap.xml(site_url_base))
+    puts "  ✓ sitemap.xml (#{entries.size} urls)"
   end
 
   def generate_robots

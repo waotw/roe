@@ -230,12 +230,11 @@ step_ruby() {
     fi
 
     if [ "$CONFIRMED" != "install-ruby-$version" ]; then
-        # COPY: the question before installing a new Ruby
         ST_QUESTION="{\"key\": $(json_str "install-ruby-$version"), \
 \"title\": $(json_str "Ruby $version required"), \
 \"text\": $(json_str "This update needs Ruby $version, which isn't installed on this computer. Roe can install it for you with [mise](/documentation/roe/glossary#mise). It usually takes under a minute.
 
-Nothing on your site has changed yet."), \
+Roe hasn't been updated yet. CANCEL keeps your current version. Your site is untouched."), \
 \"confirm\": \"INSTALL & CONTINUE\", \"cancel\": \"CANCEL\"}"
         log "This release needs Ruby $version, which isn't installed. Waiting for the go-ahead."
         status waiting "Ruby $version required to continue" 35
@@ -448,9 +447,8 @@ start_error() {
 
 step_restart() {
     if [ -z "$(server_pids)" ]; then
-        log "Roe isn't running, so it wasn't restarted."
+        log "Roe isn't running, so can't restart."
         ST_COMPLETED_AT="$(now_iso)"
-        # COPY: an update finished while Roe wasn't running
         ST_HELP="Start Roe to use version $TO."
         return 0
     fi
@@ -468,7 +466,6 @@ step_restart() {
     fi
     ST_RESTARTED="false"
     local why; why="$(start_error)"
-    # COPY: the new version wouldn't start, so the update was undone
     fail "Roe $TO didn't start${why:+: $why}" \
          "The update was undone, and Roe was started again on $FROM. The full log is \`$LOG\`."
 }
@@ -552,7 +549,6 @@ case "$MODE" in
         rm -rf "$STAGING"
         ST_CANCELLED="true"
         ST_QUESTION="null"
-        # COPY: the update was cancelled at a question
         ST_MESSAGE="Update cancelled. Nothing on your site was changed."
         status rolled_back "Update cancelled"
         log "Cancelled. Nothing was changed."

@@ -16,8 +16,7 @@
          data-site-sync-refresh-since-value="<%= @peer_state&.dig(:received_at).to_i %>"
          data-site-sync-refresh-target="note" hidden
          class="mb-4 px-3 py-2 text-sm border border-amber-300 bg-amber-50 text-amber-900">
-      <%# COPY: live answered while the page was being edited %>
-      Live has sent a newer sync status. Reload the page to see it.
+      Live has updated its sync status. Reload the page to read it.
     </div>
   <% end %>
 

@@ -15,7 +15,8 @@
         <% end %>
       </p>
     </div>
-    <div class="mt-4 sm:mt-0 sm:ml-4">
+    <div class="mt-4 sm:mt-0 sm:ml-4 flex items-center gap-4">
+      <%= link_to "404s →", admin_not_found_hits_path, class: "text-xs text-blue-700 hover:underline whitespace-nowrap", data: { test: "links-not-found" } %>
       <%= button_to "[ CHECK NOW ]", admin_check_links_path, method: :post,
             data: { test: "links-check-now" },
             class: "text-xs text-blue-700 hover:underline whitespace-nowrap cursor-pointer" %>

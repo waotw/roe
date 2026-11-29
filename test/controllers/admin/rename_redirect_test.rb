@@ -176,9 +176,9 @@ class RenameRedirectTest < ActionDispatch::IntegrationTest
     ContentSync.sync_file(page.file_path)
 
     get edit_admin_page_path(page)
-    assert_includes response.body, "finds it by the page_type <code>checkout-success</code>"
+    assert_includes response.body, "finds it by the page_type: <code class=\"font-mono bg-amber-100 px-1\">checkout-success</code>"
 
     get edit_admin_page_path(page_with("plain-page"))
-    assert_not_includes response.body, "finds it by the page_type"
+    assert_not_includes response.body, "finds it by the page_type:"
   end
 end

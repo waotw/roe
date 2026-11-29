@@ -57,7 +57,7 @@ status: published
 
 See [Metadata Fields](/documentation/roe/metadata-properties) for the full list.
 
-## Special Pages
+## Special Pages (`page_type`)
 
 ### Homepage
 
@@ -73,9 +73,11 @@ status: published
 
 If Roe doesn't find any page with `page_type: home`, it will create a new one.
 
-### 404 Page
+### 404 Page (page not found)
 
-Create a page with `url_name: 404` to customize your not-found page.
+Create a custom 404 page by adding `page_type: not_found` to a page's metadata. Once this page is `published`, Roe will show this page to visitors of the site if they land on an unrecognized URL.
+
+Until you create a custom 404 page, Roe serves a generic 404 page.
 
 ### Member Pages
 

@@ -86,12 +86,10 @@ class LinkCheck
       site = site_problems(result)
       docs = RoeDocsLinks.new(File.join(RoeSitePaths::SITE_PATH, "documentation", "roe")).call
 
-      # COPY: roe links heading
       io.puts RoeDocsLinks.report_lines(heading: "SITE  #{result.dig('counts', 'total')} links and media files", problems: site)
       io.puts docs.report_lines
       broken = site.any? { |p| RoeDocsLinks.blocking?(p) } || docs.broken?
-      # COPY: roe links last line
-      io.puts broken ? "Something is broken: fix it, then run roe links again." : "Nothing broken."
+      io.puts broken ? "Something is broken: fix it, save and refresh this page." : "Nothing broken."
       broken ? 1 : 0
     end
 
@@ -190,14 +188,12 @@ class LinkCheck
       @media += 1
       next if LinkTargets.media_exists?(path.split(/[?#]/, 2).first)
 
-      # COPY: missing media message (metadata)
       add(record, { type: :missing_media, target: path, message: "#{path} isn't in the media library" }, field: field)
     end
 
     related_names(record.metadata["related"]).each do |name|
       @links += 1
       found = LinkTargets.name_matches(name)
-      # COPY: related: messages
       if found.empty?
         add(record, { type: :broken_internal_link, target: name,
                       message: "#{name} doesn't match a post, page, product or doc, so it's left out of related items" }, field: "related")
@@ -218,16 +214,15 @@ class LinkCheck
 
     @links += 1
     name = category.strip
-    # COPY: category page messages
     if page.id.present? && page.id == SystemPages.find("store")&.id
       add(page, { type: :unclear_name, target: name,
                   message: "This is the store page, so category: #{name} is left out. The store page can't also be a category's page" }, field: "category")
     elsif !StorePages.categories.include?(StorePages.normalize(name))
       add(page, { type: :broken_internal_link, target: name,
-                  message: "No published product is in the category #{name}, so this page isn't a category's page" }, field: "category")
+                  message: "No published product is in the category #{name}, so this page isn't a category's page until there is a published product in that category" }, field: "category")
     elsif page.published? && (first = StorePages.category_page(name)) && first.id != page.id
       add(page, { type: :unclear_name, target: name,
-                  message: "#{first.title} is already the page for #{name}, so Roe uses that one. Remove category: from one of them" }, field: "category")
+                  message: "#{first.title} is already the page for #{name}. Remove category: from one of them" }, field: "category")
     end
   end
 

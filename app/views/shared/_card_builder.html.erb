@@ -127,7 +127,6 @@
                          data-action="input->card-builder#fieldChanged"
                          class="cb-input w-full font-mono text-sm p-2 border border-gray-300 <%= 'cb-empty' if value.blank? %>">
                   <% if pick %>
-                    <%# COPY: Choose button %>
                     <button type="button"
                             data-action="click->card-builder#pickMedia"
                             data-cb-pick="<%= pick %>"

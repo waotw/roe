@@ -107,6 +107,17 @@
             <td class="px-4 py-1.5 font-bold border-t border-gray-400">Total</td>
             <td class="px-4 py-1.5 text-right font-bold border-t border-gray-400"><%= @link_check ? counts["total"].to_i : "—" %></td>
           </tr>
+          <%# Visits to addresses that don't exist (NotFoundHit), not part of the
+              links check's Total above. Always opens the 404 list. %>
+          <tr class="border-t border-dashed border-gray-300 <%= @recent_404s.positive? ? 'bg-amber-50/60' : '' %>" data-test="dashboard-not-found">
+            <td class="px-4 py-1.5">
+              <%= link_to "404s (last 30 days)", admin_not_found_hits_path,
+                    class: "#{@recent_404s.positive? ? 'text-amber-900' : 'text-gray-900'} hover:underline" %>
+            </td>
+            <td class="px-4 py-1.5 text-right w-24 <%= @recent_404s.positive? ? 'text-amber-700' : 'text-green-700' %>">
+              <%= @recent_404s %>
+            </td>
+          </tr>
         </tbody>
       </table>
       <div class="px-4 pt-1 pb-3 bg-[#fffdf9] flex items-center gap-3 text-xs">

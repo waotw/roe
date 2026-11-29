@@ -351,7 +351,6 @@ class Admin::ThemesController < Admin::BaseController
   # one, is replaced with one naming the new theme. No fingerprint and a new
   # name, so ShippedFileInspector reads it as custom. Anything else in the
   # file is kept as written.
-  # COPY: the header written into a SAVE AS… copy
   def variant_css(css, display_name, based_on)
     header = <<~CSS.chomp
       /* ==== THEME INFO ====

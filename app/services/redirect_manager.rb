@@ -8,8 +8,9 @@
 # 301 from the old path to the new one so inbound links don't 404. Writing the
 # rule into redirects.yml (rather than a database column) keeps it:
 #
-#   * syncable — redirects.yml rides Site Sync to the live site like any other
-#     content, so a redirect made locally reaches production (and vice versa);
+#   * syncable — Site Sync carries it to the live site (and back), merging
+#     the two sides' rules rather than copying the file
+#     (SiteSync::RedirectMerge), so a redirect made on either side survives;
 #   * environment-free — production has its own database, so a DB column of
 #     slug history wouldn't exist there; a file rule needs no history to serve;
 #   * file-canonical — the YAML is the source of truth, matching the rest of
@@ -74,6 +75,18 @@ class RedirectManager
   def rules
     r = read["redirects"]
     r.is_a?(Hash) ? r : {}
+  end
+
+  # Every rule at once, in this order: the merged list Site Sync agreed
+  # (SiteSync::RedirectMerge). Anything else in the file is kept.
+  def self.replace!(rules) = new.replace!(rules)
+
+  def replace!(rules)
+    data = read
+    data["redirects"] = rules
+    written = SiteFile.write(CONFIG_PATH, dump(data))
+    reload! if written
+    written
   end
 
   private
