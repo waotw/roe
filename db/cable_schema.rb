@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_04_111547) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
   create_table "deploy_secrets", force: :cascade do |t|
     t.text "registry_password"
     t.datetime "created_at", null: false
@@ -166,6 +166,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_04_111547) do
     t.index ["post_id", "member_id"], name: "index_newsletter_sends_on_post_id_and_member_id", unique: true
     t.index ["post_id", "status"], name: "index_newsletter_sends_on_post_id_and_status"
     t.index ["post_id"], name: "index_newsletter_sends_on_post_id"
+  end
+
+  create_table "not_found_hits", force: :cascade do |t|
+    t.string "path", null: false
+    t.integer "hits", default: 0, null: false
+    t.string "referrer"
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "ignored_at"
+    t.index ["last_seen_at"], name: "index_not_found_hits_on_last_seen_at"
+    t.index ["path"], name: "index_not_found_hits_on_path", unique: true
   end
 
   create_table "pages", force: :cascade do |t|

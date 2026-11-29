@@ -20,11 +20,11 @@ C-settings_defaults_collections.md: 0.5.0
 DA-content_metadata-fields.md: 0.5.0
 DA-content_the-editor.md: 0.5.0
 DAB-content_media.md: 0.3.0
-DB-content_pages.md: 0.5.0
+DB-content_pages.md: 0.5.2
 DB-content_posts.md: 0.5.0
-DB-content_products.md: 0.5.0
+DB-content_products.md: 0.5.2
 DC-content_paid.md: 0.4.5
-admin_dashboard.md: 0.5.0
+admin_dashboard.md: 0.5.2
 admin_layouts.md: 0.5.0
 admin_members.md: 0.5.0
 admin_themes.md: 0.4.5
@@ -50,6 +50,7 @@ roeanji_search.md: 0.3.0
 settings_redirects.md: 0.5.0
 settings_tags.md: 0.5.0
 system-recovery.md: 0.2.0
+system-site_map.md: 0.5.2
 system-site_sync.md: 0.5.0
 system_deploy_and_publish.md: 0.4.1
 system_feeds.md: 0.5.0
