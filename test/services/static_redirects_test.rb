@@ -52,6 +52,30 @@ class StaticRedirectsTest < ActiveSupport::TestCase
     assert_equal [ "/p/*", "/?p=12", "/feed.xml", "/store/old-mug", "/admin/x", "/" ], result.skipped.map(&:first)
   end
 
+  test "a prefix rule gives a file for every item in the build it covers" do
+    create(:post, metadata: { "title" => "One", "status" => "published", "url_name" => "sr-one" })
+    create(:post, metadata: { "title" => "Two", "status" => "published", "url_name" => "sr-two" })
+    create(:post, metadata: { "title" => "Draft", "status" => "draft", "url_name" => "sr-draft" })
+    create(:post, metadata: { "title" => "Unbuilt", "status" => "published", "url_name" => "sr-unbuilt" })
+    page("posts/sr-one.html")
+    page("posts/sr-two.html")
+    page("posts/sr-draft.html")
+
+    rules("/p/*" => "/posts")
+    result = write
+
+    assert_equal [ "p/sr-one/index.html", "p/sr-two/index.html" ], result.written
+    assert_includes @out.join("p/sr-one/index.html").read, "url=../../posts/sr-one.html"
+  end
+
+  test "a prefix rule to another site, to the home page, or over nothing is listed" do
+    rules("/git/*" => "https://code.example.com", "/blog/*" => "/", "/old/*" => "/nothing-here")
+    result = write
+
+    assert_empty result.written
+    assert_equal [ "/git/*", "/blog/*", "/old/*" ], result.skipped.map(&:first)
+  end
+
   test "an earlier prefix rule decides where a known address goes, as on Roe" do
     rules("/blog/*" => "/posts", "/blog/hello" => "/elsewhere")
     write

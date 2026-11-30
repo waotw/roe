@@ -16,8 +16,13 @@
 # Items' own old addresses (`redirect_from:`, RedirectFrom) are written the
 # same way, after the rules.
 #
+# A prefix rule (/p/* → /posts) gives a file for every item in the build it
+# covers: /p/<name> for each item at /posts/<name> (expand_prefix). Most prefix
+# rules are a move where only the start of the address changed.
+#
 # Left out, and listed in the build's output:
-#   - prefix rules (/p/*): the addresses under them aren't known;
+#   - prefix rules pointing at another site or the home page, or with no
+#     item in the build under their target;
 #   - addresses with a query (/?p=12) or a file extension (/feed.xml,
 #     /photo.jpg): a static host can't answer those with an HTML file;
 #   - anything under /store/ (the build removes that folder, see
@@ -55,7 +60,10 @@ module StaticRedirects
 
     rules.each do |rule|
       if rule[:prefix]
-        skipped << [ "#{rule[:prefix]}/*", "a prefix rule: the addresses under it aren't known" ]
+        froms = expand_prefix(rule, output_dir)
+        next skipped << [ "#{rule[:prefix]}/*", froms ] if froms.is_a?(String)
+
+        froms.each { |from| consider.call(from, destination(rules, from)) }
         next
       end
 
@@ -78,6 +86,32 @@ module StaticRedirects
     end
 
     Result.new(written: written.keys.sort, skipped: skipped, removed: removed)
+  end
+
+  ITEM_MODELS = %w[Post Page Product Documentation].freeze
+
+  # The old addresses a prefix rule covers, worked out from the items in the
+  # build: for `/p/* → /posts`, every item at /posts/<name> gives /p/<name>.
+  # That's what most prefix rules are, a move where only the start of the
+  # address changed (Substack's /p/ to Roe's /posts/). Returns a reason
+  # instead when there's nothing to expand against.
+  def expand_prefix(rule, output_dir)
+    to = rule[:to].to_s
+    return "points to another site, so the addresses under it aren't known" unless to.start_with?("/") && !to.start_with?("//")
+
+    folder = to.partition(/[?#]/).first.chomp("/")
+    return "points to the home page, so it doesn't say which page each address was" if folder.empty?
+
+    froms = ITEM_MODELS.flat_map do |name|
+      name.constantize.not_draft.filter_map do |item|
+        url = item.public_url.to_s
+        next unless url.start_with?("#{folder}/")
+        next unless output_dir.join("#{url.delete_prefix('/')}.html").file? # in the build
+
+        "#{rule[:prefix]}#{url.delete_prefix(folder)}"
+      end
+    end
+    froms.empty? ? "no page in the build is under #{folder}/, so there's nothing to redirect" : froms.uniq.sort
   end
 
   def unwritable_reason(from)
