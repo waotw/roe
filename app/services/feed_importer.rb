@@ -37,7 +37,6 @@ class FeedImporter
     @limit       = limit
     @import_ref  = import_ref
     @posts_dir   = posts_dir
-    @converter   = SubstackImporter::Converter.new(insert_paywalls: false)
 
     raise ArgumentError, "kind must be :articles or :episodes" unless %i[articles episodes].include?(@kind)
     raise ArgumentError, "episodes need a podcast_key" if @kind == :episodes && podcast_key.blank?
@@ -108,8 +107,10 @@ class FeedImporter
     @kind == :episodes ? episode_metadata(item) : article_metadata(item)
   end
 
+  # A Substack feed gets Substack's rules, any other feed the general ones.
   def body_for(item)
-    @converter.convert(item[:content_html].presence || item[:description].to_s)
+    html = item[:content_html].presence || item[:description].to_s
+    HtmlToMarkdown.for(html).convert(html)
   end
 
   def base_metadata(item)

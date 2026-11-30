@@ -81,6 +81,53 @@ class FilesImporterTest < ActiveSupport::TestCase
   end
 
   # --- Episode-like detection ----------------------------------------------
+  test "html takes its title from the page's heading and takes that heading out of the body" do
+    html = <<~HTML
+      <html><head><title>The Briefcase: The Breakup</title></head><body>
+        <header><h1 class="logo"><a href="/">The Briefcase</a></h1></header>
+        <div class="post"><h1>Ep: 07 - <a href="/articles/the-breakup.html">The Breakup</a></h1><p>Story.</p></div>
+      </body></html>
+    HTML
+    doc = parser.parse_html(html, "articles/the-breakup.html")
+
+    assert_equal "Ep: 07 - The Breakup", doc.title
+    assert_equal :heading, doc.title_from
+    assert_equal "Story.", doc.body
+  end
+
+  test "html: a heading linking to another page is a list entry, not the title" do
+    html = <<~HTML
+      <html><head><title>The Briefcase</title></head><body>
+        <div class="post"><h1><a href="https://youtube.com/x">Corrosive critics</a><a href="/articles/corrosive.html">»</a></h1><p>Quote.</p></div>
+      </body></html>
+    HTML
+    doc = parser.parse_html(html, "index.html")
+
+    assert_equal "The Briefcase", doc.title
+    assert_equal :page_title, doc.title_from
+    assert_includes doc.body, "# [Corrosive critics](https://youtube.com/x)[»](/articles/corrosive.html)"
+  end
+
+  test "html: the heading whose words are in the <title> wins, even after other text" do
+    html = %(<html><head><title>Letter Case » Coda review</title></head><body><p>Archived site.</p><h1>Coda review</h1><p>Body.</p></body></html>)
+    doc = parser.parse_html(html, "coda.html")
+
+    assert_equal "Coda review", doc.title
+    assert_equal "Archived site.
+
+Body.", doc.body
+  end
+
+  test "markdown without a front-matter title opening with # Title: the heading moves out of the body" do
+    doc = parser.parse_markdown("# Hello
+
+Body.
+", "hello.md")
+
+    assert_equal "Hello", doc.title
+    assert_equal "Body.", doc.body
+  end
+
   test "flags episode-like files (audio in frontmatter/body/HTML or a podcast folder)" do
     assert parser.parse_markdown("---\ntitle: X\naudio: https://x/ep.mp3\n---\nbody", "blog/x.md").episode_like, "audio frontmatter"
     assert parser.parse_markdown("body [listen](https://x/ep.mp3)", "notes/y.md").episode_like, "audio link in body"

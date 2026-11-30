@@ -17,7 +17,10 @@ class FilesImporter::Parser
   AUDIO_LINK  = /\.(?:mp3|m4a|m4b|aac|wav|ogg|oga|opus|flac)(?![a-z0-9])/i
   EPISODE_DIRS = %w[audio podcast podcasts episode episodes].freeze
 
-  def initialize(converter: SubstackImporter::Converter.new(insert_paywalls: false))
+  # converter: nil picks one per file (HtmlToMarkdown.for), so a saved
+  # Substack page still gets Substack's rules and everything else the
+  # general ones.
+  def initialize(converter: nil)
     @converter = converter
   end
 
@@ -41,14 +44,28 @@ class FilesImporter::Parser
   def parse_markdown(content, source_path)
     fm, body = split_frontmatter(content)
     body = body.to_s.strip
+    # No title in the front matter and a "# Title" opening the file: that's
+    # the title, so it comes out of the body rather than showing twice.
+    if fm["title"].to_s.strip.empty? && (top = body[/\A# +(.+)$/, 1])
+      fm = fm.merge("title" => top.strip)
+      body = body.sub(/\A# +.+$/, "").strip
+      top_heading = true
+    end
     basename = File.basename(source_path, ".*")
     jekyll_date = basename[JEKYLL_DATE, 1]
     date = fm["date"].to_s.strip.presence || jekyll_date
+
+    title_from = if top_heading then :heading
+    elsif fm["title"].to_s.strip.present? then :frontmatter
+    elsif first_heading(body) then :heading
+    else :filename
+    end
 
     FilesImporter::Document.new(
       source_path: source_path,
       format:      :markdown,
       basename:    basename,
+      title_from:  title_from,
       title:       fm["title"].to_s.strip.presence || first_heading(body) || humanize(basename),
       slug:        (fm["slug"].presence || fm["permalink"].presence)&.to_s&.strip.presence,
       date:        date,
@@ -74,8 +91,18 @@ class FilesImporter::Parser
     main = doc.at_css("main") || doc.at_css("article") || doc.at_css("body") || doc
     main.css("nav, header, footer, script, style, noscript").remove
 
-    title = doc.at_css("title")&.text&.strip.presence ||
-            doc.at_css("h1")&.text&.strip.presence
+    # The heading at the top of the content is the title as the reader saw
+    # it; <title> usually adds the site name ("The Briefcase: About"). It's
+    # taken out of the body so it doesn't show twice under Roe's own title.
+    page_title = doc.at_css("title")&.text&.squish.presence
+    heading = title_heading(main, source_path, page_title)
+    heading_text = heading&.text&.squish.presence
+    heading&.remove if heading_text
+    title, title_from =
+      if heading_text then [ heading_text, :heading ]
+      elsif page_title then [ page_title, :page_title ]
+      else [ humanize(basename), :filename ]
+      end
     date  = meta(doc, property: "article:published_time") ||
             doc.at_css("time[datetime]")&.[]("datetime")&.strip.presence
 
@@ -83,14 +110,16 @@ class FilesImporter::Parser
       source_path: source_path,
       format:      :html,
       basename:    basename,
-      title:       title.presence || humanize(basename),
+      title:       title,
+      title_from:  title_from,
+      page_title:  page_title,
       slug:        nil,
       date:        date,
       tags:        [],
       author:      meta(doc, name: "author"),
       subtitle:    nil,
       excerpt:     meta(doc, name: "description"),
-      body:        @converter.convert(main.inner_html).to_s.strip,
+      body:        convert_html(main.inner_html),
       custom:      {},
       type_hint:   nil,
       dated:       date.present?,
@@ -99,6 +128,38 @@ class FilesImporter::Parser
   end
 
   private
+
+  # The page's own <h1>: the first whose words are in the <title>, or else
+  # the first, when it opens the content (no paragraph text before it). A
+  # page with several <h1>s (a list of episodes) uses the first.
+  # Not an <h1> that links to another page of the site (the post's title or
+  # its » permalink): that's an entry in a list of posts, as on a home page,
+  # not this page's title.
+  def title_heading(main, source_path, page_title)
+    headings = main.css("h1").reject { |h| h.text.squish.empty? || links_to_another_page?(h, source_path) }
+    named = headings.find { |h| page_title.to_s.downcase.include?(h.text.squish.downcase) }
+    return named if named
+
+    heading = headings.first
+    return nil if heading.nil? || heading != main.at_css("h1")
+    return nil if main.css("p").any? { |p| (p <=> heading).negative? && p.text.strip.present? }
+
+    heading
+  end
+
+  def links_to_another_page?(heading, source_path)
+    heading.css("a[href]").any? do |link|
+      href = link["href"].to_s.strip
+      next false if href.match?(%r{\A[a-z][a-z0-9+.-]*:|\A//}i) || href.start_with?("#")
+
+      target = href.split(/[?#]/).first.to_s.sub(%r{\A\./}, "").delete_prefix("/")
+      target.present? && File.basename(target, ".*") != File.basename(source_path, ".*")
+    end
+  end
+
+  def convert_html(html)
+    (@converter || HtmlToMarkdown.for(html)).convert(html).to_s.strip
+  end
 
   # Flags files that look like podcast episodes (an <audio> element or a link
   # to an audio file, or an audio/podcast folder) so the review can suggest

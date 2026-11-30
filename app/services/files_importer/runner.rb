@@ -29,8 +29,7 @@ class FilesImporter::Runner
   # Parse + classify every content file without writing — powers the preview /
   # review screen.
   def documents
-    content_files.map do |abs, rel|
-      doc = @parser.parse(abs, rel)
+    parsed_documents.map do |_abs, rel, doc|
       doc.kind = FilesImporter::Classifier.classify(doc)
       doc
     end
@@ -38,8 +37,7 @@ class FilesImporter::Runner
 
   def import
     result = Result.new(posts: 0, pages: 0, skipped: 0, assets: [], ambiguous: [], warnings: [])
-    content_files.each do |abs, rel|
-      doc = @parser.parse(abs, rel)
+    parsed_documents.each do |_abs, rel, doc|
       kind = resolved_kind(doc, rel)
       next if kind == :skip
 
@@ -84,6 +82,58 @@ class FilesImporter::Runner
 
     content_folder = (FilesImporter::Classifier::POST_DIRS + FilesImporter::Classifier::PAGE_DIRS).include?(only.downcase)
     content_folder ? dir : effective_root(full)
+  end
+
+  # Every content file parsed, with the site name taken off titles that came
+  # from <title>, which needs all the files to tell what the site name is.
+  def parsed_documents
+    parsed = content_files.filter_map do |abs, rel|
+      [ abs, rel, @parser.parse(abs, rel) ]
+    rescue => e
+      Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
+      nil
+    end
+    remove_site_name(parsed.map(&:last))
+    parsed
+  end
+
+  TITLE_SEPARATORS = [ " | ", " » ", " « ", " – ", " — ", " - ", " · ", " / ", " :: ", ": " ].freeze
+
+  # "The Briefcase: About", "The Briefcase: Contact" → "About", "Contact".
+  # The site name is the start (or end) that at least half the pages'
+  # <title>s share, two at the least, cut at a separator. Only titles taken
+  # from <title> change; a page whose whole title is the site name keeps it.
+  def remove_site_name(docs)
+    titles = docs.filter_map(&:page_title)
+    return if titles.size < 2
+
+    affix = shared_affix(titles)
+    return unless affix
+
+    docs.each do |doc|
+      next unless doc.title_from == :page_title
+
+      trimmed = affix[:start] ? doc.title.delete_prefix(affix[:text]) : doc.title.delete_suffix(affix[:text])
+      doc.title = trimmed.strip if trimmed.strip.present?
+    end
+  end
+
+  def shared_affix(titles)
+    counts = Hash.new(0)
+    titles.uniq.each do |title|
+      TITLE_SEPARATORS.each do |sep|
+        if (i = title.index(sep)) && i.positive?
+          counts[[ true, title[0, i + sep.length] ]] += 1
+        end
+        if (i = title.rindex(sep)) && i + sep.length < title.length
+          counts[[ false, title[i..] ]] += 1
+        end
+      end
+    end
+    (start, text), count = counts.max_by { |_, n| n }
+    return nil unless count && count >= 2 && count * 2 >= titles.uniq.size
+
+    { start: start, text: text }
   end
 
   def resolved_kind(doc, rel)

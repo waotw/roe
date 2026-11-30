@@ -24,6 +24,8 @@ module FilesImporter
     :dated,        # true when a real publish date is known
     :episode_like, # looks like a podcast episode (has audio) → suggest Feed Imports
     :kind,         # :post | :page | :ambiguous (filled by Classifier)
+    :page_title,   # HTML only: the <title>, which usually carries the site name
+    :title_from,   # :frontmatter | :heading | :page_title | :filename
     keyword_init: true
   )
 end

@@ -128,4 +128,17 @@ class FilesImporterRunnerTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "the site name every <title> shares comes off titles taken from <title>" do
+    Dir.mktmpdir do |root|
+      %w[About Contact Links].each do |name|
+        File.write(File.join(root, "#{name.downcase}.html"), "<html><head><title>The Briefcase: #{name}</title></head><body><p>#{name} text.</p></body></html>")
+      end
+      File.write(File.join(root, "index.html"), "<html><head><title>The Briefcase</title></head><body><p>Home.</p></body></html>")
+
+      titles = FilesImporter::Runner.new(root: root).documents.to_h { |d| [ d.source_path, d.title ] }
+
+      assert_equal({ "about.html" => "About", "contact.html" => "Contact", "index.html" => "The Briefcase", "links.html" => "Links" }, titles)
+    end
+  end
 end
