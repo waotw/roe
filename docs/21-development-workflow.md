@@ -18,6 +18,8 @@ We're pre-1.0, so the working cadence is `0.MINOR.PATCH`:
 - **`0.MINOR.0`** — new features / notable changes (e.g. `0.1.0 → 0.2.0`)
 - **`0.x.PATCH`** — bug fixes, safe to update (e.g. `0.1.0 → 0.1.1`)
 
+**The rule since 0.6.0:** every release cut from `development` is the next minor version, whatever's in it (`0.6.0 → 0.7.0 → 0.8.0`). Patch numbers are only for hotfixes released from `main` (`0.6.1`, `0.6.2`), merged back into `development` afterwards. So nightlies are always named after the next minor (`v0.7.0-nightly.1` the day after `0.6.0` ships), and a nightly can never outrank a release that comes after it. Numbers keep counting past 9 (`0.10.0`, `0.240.0`); `1.0` is when the formats are promised stable, not when the numbers run out.
+
 ### Pre-releases are anchored to their target version
 
 A pre-release points **at** the version it's leading to — it never advances the number past it. Every build for the next release shares that target version and is distinguished by a counter:
