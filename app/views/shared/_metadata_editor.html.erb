@@ -439,10 +439,18 @@
                       data-metadata-field="<%= field_name %>">
             <% when :datetime %>
               <%
-                  datetime_value = value.to_s
-                  if datetime_value.include?('T')
-                    datetime_value = datetime_value[0..15]
-                  end
+                  # The box needs YYYY-MM-DDTHH:MM, or it shows empty and the
+                  # next save writes date: "". Dates without a time (common in
+                  # imported and hand-written files) get 00:00, and YAML's own
+                  # Date/Time values (an unquoted date) are written out.
+                  datetime_value =
+                    case value
+                    when Time, DateTime then value.strftime("%Y-%m-%dT%H:%M")
+                    when Date then value.strftime("%Y-%m-%dT00:00")
+                    else
+                      parts = value.to_s.strip.match(/\A(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/)
+                      parts ? "#{parts[1]}T#{parts[2] || '00:00'}" : ""
+                    end
               %>
               <input type="datetime-local"
                       id="metadata-field-<%= field_name %>"

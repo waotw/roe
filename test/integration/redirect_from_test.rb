@@ -86,6 +86,17 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
     assert_select "input#metadata-field-redirect_from[value=?]", "/old-a/, /old-b"
   end
 
+  test "the editor shows a date written without a time, so saving doesn't empty it" do
+    write("posts/rf-dated.md", "title: Dated\nurl_name: rf-dated\nstatus: published\ndate: 2019-05-04\n")
+    write("posts/rf-timed.md", "title: Timed\nurl_name: rf-timed\nstatus: published\ndate: \"2019-05-04T10:30Z\"\n")
+    sign_in_as(User.take)
+
+    get edit_admin_post_path(Post.find_by(file_path: RoeSitePaths.normalize(@files[-2])))
+    assert_select "input#metadata-field-date[value=?]", "2019-05-04T00:00"
+    get edit_admin_post_path(Post.find_by(file_path: RoeSitePaths.normalize(@files[-1])))
+    assert_select "input#metadata-field-date[value=?]", "2019-05-04T10:30"
+  end
+
   test "a link in the text to an old address is an old address to update" do
     essay(%("/old-essay"))
     assert_equal [ :moved, "/posts/rf-essay" ], LinkTargets.address_status("/old-essay")
