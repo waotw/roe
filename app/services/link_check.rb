@@ -191,6 +191,8 @@ class LinkCheck
       add(record, { type: :missing_media, target: path, message: "#{path} isn't in the media library" }, field: field)
     end
 
+    check_redirect_from(record)
+
     related_names(record.metadata["related"]).each do |name|
       @links += 1
       found = LinkTargets.name_matches(name)
@@ -224,6 +226,36 @@ class LinkCheck
       add(page, { type: :unclear_name, target: name,
                   message: "#{first.title} is already the page for #{name}. Remove category: from one of them" }, field: "category")
     end
+  end
+
+  # Old addresses in redirect_from: (RedirectFrom) that never lead here:
+  # a live item at the address, a redirects.yml rule for it (both answered
+  # first), or another item that listed it first.
+  def check_redirect_from(record)
+    list = RedirectFrom.normalize_list(record.metadata["redirect_from"])
+    return if list.empty?
+
+    taken = RedirectFrom.conflicts.select { |_, _, lost| lost.model == record.class.name && lost.id == record.id }
+                                  .to_h { |from, winner, _| [ from, winner ] }
+    list.each do |from|
+      @links += 1
+      path = from.split("?", 2).first
+      # COPY: redirect_from problems on the Links page
+      message =
+        if RedirectManager.rules.key?(from) || RedirectManager.rules.key?("#{from}/")
+          "#{from} is also in redirects.yml, which is used instead, so it never leads here. Remove it from one of them"
+        elsif !from.include?("?") && (live = live_item_at(path)) && live != record
+          "#{from} is the address of #{LinkTargets.describe(live)}, which shows there instead, so it never leads here"
+        elsif (winner = taken[from]) && (other = winner.record)
+          "#{from} is also in redirect_from: on #{LinkTargets.describe(other)}, which gets it. Remove it from one of them"
+        end
+      add(record, { type: :unclear_name, target: from, message: message }, field: "redirect_from") if message
+    end
+  end
+
+  def live_item_at(path)
+    status, found = LinkTargets.address_status(path)
+    found if status == :ok && found.respond_to?(:public_url)
   end
 
   def related_names(value)

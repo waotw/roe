@@ -52,6 +52,7 @@ class ContentLayout
       post_type status url_name image_in_header audience published_to audio
       video captions podcast guid explicit show_sidebar related collection
       release sku digital file_guid weight group primary page_type layout
+      redirect_from
     ].freeze
 
     # Post fields that only mean something on one kind of post.

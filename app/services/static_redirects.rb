@@ -13,6 +13,9 @@
 # Netlify, Cloudflare Pages and GitHub Pages directly). An old .html address
 # (/contact.html) gets that exact file.
 #
+# Items' own old addresses (`redirect_from:`, RedirectFrom) are written the
+# same way, after the rules.
+#
 # Left out, and listed in the build's output:
 #   - prefix rules (/p/*): the addresses under them aren't known;
 #   - addresses with a query (/?p=12) or a file extension (/feed.xml,
@@ -38,6 +41,18 @@ module StaticRedirects
     written = {}
     skipped = []
 
+    consider = lambda do |from, to|
+      reason = unwritable_reason(from)
+      return skipped << [ from, reason ] if reason
+
+      file = file_for(from)
+      return if written.key?(file) # an earlier rule for the same address wins, as on Roe
+      return skipped << [ from, "a page in the build is at this address" ] if page_at?(output_dir, from, file)
+      return skipped << [ from, "redirects to itself" ] if to.nil? || same_address?(from, to)
+
+      written[file] = html(from, to, file, site_url)
+    end
+
     rules.each do |rule|
       if rule[:prefix]
         skipped << [ "#{rule[:prefix]}/*", "a prefix rule: the addresses under it aren't known" ]
@@ -45,27 +60,14 @@ module StaticRedirects
       end
 
       from = rule[:exact].presence || "/" # the middleware keeps "/" as ""
-      reason = unwritable_reason(from)
-      if reason
-        skipped << [ from, reason ]
-        next
-      end
+      consider.call(from, destination(rules, from))
+    end
 
-      file = file_for(from)
-      next if written.key?(file) # an earlier rule for the same address wins, as on Roe
-
-      if page_at?(output_dir, from, file)
-        skipped << [ from, "a page in the build is at this address" ]
-        next
-      end
-
-      to = destination(rules, from)
-      if to.nil? || same_address?(from, to)
-        skipped << [ from, "redirects to itself" ]
-        next
-      end
-
-      written[file] = html(from, to, file, site_url)
+    # Items' own old addresses (redirect_from:). A redirects.yml rule that
+    # matches the address still decides, as it does on Roe, where the rules
+    # are answered before the 404 that redirect_from waits for.
+    RedirectFrom.entries.each do |entry|
+      consider.call(entry.from, destination(rules, entry.from) || entry.record&.public_url)
     end
 
     removed = remove_stale(output_dir, written.keys)

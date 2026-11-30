@@ -253,8 +253,8 @@
             <% case config[:type] %>
               <% when :text %>
                 <%
-                  # List fields (tags, related, collection) show as comma-separated, not array notation
-                  display_value = if %w[tags related collection].include?(field_name)
+                  # List fields (tags, related, collection, redirect_from) show as comma-separated, not array notation
+                  display_value = if %w[tags related collection redirect_from].include?(field_name)
                     if value.is_a?(Array)
                       value.join(', ')
                     else

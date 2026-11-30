@@ -844,8 +844,8 @@ export default class extends Controller {
   // ========== YAML CONVERSION ==========
 
   formatYamlValue(value, fieldName = null) {
-    // List fields (tags, related) — convert comma-separated to a YAML array.
-    if (fieldName === "tags" || fieldName === "related") {
+    // List fields (tags, related, redirect_from) — convert comma-separated to a YAML array.
+    if (fieldName === "tags" || fieldName === "related" || fieldName === "redirect_from") {
       if (value === null || value === undefined || value === "") {
         return "[]";
       }
@@ -1022,8 +1022,8 @@ export default class extends Controller {
         continue;
       }
 
-      // List fields (tags, related) — parse the YAML array back to comma-separated.
-      if (key === "tags" || key === "related") {
+      // List fields (tags, related, redirect_from) — parse the YAML array back to comma-separated.
+      if (key === "tags" || key === "related" || key === "redirect_from") {
         if (value === "[]" || value === "") {
           fields[key] = "";
           continue;

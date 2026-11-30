@@ -39,8 +39,9 @@ class NotFoundHit < ApplicationRecord
     listed.pluck(:path).count { |path| redirected.include?(path) }
   end
 
+  # Rules in redirects.yml, and items' own old addresses (redirect_from:).
   def self.redirected_paths
-    RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") }.to_set
+    (RedirectManager.rules.keys.map { |from| from.to_s.chomp("/") } + RedirectFrom.paths).to_set
   end
 
   # The dashboard's count: addresses on the list visited in the last 30 days,
