@@ -91,7 +91,7 @@ class HtmlToMarkdown
       wrap_emphasis(process_children(node, depth: depth), "**")
     when "em", "i"
       wrap_emphasis(process_children(node, depth: depth), "*")
-    when "s"
+    when "s", "del"
       wrap_emphasis(process_children(node, depth: depth), "~~")
     when "a"
       process_link(node, depth: depth)
@@ -119,7 +119,7 @@ class HtmlToMarkdown
     when "img"
       process_image(node)
     when "figure"
-      process_figure(node)
+      process_figure(node, depth: depth)
     when "figcaption"
       ""
     when "div", "section", "article", "main", "header", "footer", "aside", "details"
@@ -198,8 +198,10 @@ class HtmlToMarkdown
   # ── Elements ─────────────────────────────────────────────────────────────
 
   def process_link(node, depth: 0)
-    href = rewrite_url(node["href"].to_s)
-    text = process_children(node, depth: depth).strip
+    format_link(rewrite_url(node["href"].to_s), process_children(node, depth: depth).strip)
+  end
+
+  def format_link(href, text)
     return href if text.empty?
     return text if href.empty?
 
@@ -269,7 +271,11 @@ class HtmlToMarkdown
     return "" if src.blank?
 
     label = (node["title"].presence || node["aria-label"].presence).to_s.strip
-    extension = File.extname(URI.parse(src).path.to_s).downcase rescue ""
+    extension = begin
+      File.extname(URI.parse(src).path.to_s).downcase
+    rescue URI::InvalidURIError
+      File.extname(src.split(/[?#]/, 2).first.to_s).downcase
+    end
     known = HasMarkdownExtensions::AUDIO_EMBED_EXTENSIONS + HasMarkdownExtensions::VIDEO_EMBED_EXTENSIONS
     return "![#{label}](#{src})\n\n" if known.include?(extension)
 
@@ -296,12 +302,17 @@ class HtmlToMarkdown
     src.start_with?("//") ? "https:#{src}" : src
   end
 
-  def process_figure(node)
+  def process_figure(node, depth: 0)
     img = node.at_css("img")
     figcaption = node.at_css("figcaption")
 
     parts = []
-    parts << process_image(img) if img
+    if img
+      parts << process_image(img)
+    else
+      body = process_children(node, depth: depth).strip
+      parts << body unless body.empty?
+    end
 
     if figcaption
       caption = figcaption.inner_text.strip

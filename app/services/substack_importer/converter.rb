@@ -74,15 +74,13 @@ module SubstackImporter
       # (<a class="button …" href="…action=share">Share</a>) rather than the
       # ButtonCreateButton wrapper the zip export uses. Catch those here so
       # both import paths produce the same share card.
+      return super unless node["class"].to_s.include?("button")
+
       raw_href = node["href"].to_s
       text = process_children(node, depth: depth).strip
-      return share_card(raw_href) if node["class"].to_s.include?("button") && share_button?(raw_href, text)
+      return share_card(raw_href) if share_button?(raw_href, text)
 
-      href = rewrite_url(raw_href)
-      return href if text.empty?
-      return text if href.empty?
-
-      "[#{text}](#{href})"
+      format_link(rewrite_url(raw_href), text)
     end
 
     def collect_footnotes(doc)

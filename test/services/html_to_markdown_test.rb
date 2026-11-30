@@ -61,4 +61,22 @@ class HtmlToMarkdownTest < ActiveSupport::TestCase
     assert_equal "Kept", convert(html)
     assert_equal "", SubstackImporter::Converter.new.convert(html)
   end
+
+  test "figure without an image keeps its video or blockquote alongside the caption" do
+    video_fig = %(<figure><video src="/media/demo.mp4"></video><figcaption>Walkthrough</figcaption></figure>)
+    quote_fig = %(<figure><blockquote><p>Keep it simple.</p></blockquote><figcaption>— Ben</figcaption></figure>)
+
+    assert_equal "![](/media/demo.mp4)\n\nWalkthrough", convert(video_fig)
+    assert_equal "> Keep it simple.\n\n— Ben", convert(quote_fig)
+  end
+
+  test "media paths with spaces still become embeds" do
+    html = %(<audio src="/media/ep 1.mp3" title="Ep 1"></audio>)
+
+    assert_equal "![Ep 1](/media/ep 1.mp3)", convert(html)
+  end
+
+  test "del becomes strikethrough" do
+    assert_equal "~~old~~ new", convert("<p><del>old</del> new</p>")
+  end
 end

@@ -37,7 +37,7 @@ class FilesImporter::Runner
 
   def import
     result = Result.new(posts: 0, pages: 0, skipped: 0, assets: [], ambiguous: [], warnings: [])
-    parsed_documents.each do |_abs, rel, doc|
+    parsed_documents(warnings: result.warnings).each do |_abs, rel, doc|
       kind = resolved_kind(doc, rel)
       next if kind == :skip
 
@@ -86,10 +86,11 @@ class FilesImporter::Runner
 
   # Every content file parsed, with the site name taken off titles that came
   # from <title>, which needs all the files to tell what the site name is.
-  def parsed_documents
+  def parsed_documents(warnings: nil)
     parsed = content_files.filter_map do |abs, rel|
       [ abs, rel, @parser.parse(abs, rel) ]
     rescue => e
+      warnings << "#{rel}: #{e.class} #{e.message}" if warnings
       Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
       nil
     end

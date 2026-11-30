@@ -148,13 +148,23 @@ class FilesImporter::Parser
   end
 
   def links_to_another_page?(heading, source_path)
+    own_slug = own_page_slug(source_path)
     heading.css("a[href]").any? do |link|
       href = link["href"].to_s.strip
       next false if href.match?(%r{\A[a-z][a-z0-9+.-]*:|\A//}i) || href.start_with?("#")
 
-      target = href.split(/[?#]/).first.to_s.sub(%r{\A\./}, "").delete_prefix("/")
-      target.present? && File.basename(target, ".*") != File.basename(source_path, ".*")
+      target = href.split(/[?#]/).first.to_s.sub(%r{\A\./}, "").delete_prefix("/").chomp("/")
+      target_slug = target.empty? ? "" : own_page_slug(target)
+      target_slug != own_slug
     end
+  end
+
+  def own_page_slug(path)
+    base = File.basename(path, ".*")
+    return base unless base == "index"
+
+    dir = File.dirname(path)
+    dir == "." ? "" : File.basename(dir)
   end
 
   def convert_html(html)

@@ -118,6 +118,34 @@ class FilesImporterTest < ActiveSupport::TestCase
 Body.", doc.body
   end
 
+  test "html: directory-style index page keeps its own linked heading as title" do
+    html = <<~HTML
+      <html><head><title>The Briefcase: The Breakup</title></head><body>
+        <div class="post"><h1><a href="/articles/the-breakup/">The Breakup</a></h1><p>Story.</p></div>
+      </body></html>
+    HTML
+    doc = parser.parse_html(html, "articles/the-breakup/index.html")
+
+    assert_equal "The Breakup", doc.title
+    assert_equal :heading, doc.title_from
+    assert_equal "Story.", doc.body
+  end
+
+  test "html: a site logo h1 linking to / outside header is not mistaken for the page title" do
+    html = <<~HTML
+      <html><head><title>The Briefcase: About</title></head><body>
+        <div class="wrap">
+          <h1 class="logo"><a href="/">The Briefcase</a></h1>
+          <p>About text.</p>
+        </div>
+      </body></html>
+    HTML
+    doc = parser.parse_html(html, "about.html")
+
+    assert_equal "The Briefcase: About", doc.title
+    assert_equal :page_title, doc.title_from
+  end
+
   test "markdown without a front-matter title opening with # Title: the heading moves out of the body" do
     doc = parser.parse_markdown("# Hello
 

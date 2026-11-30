@@ -141,4 +141,31 @@ class FilesImporterRunnerTest < ActiveSupport::TestCase
       assert_equal({ "about.html" => "About", "contact.html" => "Contact", "index.html" => "The Briefcase", "links.html" => "Links" }, titles)
     end
   end
+
+  test "parse errors during import are reported in warnings" do
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "good.md"), "---\ntitle: Good\n---\nHello.")
+      File.write(File.join(root, "bad.md"), "---\ntitle: Bad\n---\nBroken.")
+
+      Dir.mktmpdir do |posts|
+        Dir.mktmpdir do |pages|
+          Dir.mktmpdir do |media|
+            runner = FilesImporter::Runner.new(root: root, posts_dir: posts, pages_dir: pages, media_root: media)
+            parser = runner.instance_variable_get(:@parser)
+            original_parse = parser.method(:parse)
+            parser.define_singleton_method(:parse) do |abs, rel|
+              raise "boom" if rel == "bad.md"
+              original_parse.call(abs, rel)
+            end
+
+            result = runner.import
+
+            assert_equal 1, result.pages
+            assert_equal 1, result.warnings.size
+            assert_includes result.warnings.first, "bad.md: RuntimeError boom"
+          end
+        end
+      end
+    end
+  end
 end
