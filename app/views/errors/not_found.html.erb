@@ -2,7 +2,7 @@
     message: it's drawn like any page, so owners write their own words.
     .error-page has shipped; keep it on both. %>
 <% if @page %>
-  <article class="<%= [ "page", "error-page", @page.name_class, "page-type-not-found" ].compact.join(" ") %>">
+  <article class="<%= [ "page", "error-page", @page.name_class, "page-type-not-found", *@page&.tag_classes ].compact.join(" ") %>">
     <div class="content">
       <%= render_content_layout(@page) %>
     </div>

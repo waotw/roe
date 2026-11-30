@@ -185,6 +185,17 @@ module HasMetadata
   end
 
   # Tags accessor - handle both string and array formats
+  # A class per tag for the item's wrapper, so a theme can style everything
+  # with a tag: `tag-apocalypedia`. Prefixed because tags are free text: a
+  # bare `gallery` or `menu` would pick up Roe's own styling for those.
+  # Written the way tag addresses are ("Sound Journal" → tag-sound-journal);
+  # a tag with nothing usable left gives no class.
+  def tag_classes
+    list = tags
+    list = list.split(",") if list.is_a?(String)
+    Array(list).filter_map { |tag| tag.to_s.parameterize.presence&.then { |slug| "tag-#{slug}" } }.uniq
+  end
+
   def tags
     tags_value = metadata["tags"]
 
