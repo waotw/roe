@@ -17,6 +17,20 @@ class StaticGeneratorTest < ActiveSupport::TestCase
     File.write(manifest_path, JSON.generate(data))
   end
 
+  test "a renamed post's file at its old address is removed, so the redirect can go there" do
+    post = create(:post, metadata: { "title" => "New", "status" => "published", "url_name" => "new-name" })
+    FileUtils.mkdir_p(File.join(@public_test_dir, "posts"))
+    File.write(File.join(@public_test_dir, "posts/old-name.html"), "stale")
+    File.write(File.join(@public_test_dir, "posts/new-name.html"), "current")
+
+    generator = StaticGenerator.new(output_dir: @public_test_dir)
+    generator.instance_variable_set(:@manifest, { "posts" => { post.id.to_s => { "html_file" => "posts/old-name.html" } } })
+    generator.send(:cleanup_deleted_files)
+
+    assert_not File.exist?(File.join(@public_test_dir, "posts/old-name.html"))
+    assert File.exist?(File.join(@public_test_dir, "posts/new-name.html"))
+  end
+
   test "manifest created on first run" do
     generator = StaticGenerator.new(output_dir: @public_test_dir)
 
