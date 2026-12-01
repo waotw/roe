@@ -1,12 +1,19 @@
 require "zip"
 
-# File Imports — upload a ZIP of markdown/HTML (a blog export, a static site,
-# a pile of notes), review the page/post split, then import everything as
-# drafts. The extracted ZIP is held in tmp between the review and the import;
-# both steps run through FilesImporter::Runner.
+# File Imports — upload a ZIP or a folder of markdown/HTML (a blog export, a
+# static site, a pile of notes), review the page/post split, then import
+# everything as drafts. The files are held in tmp between the review and the
+# import; both steps run through FilesImporter::Runner.
+#
+# A folder arrives in batches (folder_upload_controller.js, folder_files):
+# Rack takes at most 128 files per request, and a site's folder has more.
 class Admin::FileImportsController < Admin::BaseController
   IMPORTS_ROOT = Rails.root.join("tmp", "file_imports")
   TOKEN_RE     = /\A[a-f0-9]{16}\z/
+  # An upload left at its review (or half-sent) is removed after this.
+  KEEP_FOR     = 1.day
+  # Per request, under Rack's multipart_file_limit (128).
+  FOLDER_BATCH = 100
 
   def index
     @imports = Import.where(source_type: "files").order(created_at: :desc)
@@ -24,9 +31,8 @@ class Admin::FileImportsController < Admin::BaseController
       return redirect_to admin_file_imports_path, alert: "Choose a .zip file to import."
     end
 
-    @token = SecureRandom.hex(8)
+    @token = new_upload_dir
     dir = IMPORTS_ROOT.join(@token)
-    FileUtils.mkdir_p(dir)
 
     begin
       extract_zip(upload, dir)
@@ -35,35 +41,57 @@ class Admin::FileImportsController < Admin::BaseController
       return redirect_to admin_file_imports_path, alert: "Couldn't read that ZIP: #{e.message}"
     end
 
-    runner = FilesImporter::Runner.new(root: dir)
-    docs = runner.documents
-    @profile = runner.profile
-    if docs.empty?
-      FileUtils.rm_rf(dir)
-      return redirect_to admin_file_imports_path, alert: "No markdown or HTML files found in that ZIP."
+    render_review(dir, empty_alert: "No markdown or HTML files found in that ZIP.")
+  end
+
+  # One batch of a folder's files, each with its path in the folder. The
+  # first batch has no token and starts the upload; the reply carries the
+  # token the rest are sent with.
+  def folder_files
+    token = params[:token].presence
+    if token && !safe_dir(token)
+      return render json: { error: "That upload expired. Choose the folder again." }, status: :not_found
     end
 
-    # One choice per pattern (FilesImporter::Review); episodes and pages that
-    # only list other pages are skipped by default.
-    @review = FilesImporter::Review.new(docs, content_dir: @profile&.content_dir)
-    @posts  = docs.select { |d| d.kind == :post }
-    @pages  = docs.select { |d| d.kind == :page }
-    @nav    = FilesImporter::NavExtractor.extract(dir)
-    @footer = FilesImporter::FooterExtractor.extract(dir)
-    # Media in files skipped by default isn't counted; the notice after the
-    # import gives the real numbers.
-    defaults = @review.overrides({}, {})
-    @remote_media = MediaImporter.count_by_type(
-      docs.reject { |d| defaults[d.source_path] == "skip" }.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
-    )
-    render :preview
+    files = Array(params[:files])
+    paths = Array(params[:paths])
+    if files.size != paths.size || files.size > FOLDER_BATCH
+      return render json: { error: "Send up to #{FOLDER_BATCH} files, each with its path." }, status: :unprocessable_entity
+    end
+
+    # Every path checked before anything is written, so a refused batch
+    # leaves nothing behind.
+    probe = File.expand_path(IMPORTS_ROOT.join(token || "0" * 16).to_s)
+    if (unsafe = paths.find { |path| !File.expand_path(File.join(probe, path.to_s)).start_with?(probe + File::SEPARATOR) })
+      return render json: { error: "Unsafe file path: #{unsafe}" }, status: :unprocessable_entity
+    end
+
+    token ||= new_upload_dir
+    root = File.expand_path(IMPORTS_ROOT.join(token).to_s)
+    files.zip(paths).each do |file, path|
+      next unless file.respond_to?(:path)
+
+      target = File.expand_path(File.join(root, path.to_s))
+      FileUtils.mkdir_p(File.dirname(target))
+      FileUtils.cp(file.path, target)
+    end
+    render json: { token: token, received: files.size }
+  end
+
+  # The review for a folder once its last batch is in.
+  def review
+    dir = safe_dir(params[:token])
+    return redirect_to admin_file_imports_path, alert: "That upload expired. Choose the folder again." unless dir
+
+    @token = params[:token]
+    render_review(dir, empty_alert: "No markdown or HTML files found in that folder.")
   end
 
   # Import with the reviewer's per-file choices for ambiguous files.
   def run
     dir = safe_dir(params[:token])
     unless dir
-      return redirect_to admin_file_imports_path, alert: "That import expired — upload the ZIP again."
+      return redirect_to admin_file_imports_path, alert: "That import expired. Upload the ZIP or folder again."
     end
 
     groups = params[:groups].is_a?(ActionController::Parameters) ? params[:groups].to_unsafe_h : {}
@@ -141,6 +169,31 @@ class Admin::FileImportsController < Admin::BaseController
 
   private
 
+  def render_review(dir, empty_alert:)
+    runner = FilesImporter::Runner.new(root: dir)
+    docs = runner.documents
+    @profile = runner.profile
+    if docs.empty?
+      FileUtils.rm_rf(dir)
+      return redirect_to admin_file_imports_path, alert: empty_alert
+    end
+
+    # One choice per pattern (FilesImporter::Review); episodes and pages that
+    # only list other pages are skipped by default.
+    @review = FilesImporter::Review.new(docs, content_dir: @profile&.content_dir)
+    @posts  = docs.select { |d| d.kind == :post }
+    @pages  = docs.select { |d| d.kind == :page }
+    @nav    = FilesImporter::NavExtractor.extract(dir)
+    @footer = FilesImporter::FooterExtractor.extract(dir)
+    # Media in files skipped by default isn't counted; the notice after the
+    # import gives the real numbers.
+    defaults = @review.overrides({}, {})
+    @remote_media = MediaImporter.count_by_type(
+      docs.reject { |d| defaults[d.source_path] == "skip" }.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
+    )
+    render :preview
+  end
+
   def summary(result)
     parts = []
     parts << "#{helpers.pluralize(result.posts, 'post')}" if result.posts.positive?
@@ -150,6 +203,19 @@ class Admin::FileImportsController < Admin::BaseController
     note += " Skipped #{result.skipped} already imported." if result.skipped.positive?
     note += " #{result.warnings.size} failed — see logs." if result.warnings.any?
     note
+  end
+
+  # A new upload's folder (its token), clearing out uploads older than
+  # KEEP_FOR that were never imported.
+  def new_upload_dir
+    Dir.glob(IMPORTS_ROOT.join("*").to_s).each do |old|
+      next unless File.basename(old).match?(TOKEN_RE) && File.mtime(old) < KEEP_FOR.ago
+
+      FileUtils.rm_rf(old)
+    end
+    token = SecureRandom.hex(8)
+    FileUtils.mkdir_p(IMPORTS_ROOT.join(token))
+    token
   end
 
   def safe_dir(token)

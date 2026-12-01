@@ -393,6 +393,8 @@ Rails.application.routes.draw do
 
     resources :file_imports, only: [ :index, :create, :show, :destroy ] do
       collection do
+        post :folder_files
+        get :review
         post :run
       end
     end
