@@ -83,6 +83,8 @@
           </label>
         </fieldset>
 
+        <%= render "admin/shared/fetch_remote_media", counts: @remote_media, boxed: false %>
+
         <%= submit_tag "IMPORT AS DRAFTS", class: "bg-gray-900 text-white px-4 py-2 text-sm font-mono rounded-xs hover:bg-gray-700 cursor-pointer" %>
       <% end %>
 

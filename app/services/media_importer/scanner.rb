@@ -5,8 +5,10 @@
 class MediaImporter::Scanner
   DEFAULT_MODELS = [ Post, Page, Product ].freeze
 
-  def self.scan(models: DEFAULT_MODELS)
-    new(models).scan
+  # import_ref: only the items one import brought in (an import offering to
+  # fetch its own remote media), and not the podcast artwork.
+  def self.scan(models: DEFAULT_MODELS, import_ref: nil)
+    new(models, import_ref: import_ref).scan
   end
 
   # { images: {urls:, records:}, audio: {...}, video: {...} } — unique-URL and
@@ -17,20 +19,29 @@ class MediaImporter::Scanner
     end
   end
 
-  def initialize(models)
+  def initialize(models, import_ref: nil)
     @models = models
+    @import_ref = import_ref
   end
 
   def scan
     refs = []
     @models.each do |model|
-      model.find_each { |record| refs.concat(refs_for(record)) }
+      records(model).find_each { |record| refs.concat(refs_for(record)) }
     end
-    refs.concat(podcast_artwork_refs)
+    refs.concat(podcast_artwork_refs) unless @import_ref
     refs
   end
 
   private
+
+  # import_ref is written as a number or a string depending on the importer,
+  # so it's compared as text.
+  def records(model)
+    return model.all unless @import_ref
+
+    model.where("CAST(json_extract(metadata, '$.import_ref') AS TEXT) = ?", @import_ref.to_s)
+  end
 
   # Show-level artwork in podcast.yml that's still an external URL. One shared
   # target (the file) so the rewrite touches podcast.yml once.
@@ -53,32 +64,8 @@ class MediaImporter::Scanner
     return [] unless path && File.exist?(path)
 
     fm, body = MediaImporter.split_frontmatter(File.read(path))
-    frontmatter_refs(fm, record) + body_refs(body, record)
-  end
-
-  def frontmatter_refs(frontmatter, record)
-    refs = []
-    frontmatter.each do |field, value|
-      values = value.is_a?(Array) ? value : [ value ]
-      values.each do |v|
-        next unless MediaImporter.external?(v)
-        type = MediaImporter.media_type(v, field: field)
-        refs << MediaImporter::Ref.new(url: v, type: type, record: record, location: field.to_s) if type
-      end
+    MediaImporter.external_media(fm, body).map do |url, type, location|
+      MediaImporter::Ref.new(url: url, type: type, record: record, location: location)
     end
-    refs
-  end
-
-  def body_refs(body, record)
-    refs = []
-    MediaImporter.image_urls(body).each do |url|
-      refs << MediaImporter::Ref.new(url: url, type: :images, record: record, location: :body) if MediaImporter.external?(url)
-    end
-    MediaImporter.link_urls(body).each do |url|
-      next unless MediaImporter.external?(url)
-      type = MediaImporter.media_type(url)
-      refs << MediaImporter::Ref.new(url: url, type: type, record: record, location: :body) if type
-    end
-    refs
   end
 end

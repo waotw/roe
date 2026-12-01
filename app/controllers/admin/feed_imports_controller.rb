@@ -48,6 +48,7 @@ class Admin::FeedImportsController < Admin::BaseController
     @feed        = result.data
     @channel     = @feed[:channel] || {}
     @composition = FeedImporter.classify(@feed[:items])
+    @remote_media = FeedImporter.remote_media(@feed[:items])
     @podcast_options = podcast_options
     @default_podcast_key = matching_podcast_key(@feed)
 
@@ -88,6 +89,7 @@ class Admin::FeedImportsController < Admin::BaseController
     @feed            = result.data
     @channel         = result.data[:channel] || {}
     @composition     = FeedImporter.classify(@feed[:items])
+    @remote_media    = FeedImporter.remote_media(@feed[:items])
     @podcast_options = podcast_options
     @default_podcast_key = key
     flash.now[:notice] = "Added “#{title}.” Review the options and import below."
@@ -121,12 +123,15 @@ class Admin::FeedImportsController < Admin::BaseController
     outcome = FeedImporter.new(
       feed: result.data, kind: kind.to_sym, podcast_key: podcast_key, limit: limit, import_ref: import.id
     ).import
+    fetching = params[:fetch_remote_media] == "1"
+    remote = MediaImporter.queue_for_import(import.id, fetch: fetching)
     import.update!(
       status: :completed, completed_at: Time.current,
-      stats: { "imported" => outcome.imported, "skipped" => outcome.skipped, "kind" => kind }
+      stats: { "imported" => outcome.imported, "skipped" => outcome.skipped, "kind" => kind, "remote_media" => remote.values.sum }
     )
 
-    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: import_notice(kind, outcome)
+    notice = import_notice(kind, outcome) + helpers.remote_media_notice(remote, fetching: fetching)
+    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: notice
   rescue ArgumentError => e
     redirect_to admin_feed_imports_path, alert: e.message
   end

@@ -49,6 +49,11 @@ class Admin::FileImportsController < Admin::BaseController
     @pages     = others.select { |d| d.kind == :page }
     @ambiguous = others.select { |d| d.kind == :ambiguous }
     @nav       = FilesImporter::NavExtractor.extract(dir)
+    # Episode-like files are skipped by default, so their media isn't counted;
+    # the notice after the import gives the real numbers.
+    @remote_media = MediaImporter.count_by_type(
+      others.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
+    )
     render :preview
   end
 
@@ -80,16 +85,23 @@ class Admin::FileImportsController < Admin::BaseController
 
     FileUtils.rm_rf(dir)
 
+    fetching = params[:fetch_remote_media] == "1"
+    remote = MediaImporter.queue_for_import(import.id, fetch: fetching)
+
     import.update!(
       status: :completed, completed_at: Time.current,
       stats: {
         "posts" => result.posts, "pages" => result.pages,
         "assets" => result.assets.uniq.size, "skipped" => result.skipped,
-        "warnings" => result.warnings
+        "warnings" => result.warnings,
+        "remote_media" => remote.values.sum, "missing_media" => result.missing_media
       }
     )
 
-    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: summary(result) + nav_note
+    notice = summary(result) + nav_note +
+             helpers.missing_media_notice(result.missing_media) +
+             helpers.remote_media_notice(remote, fetching: fetching)
+    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: notice
   end
 
   # Delete an import and its DRAFT content; published content is kept for manual

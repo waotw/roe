@@ -25,6 +25,16 @@ class FeedImporter
     { total: Array(items).size, episodes: episodes, articles: Array(items).size - episodes }
   end
 
+  # Remote media in a feed's items, for the preview's offer to fetch it:
+  # artwork, episode audio, and media in the text. { images: 3, audio: 2 }
+  def self.remote_media(items)
+    found = Array(items).flat_map do |item|
+      metadata = { "image" => item[:image_url], "audio" => (item[:enclosure_url] if episode?(item)) }.compact
+      MediaImporter.external_media(metadata, item[:content_html].presence || item[:description].to_s)
+    end
+    MediaImporter.count_by_type(found)
+  end
+
   # feed:        parsed hash ({ channel:, items: })
   # kind:        :articles | :episodes
   # podcast_key: the podcast.yml show key (required for :episodes)

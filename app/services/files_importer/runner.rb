@@ -5,7 +5,8 @@ require "time"
 # through the shared ContentWriter. Dedupes on the source path so re-running a
 # ZIP skips what's already in.
 class FilesImporter::Runner
-  Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, keyword_init: true)
+  # missing_media: media the content points at that wasn't in the import.
+  Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, :missing_media, keyword_init: true)
 
   IGNORE_DIRS = %w[.git node_modules .well-known __MACOSX].freeze
 
@@ -62,6 +63,7 @@ class FilesImporter::Runner
 
     # "Import all media" — sweep in any bundled files nothing referenced.
     result.assets.concat(@copier.copy_unreferenced) if @media_mode == :all
+    result.missing_media = @copier.missing.to_a.sort
     result
   end
 

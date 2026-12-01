@@ -1,0 +1,19 @@
+<%# The offer to fetch remote media an import found, checked by default: an
+    old host may not stay up. The fetch runs in the Media importer's
+    background job, limited to this import's items (MediaImportJob).
+    Locals: counts ({ images: 3, audio: 2 }); boxed (false inside a panel
+    that's already a box).
+    COPY: fetch remote media offer %>
+<% if counts.present? %>
+  <div class="<%= local_assigns.fetch(:boxed, true) ? "bg-white shadow p-6 mb-6" : "mb-6" %>" data-test="fetch-remote-media">
+    <label class="flex items-center gap-2 text-sm">
+      <%= hidden_field_tag :fetch_remote_media, "0", id: nil %>
+      <%= check_box_tag :fetch_remote_media, "1", true %>
+      Fetch media still on the old site: <%= media_count_phrase(counts) %>
+    </label>
+    <p class="text-xs text-gray-500 mt-1 ml-6">
+      Copies them into your media library and points your content at the copies, in the background after the import.
+      You can also do this any time later from <%= link_to "Media Imports", admin_media_imports_path, class: "text-blue-700 underline" %>, as long as the files are still online.
+    </p>
+  </div>
+<% end %>

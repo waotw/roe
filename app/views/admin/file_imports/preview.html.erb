@@ -86,6 +86,8 @@
       <% end %>
     </div>
 
+    <%= render "admin/shared/fetch_remote_media", counts: @remote_media %>
+
     <div class="bg-white shadow p-6 mb-6">
       <label class="flex items-center gap-2 text-sm">
         <%= check_box_tag :media_mode, "all" %>
