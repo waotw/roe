@@ -73,9 +73,15 @@ module StaticRedirects
 
     # Items' own old addresses (redirect_from:). A redirects.yml rule that
     # matches the address still decides, as it does on Roe, where the rules
-    # are answered before the 404 that redirect_from waits for.
+    # are answered before the 404 that redirect_from waits for. Only items
+    # that are in this build get redirect pages.
     RedirectFrom.entries.each do |entry|
-      consider.call(entry.from, destination(rules, entry.from) || entry.record&.public_url)
+      rule_to = destination(rules, entry.from)
+      item_url = entry.record&.public_url
+      to = rule_to || (item_url if built_file?(output_dir, item_url))
+      next unless to
+
+      consider.call(entry.from, to)
     end
 
     removed = remove_stale(output_dir, written.keys)
@@ -106,12 +112,21 @@ module StaticRedirects
       name.constantize.not_draft.filter_map do |item|
         url = item.public_url.to_s
         next unless url.start_with?("#{folder}/")
-        next unless output_dir.join("#{url.delete_prefix('/')}.html").file? # in the build
+        next unless built_file?(output_dir, url)
 
         "#{rule[:prefix]}#{url.delete_prefix(folder)}"
       end
     end
     froms.empty? ? "no page in the build is under #{folder}/, so there's nothing to redirect" : froms.uniq.sort
+  end
+
+  def built_file?(output_dir, url)
+    return false if url.blank?
+
+    clean = url.to_s.delete_prefix("/").chomp("/")
+    return output_dir.join("index.html").file? if clean.empty?
+
+    output_dir.join("#{clean}.html").file? || output_dir.join(clean, "index.html").file?
   end
 
   def unwritable_reason(from)

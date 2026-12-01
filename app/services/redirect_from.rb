@@ -44,14 +44,20 @@ module RedirectFrom
     index = current_index
     return nil if index[:paths].empty?
 
+    normalized = normalize_path(path)
     if query.present?
-      entry = index[:paths]["#{normalize_path(path)}?#{query}"]
-      return address_of(entry) if entry
+      entry = index[:paths]["#{normalized}?#{query}"]
+      if entry
+        target = address_of(entry)
+        return target if target && target != "#{normalized}?#{query}"
+      end
     end
 
-    entry = index[:paths][normalize_path(path)]
+    entry = index[:paths][normalized]
     target = address_of(entry)
-    target && query.present? ? "#{target}?#{query}" : target
+    return nil unless target && normalize_path(target) != normalized
+
+    query.present? ? "#{target}?#{query}" : target
   end
 
   # Ahead of routing, for a request with a query: only an old address that

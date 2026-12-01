@@ -62,7 +62,7 @@ class ApplicationController < ActionController::Base
 
     # An item that lists this address in its redirect_from: (RedirectFrom).
     # Checked here, at the 404, so a live item at the address always wins.
-    if (target = RedirectFrom.target_for(request.path, request.query_string))
+    if (request.get? || request.head?) && (target = RedirectFrom.target_for(request.path, request.query_string))
       return redirect_to target, status: :moved_permanently
     end
 

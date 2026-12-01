@@ -98,8 +98,27 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
   end
 
   test "a link in the text to an old address is an old address to update" do
-    essay(%("/old-essay"))
+    essay(%(["/old-essay", "/2019/05/my-essay"]))
     assert_equal [ :moved, "/posts/rf-essay" ], LinkTargets.address_status("/old-essay")
+    assert_equal [ :moved, "/posts/rf-essay" ], LinkTargets.address_status("/2019/05/my-essay")
+  end
+
+  test "a prefix rule in redirects.yml shadowing redirect_from is flagged on the Links page" do
+    essay(%("/p/my-essay"))
+    RedirectManager.stubs(:rules).returns({ "/p/*" => { "to" => "/posts" } })
+
+    problems = LinkCheck.new.call["problems"].select { |p| p["field"] == "redirect_from" }
+    assert_equal [ "Essay" ], problems.map { |p| p["title"] }
+    assert_match(/also in redirects\.yml/, problems.first["message"])
+  end
+
+  test "POST to an old address gets 404 rather than a redirect, and self-redirects are ignored" do
+    essay(%(["/old-essay", "/posts/rf-essay"]))
+
+    post "/old-essay"
+    assert_response :not_found
+
+    assert_nil RedirectFrom.target_for("/posts/rf-essay")
   end
 
   test "the 404 list leaves out an address an item has taken" do
@@ -109,10 +128,13 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
     assert_not_includes NotFoundHit.waiting.map(&:path), "/old-essay"
   end
 
-  test "static builds write a redirect page for each old address, queries left out" do
+  test "static builds write a redirect page for each old address of built items, queries left out" do
     essay(%(["/old-essay", "/?p=12"]))
+    write("pages/rf-unbuilt.md", "title: Unbuilt\nurl_name: rf-unbuilt\nstatus: published\nredirect_from: /old-unbuilt\n")
     SiteRedirectsMiddleware.stubs(:rules).returns([])
     out = Pathname.new(Dir.mktmpdir("rf-static"))
+    FileUtils.mkdir_p(out.join("posts"))
+    File.write(out.join("posts/rf-essay.html"), "<html></html>")
 
     result = StaticRedirects.write(out, "https://example.com")
 
