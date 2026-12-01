@@ -1050,12 +1050,24 @@ export default class extends Controller {
 
       // A nested value written as YAML lines (indented below an empty
       // `key:`): kept as those lines, since the form can't show them.
+      // Known list fields (tags, related, redirect_from) written as a
+      // block list (`- item`) parse back into their comma-separated input.
       if (value === "" && i + 1 < lines.length && /^(\s+|- )/.test(lines[i + 1])) {
         const body = [];
         while (i + 1 < lines.length && (/^(\s+|- )/.test(lines[i + 1]) || lines[i + 1] === "")) {
           body.push(lines[++i]);
         }
         while (body.length && body[body.length - 1].trim() === "") body.pop();
+        if (key === "tags" || key === "related" || key === "redirect_from") {
+          const nonBlank = body.filter((l) => l.trim() !== "");
+          if (nonBlank.every((l) => /^\s*-\s+/.test(l))) {
+            fields[key] = nonBlank
+              .map((l) => l.replace(/^\s*-\s+/, "").trim().replace(/^["']|["']$/g, ""))
+              .filter((item) => item !== "")
+              .join(", ");
+            continue;
+          }
+        }
         fields[key] = { __yaml: body.join("\n") };
         continue;
       }

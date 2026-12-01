@@ -103,7 +103,10 @@ class FilesImporter::Parser
 
   # ── HTML ────────────────────────────────────────────────────────────────
   def parse_html(content, source_path)
-    doc = Nokogiri::HTML(content)
+    # Strip YAML front matter when present (Jekyll/Hugo HTML pages) so it
+    # doesn't end up as text in the converted body.
+    html = content.start_with?("---") ? split_frontmatter(content).last : content
+    doc = Nokogiri::HTML(html)
     basename = File.basename(source_path, ".*")
 
     # Prefer the semantic main content; strip chrome before converting so nav

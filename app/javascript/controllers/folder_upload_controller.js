@@ -12,10 +12,17 @@ export default class extends Controller {
   static SKIP = /(^|\/)(\.git|node_modules|__MACOSX|\.DS_Store|Thumbs\.db)(\/|$)/
 
   async upload() {
-    const files = Array.from(this.inputTarget.files).filter(
+    const selected = Array.from(this.inputTarget.files)
+    if (selected.length === 0) return
+
+    const files = selected.filter(
       (file) => !this.constructor.SKIP.test(file.webkitRelativePath || file.name),
     )
-    if (files.length === 0) return
+    if (files.length === 0) {
+      this.say("No files found in that folder.", true)
+      this.inputTarget.value = ""
+      return
+    }
 
     this.inputTarget.disabled = true
     let token = null

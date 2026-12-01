@@ -55,14 +55,14 @@ class Admin::FileImportsController < Admin::BaseController
 
     files = Array(params[:files])
     paths = Array(params[:paths])
-    if files.size != paths.size || files.size > FOLDER_BATCH
-      return render json: { error: "Send up to #{FOLDER_BATCH} files, each with its path." }, status: :unprocessable_entity
+    if files.empty? || files.size != paths.size || files.size > FOLDER_BATCH
+      return render json: { error: "Send between 1 and #{FOLDER_BATCH} files, each with its path." }, status: :unprocessable_entity
     end
 
     # Every path checked before anything is written, so a refused batch
     # leaves nothing behind.
     probe = File.expand_path(IMPORTS_ROOT.join(token || "0" * 16).to_s)
-    if (unsafe = paths.find { |path| !File.expand_path(File.join(probe, path.to_s)).start_with?(probe + File::SEPARATOR) })
+    if (unsafe = paths.find { |path| path.to_s.strip.empty? || path.to_s.end_with?("/") || !File.expand_path(File.join(probe, path.to_s)).start_with?(probe + File::SEPARATOR) })
       return render json: { error: "Unsafe file path: #{unsafe}" }, status: :unprocessable_entity
     end
 
@@ -72,6 +72,8 @@ class Admin::FileImportsController < Admin::BaseController
       next unless file.respond_to?(:path)
 
       target = File.expand_path(File.join(root, path.to_s))
+      next if File.directory?(target)
+
       FileUtils.mkdir_p(File.dirname(target))
       FileUtils.cp(file.path, target)
     end

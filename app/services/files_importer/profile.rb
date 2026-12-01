@@ -287,9 +287,18 @@ class FilesImporter::Profile
 
     def permalinks
       @permalinks ||= begin
-        text = config_text
-        block = text[/^\[permalinks\]\s*\n((?:[ \t]*[\w.-]+\s*=\s*["'][^"']+["']\s*\n?)+)/, 1].to_s
-        block.scan(/([\w.-]+)\s*=\s*["']([^"']+)["']/).to_h
+        if config_file&.end_with?(".yaml", ".yml", ".json")
+          raw = read_yaml(config_file)["permalinks"]
+          raw.is_a?(Hash) ? raw.transform_keys(&:to_s).transform_values(&:to_s) : {}
+        else
+          block = config_text[/^\[permalinks\]\s*\n(.*?)(?=^\[|\z)/m, 1].to_s
+          block.lines.each_with_object({}) do |line, out|
+            next if line.strip.start_with?("#")
+            if (m = line.match(/^\s*["']?([\w.-]+)["']?\s*=\s*["']([^"']+)["']/))
+              out[m[1]] = m[2]
+            end
+          end
+        end
       end
     end
   end

@@ -78,6 +78,18 @@ class Admin::FileImportsFolderTest < ActionDispatch::IntegrationTest
     FileUtils.rm_rf(old)
   end
 
+  test "an empty batch or directory path is refused and leaves nothing behind" do
+    before = Dir.children(Admin::FileImportsController::IMPORTS_ROOT.to_s) rescue []
+    post folder_files_admin_file_imports_path, params: { files: [], paths: [] }
+    assert_response :unprocessable_entity
+
+    Dir.mktmpdir do |dir|
+      post folder_files_admin_file_imports_path, params: { files: [ upload(dir, "a", "x") ], paths: [ "sub/" ] }
+      assert_response :unprocessable_entity
+    end
+    assert_equal before.sort, (Dir.children(Admin::FileImportsController::IMPORTS_ROOT.to_s) rescue []).sort
+  end
+
   test "the index offers a folder" do
     get admin_file_imports_path
 

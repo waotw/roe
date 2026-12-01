@@ -36,6 +36,7 @@ class FilesImporterProfileTest < ActiveSupport::TestCase
     assert_equal [ "/about/" ], docs["about.md"].old_paths
     assert_equal [ "/news/" ], docs["pages/news.html"].old_paths
     assert_equal "News", docs["pages/news.html"].title
+    assert_not_includes docs["pages/news.html"].body, "permalink:"
     assert_empty docs.keys.grep(%r{\A_site/|\A_layouts/|\AREADME})
   ensure
     FileUtils.rm_rf(root)
@@ -100,5 +101,22 @@ class FilesImporterProfileTest < ActiveSupport::TestCase
     assert_not groups.any? { |g| g.key == "episodes" }
   ensure
     FileUtils.rm_rf(root)
+  end
+
+  test "Hugo reads permalinks from YAML config and TOML with comments" do
+    yaml_root = site(
+      "hugo.yaml" => "title: x\npermalinks:\n  posts: /:year/:month/:slug/\n",
+      "content/posts/first.md" => "---\ntitle: First\ndate: 2022-05-06\nslug: first\n---\nx"
+    )
+    assert_equal [ "/2022/05/first/" ], docs_for(yaml_root)["content/posts/first.md"].old_paths
+
+    toml_root = site(
+      "hugo.toml" => "title = 'x'\n[permalinks]\n  # blog posts\n  posts = '/:year/:slug/'\n\n  notes = '/n/:slug/'\n",
+      "content/notes/hello.md" => "---\ntitle: Hello\nslug: hello\n---\nx"
+    )
+    assert_equal [ "/n/hello/" ], docs_for(toml_root)["content/notes/hello.md"].old_paths
+  ensure
+    FileUtils.rm_rf(yaml_root) if yaml_root
+    FileUtils.rm_rf(toml_root) if toml_root
   end
 end
