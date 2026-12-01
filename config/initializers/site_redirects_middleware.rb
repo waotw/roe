@@ -61,6 +61,29 @@ class SiteRedirectsMiddleware
       @rules = load_rules
     end
 
+    # Does one rule — a parsed rule hash ({ prefix:, exact: }) or a raw key
+    # from redirects.yml ("/p/*", "/old") — match `path`?
+    def rule_matches?(rule, path)
+      normalized = path.to_s.chomp("/")
+      normalized = "/" if normalized.empty?
+
+      prefix, exact =
+        if rule.is_a?(Hash)
+          [ rule[:prefix], rule[:exact] ]
+        elsif (key = rule.to_s).end_with?("/*")
+          [ key.delete_suffix("/*"), nil ]
+        else
+          e = key.chomp("/")
+          [ nil, e.empty? ? "/" : e ]
+        end
+
+      if prefix
+        path.start_with?("#{prefix}/") || normalized == prefix
+      else
+        normalized == exact
+      end
+    end
+
     # Not an endless def with a modifier-if: that parses as conditionally
     # DEFINING the method, and @rules is never set at class-definition time.
     def reload!
@@ -123,16 +146,7 @@ class SiteRedirectsMiddleware
   end
 
   def match(path)
-    normalized = path.chomp("/")
-    normalized = "/" if normalized.empty?
-
-    self.class.rules.find do |rule|
-      if rule[:prefix]
-        path.start_with?("#{rule[:prefix]}/") || normalized == rule[:prefix]
-      else
-        normalized == rule[:exact]
-      end
-    end
+    self.class.rules.find { |rule| self.class.rule_matches?(rule, path) }
   end
 
   def redirect(rule, request)

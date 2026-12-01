@@ -242,7 +242,7 @@ class LinkCheck
       path = from.split("?", 2).first
       # COPY: redirect_from problems on the Links page
       message =
-        if redirects_yml_matches?(path)
+        if RedirectManager.rules.each_key.any? { |rule| SiteRedirectsMiddleware.rule_matches?(rule, path) }
           "#{from} is also in redirects.yml, which is used instead, so it never leads here. Remove it from one of them"
         elsif !from.include?("?") && (live = live_item_at(path)) && live != record
           "#{from} is the address of #{LinkTargets.describe(live)}, which shows there instead, so it never leads here"
@@ -250,19 +250,6 @@ class LinkCheck
           "#{from} is also in redirect_from: on #{LinkTargets.describe(other)}, which gets it. Remove it from one of them"
         end
       add(record, { type: :unclear_name, target: from, message: message }, field: "redirect_from") if message
-    end
-  end
-
-  def redirects_yml_matches?(path)
-    normalized = path.chomp("/")
-    RedirectManager.rules.each_key.any? do |rule_from|
-      rule = rule_from.to_s
-      if rule.end_with?("/*")
-        prefix = rule.delete_suffix("/*")
-        normalized == prefix || path.start_with?("#{prefix}/")
-      else
-        rule.chomp("/") == normalized
-      end
     end
   end
 

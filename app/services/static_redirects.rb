@@ -78,10 +78,13 @@ module StaticRedirects
     RedirectFrom.entries.each do |entry|
       rule_to = destination(rules, entry.from)
       item_url = entry.record&.public_url
-      to = rule_to || (item_url if built_file?(output_dir, item_url))
-      next unless to
-
-      consider.call(entry.from, to)
+      if rule_to
+        consider.call(entry.from, rule_to)
+      elsif built_file?(output_dir, item_url)
+        consider.call(entry.from, item_url)
+      else
+        skipped << [ entry.from, "its page isn't in the build" ]
+      end
     end
 
     removed = remove_stale(output_dir, written.keys)
@@ -160,9 +163,7 @@ module StaticRedirects
   # Where Roe would send this address: the first rule that matches it, as in
   # SiteRedirectsMiddleware#match, so an earlier prefix rule still wins.
   def destination(rules, from)
-    rule = rules.find do |r|
-      r[:prefix] ? from.start_with?("#{r[:prefix]}/") || from == r[:prefix] : from == r[:exact]
-    end
+    rule = rules.find { |r| SiteRedirectsMiddleware.rule_matches?(r, from) }
     return nil unless rule
 
     to = rule[:to].dup

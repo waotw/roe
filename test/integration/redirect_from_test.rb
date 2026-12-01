@@ -140,7 +140,8 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "old-essay/index.html" ], result.written
     assert_includes out.join("old-essay/index.html").read, "url=../posts/rf-essay.html"
-    assert_equal "/?p=12", result.skipped.first.first
+    assert_equal [ "/?p=12", "/old-unbuilt" ], result.skipped.map(&:first)
+    assert_equal "its page isn't in the build", result.skipped.last.last
   ensure
     FileUtils.rm_rf(out) if out
   end
