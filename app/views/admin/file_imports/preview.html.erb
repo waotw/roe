@@ -1,90 +1,100 @@
 <div class="max-w-3xl mx-auto">
   <h1 class="text-2xl font-bold mb-2">Review import</h1>
+  <%# COPY: review intro %>
   <p class="text-sm text-gray-500 mb-6">
-    <%= pluralize(@posts.size, "post") %> and <%= pluralize(@pages.size, "page") %> ready to import as drafts<%= @ambiguous.any? ? ", plus #{pluralize(@ambiguous.size, 'file')} that need a decision." : "." %>
+    <%= pluralize(@review.groups.sum { |g| g.docs.size }, "file") %>, sorted into <%= pluralize(@review.groups.size, "group") %>.
+    Choose once for each group; open a group to change single files. Everything comes in as drafts.
   </p>
 
   <%= form_with url: run_admin_file_imports_path, method: :post, data: { turbo: false } do %>
     <%= hidden_field_tag :token, @token %>
 
-    <% if @episodes.present? %>
-      <div class="bg-white shadow p-6 mb-6 border-l-4 border-amber-300">
-        <h2 class="text-lg font-medium mb-1">These look like podcast episodes</h2>
-        <p class="text-sm text-gray-500 mb-4">
-          They have audio — import them with real episode data (duration, GUID, artwork) via
-          <%= link_to "Feed Imports", admin_feed_imports_path, class: "text-blue-700 underline" %>.
-          Skipped by default; override only if you want them as plain posts/pages.
-        </p>
-        <% @episodes.each do |d| %>
-          <div class="flex items-center justify-between gap-4 border-t border-gray-100 py-2">
-            <div class="min-w-0">
-              <div class="text-sm text-gray-800 truncate"><%= d.title %></div>
-              <code class="text-xs text-gray-400"><%= d.source_path %></code>
-            </div>
-            <div class="flex gap-3 shrink-0 text-sm">
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "skip", true %> Skip</label>
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "post" %> Post</label>
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "page" %> Page</label>
-            </div>
+    <%# One choice per pattern (FilesImporter::Review), a few examples, and
+        every file in the group behind a disclosure with its own choice.
+        COPY: review group choices %>
+    <% @review.groups.each do |group| %>
+      <div class="bg-white shadow p-6 mb-6<%= ' border-l-4 border-amber-300' if group.unsure || group.default == 'skip' %>" data-test="review-group" data-group="<%= group.key %>">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <h2 class="text-lg font-medium"><%= group.label %> <span class="text-gray-400 font-normal">(<%= group.docs.size %>)</span></h2>
+            <p class="text-sm text-gray-500 mt-1">
+              <%= group.note %>
+              <% if group.key == "episodes" %>
+                <%= link_to "Feed Imports", admin_feed_imports_path, class: "text-blue-700 underline" %>.
+              <% end %>
+            </p>
           </div>
-        <% end %>
+          <div class="flex gap-3 shrink-0 text-sm">
+            <% FilesImporter::Review::CHOICES.each do |choice| %>
+              <label class="flex items-center gap-1"><%= radio_button_tag "groups[#{group.key}]", choice, group.default == choice %> <%= choice.capitalize %></label>
+            <% end %>
+          </div>
+        </div>
+
+        <p class="text-xs text-gray-500 mt-3">
+          For example: <%= group.docs.first(3).map { |d| d.title.to_s.truncate(50) }.join(" · ") %><%= " · …" if group.docs.size > 3 %>
+        </p>
+
+        <details class="mt-2">
+          <summary class="text-xs text-gray-500 cursor-pointer">Change single files</summary>
+          <% group.docs.first(300).each do |d| %>
+            <div class="flex items-center justify-between gap-4 border-t border-gray-100 py-2">
+              <div class="min-w-0">
+                <div class="text-sm text-gray-800 truncate"><%= d.title %></div>
+                <code class="text-xs text-gray-400"><%= d.source_path %></code>
+              </div>
+              <%= select_tag "kinds[#{d.source_path}]",
+                    options_for_select([ [ "As the group", "group" ], [ "Post", "post" ], [ "Page", "page" ], [ "Skip", "skip" ] ], "group"),
+                    class: "text-sm border border-gray-300 px-2 py-1 shrink-0" %>
+            </div>
+          <% end %>
+          <% if group.docs.size > 300 %><p class="text-xs text-gray-400 pt-2">… and <%= group.docs.size - 300 %> more, which follow the group.</p><% end %>
+        </details>
       </div>
     <% end %>
 
+    <%# Navigation and footer from the old site's pages. The suggested place
+        is preselected only when that layout file is empty; replacing one
+        that has content is a choice, and backs it up first.
+        COPY: navigation and footer offers %>
     <% if @nav.present? %>
-      <div class="bg-white shadow p-6 mb-6">
-        <h2 class="text-lg font-medium mb-1">Navigation detected</h2>
+      <% suggested = FilesImporter::NavWriter.empty?(@nav.place) ? @nav.place : "skip" %>
+      <div class="bg-white shadow p-6 mb-6" data-test="nav-offer">
+        <h2 class="text-lg font-medium mb-1">Navigation</h2>
         <p class="text-sm text-gray-500 mb-3">
-          <%= pluralize(@nav.links.size, "link") %> from your site's <code>&lt;nav&gt;</code>. Put them in your header or sidebar?
+          <%= pluralize(@nav.links.size, "link") %> from the old site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
+          Links to imported pages will point to their new addresses.
         </p>
         <ul class="text-xs text-gray-500 mb-4 flex flex-wrap gap-x-3 gap-y-1">
           <% @nav.links.first(12).each do |l| %><li><%= l[:text] %></li><% end %>
           <% if @nav.links.size > 12 %><li>…</li><% end %>
         </ul>
         <div class="flex gap-4 text-sm">
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "skip", true %> Skip</label>
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "header" %> Header</label>
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "sidebar" %> Sidebar</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "header", suggested == "header" %> Header</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "sidebar", suggested == "sidebar" %> Sidebar</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "skip", suggested == "skip" %> Skip</label>
         </div>
-        <p class="text-xs text-gray-400 mt-2">Any existing header/sidebar content is backed up to <code>*.replaced.md</code> first.</p>
+        <p class="text-xs text-gray-400 mt-2">
+          <% if suggested == "skip" %>Your <%= @nav.place %> already has content, so this is off. <% end %>Anything already in the header or sidebar is saved to <code>*.replaced.md</code> first.
+        </p>
       </div>
     <% end %>
 
-    <% if @ambiguous.any? %>
-      <div class="bg-white shadow p-6 mb-6">
-        <h2 class="text-lg font-medium mb-1">Not sure about these</h2>
-        <p class="text-sm text-gray-500 mb-4">Pick how each should come in. Default is Post.</p>
-        <% @ambiguous.each do |d| %>
-          <div class="flex items-center justify-between gap-4 border-t border-gray-100 py-2">
-            <div class="min-w-0">
-              <div class="text-sm text-gray-800 truncate"><%= d.title %></div>
-              <code class="text-xs text-gray-400"><%= d.source_path %></code>
-            </div>
-            <div class="flex gap-3 shrink-0 text-sm">
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "post", true %> Post</label>
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "page" %> Page</label>
-              <label class="flex items-center gap-1"><%= radio_button_tag "kinds[#{d.source_path}]", "skip" %> Skip</label>
-            </div>
-          </div>
-        <% end %>
+    <% if @footer.present? %>
+      <% footer_suggested = FilesImporter::NavWriter.empty?("footer") %>
+      <div class="bg-white shadow p-6 mb-6" data-test="footer-offer">
+        <h2 class="text-lg font-medium mb-1">Footer</h2>
+        <p class="text-sm text-gray-500 mb-3">The footer on <%= pluralize(@footer.sources.size, "page") %> of the old site:</p>
+        <pre class="text-xs text-gray-600 bg-gray-50 p-3 mb-4 whitespace-pre-wrap"><%= @footer.markdown.truncate(600) %></pre>
+        <div class="flex gap-4 text-sm">
+          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "footer", footer_suggested %> Use it as the footer</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "skip", !footer_suggested %> Skip</label>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">
+          <% unless footer_suggested %>Your footer already has content, so this is off. <% end %>The current footer is saved to <code>footer.replaced.md</code> first.
+        </p>
       </div>
     <% end %>
-
-    <div class="bg-white shadow p-6 mb-6">
-      <h2 class="text-lg font-medium mb-3">Will import as drafts</h2>
-      <% [ [ "Posts", @posts ], [ "Pages", @pages ] ].each do |label, docs| %>
-        <% next if docs.empty? %>
-        <details class="mb-2">
-          <summary class="text-sm font-medium text-gray-700 cursor-pointer"><%= label %> (<%= docs.size %>)</summary>
-          <ul class="mt-2 ml-4 list-disc text-xs text-gray-500 space-y-0.5">
-            <% docs.first(200).each do |d| %>
-              <li><%= d.title %> <span class="text-gray-300">— <%= d.source_path %></span></li>
-            <% end %>
-            <% if docs.size > 200 %><li>… and <%= docs.size - 200 %> more</li><% end %>
-          </ul>
-        </details>
-      <% end %>
-    </div>
 
     <%= render "admin/shared/keep_old_addresses" %>
     <%= render "admin/shared/fetch_remote_media", counts: @remote_media %>

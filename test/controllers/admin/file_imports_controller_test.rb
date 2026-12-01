@@ -31,12 +31,13 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
            params: { file_import: { archive: Rack::Test::UploadedFile.new(zip, "application/zip") } }
       assert_response :success
       assert_select "input[name=token]"
-      assert_select "input[name='kinds[notes/thing.md]']", true, "ambiguous file gets a choice"
+      assert_select "[data-test=review-group][data-group='folder:notes:unsure'] input[name='groups[folder:notes:unsure]']", 3, "one choice for the unsure group"
+      assert_select "select[name='kinds[notes/thing.md]']", true, "and a choice per file inside it"
       token = css_select("input[name=token]").first["value"]
 
       assert_select "[data-test=keep-old-addresses] input[type=checkbox][checked]"
 
-      post run_admin_file_imports_path, params: { token: token, kinds: { "notes/thing.md" => "page" }, keep_old_addresses: "1" }
+      post run_admin_file_imports_path, params: { token: token, groups: { "folder:notes:unsure" => "page" }, kinds: { "notes/thing.md" => "group" }, keep_old_addresses: "1" }
       import = Import.where(source_type: "files").order(:id).last
       assert_redirected_to admin_file_import_path(import)
       assert_match(/Imported/, flash[:notice])

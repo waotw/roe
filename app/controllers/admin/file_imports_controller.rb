@@ -41,18 +41,18 @@ class Admin::FileImportsController < Admin::BaseController
       return redirect_to admin_file_imports_path, alert: "No markdown or HTML files found in that ZIP."
     end
 
-    # Files that look like podcast episodes are surfaced separately with Skip
-    # pre-selected — they belong in Feed Imports, not as articles/pages.
-    @episodes  = docs.select(&:episode_like)
-    others     = docs.reject(&:episode_like)
-    @posts     = others.select { |d| d.kind == :post }
-    @pages     = others.select { |d| d.kind == :page }
-    @ambiguous = others.select { |d| d.kind == :ambiguous }
-    @nav       = FilesImporter::NavExtractor.extract(dir)
-    # Episode-like files are skipped by default, so their media isn't counted;
-    # the notice after the import gives the real numbers.
+    # One choice per pattern (FilesImporter::Review); episodes and pages that
+    # only list other pages are skipped by default.
+    @review = FilesImporter::Review.new(docs)
+    @posts  = docs.select { |d| d.kind == :post }
+    @pages  = docs.select { |d| d.kind == :page }
+    @nav    = FilesImporter::NavExtractor.extract(dir)
+    @footer = FilesImporter::FooterExtractor.extract(dir)
+    # Media in files skipped by default isn't counted; the notice after the
+    # import gives the real numbers.
+    defaults = @review.overrides({}, {})
     @remote_media = MediaImporter.count_by_type(
-      others.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
+      docs.reject { |d| defaults[d.source_path] == "skip" }.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
     )
     render :preview
   end
@@ -64,7 +64,9 @@ class Admin::FileImportsController < Admin::BaseController
       return redirect_to admin_file_imports_path, alert: "That import expired — upload the ZIP again."
     end
 
-    overrides = params[:kinds].is_a?(ActionController::Parameters) ? params[:kinds].to_unsafe_h : {}
+    groups = params[:groups].is_a?(ActionController::Parameters) ? params[:groups].to_unsafe_h : {}
+    kinds  = params[:kinds].is_a?(ActionController::Parameters) ? params[:kinds].to_unsafe_h : {}
+    overrides = FilesImporter::Review.new(FilesImporter::Runner.new(root: dir).documents).overrides(groups, kinds)
 
     import = Import.create!(
       source_type: "files", phase: 1, status: :importing_posts,
@@ -76,12 +78,19 @@ class Admin::FileImportsController < Admin::BaseController
       keep_old_addresses: params[:keep_old_addresses] != "0"
     ).import
 
-    # Optionally place the detected nav in the header or sidebar (before the
-    # temp dir is cleaned up).
+    # Optionally place the detected nav in the header or sidebar, and the
+    # footer in the footer (before the temp dir is cleaned up), with their
+    # links pointed at the imported pages' new addresses.
+    # COPY: nav and footer notes after an import
     nav_note = ""
     if %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
-      FilesImporter::NavWriter.write(nav.links, target: params[:nav_target])
-      nav_note = " Added #{helpers.pluralize(nav.links.size, 'nav link')} to the #{params[:nav_target]}."
+      links = nav.links.map { |l| l.merge(href: result.addresses.new_address(l[:href])) }
+      FilesImporter::NavWriter.write(links, target: params[:nav_target])
+      nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+    end
+    if params[:footer_target] == "footer" && (footer = FilesImporter::FooterExtractor.extract(dir))
+      FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown))
+      nav_note += " Replaced the footer with the old site's."
     end
 
     FileUtils.rm_rf(dir)

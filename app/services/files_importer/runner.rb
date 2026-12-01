@@ -9,8 +9,9 @@ class FilesImporter::Runner
   # skipped_files:   [[source path, why], ...]
   # links_rewritten: links between imported files pointed at their new address
   # old_addresses:   { new address => [old addresses] } written to redirect_from:
+  # addresses:       the import's ImportAddresses (nav and footer links use it)
   Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, :missing_media,
-                      :skipped_files, :links_rewritten, :old_addresses, keyword_init: true)
+                      :skipped_files, :links_rewritten, :old_addresses, :addresses, keyword_init: true)
 
   IGNORE_DIRS = %w[.git node_modules .well-known __MACOSX].freeze
 
@@ -82,6 +83,7 @@ class FilesImporter::Runner
       Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
     end
 
+    result.addresses = ImportAddresses.new([])
     link_and_redirect(written, result)
 
     # "Import all media" — sweep in any bundled files nothing referenced.
@@ -107,6 +109,7 @@ class FilesImporter::Runner
     end
     hosts = items.flat_map { |item| Array(item.old_paths) }.filter_map { |a| a[%r{\A(?:https?:)?//([^/?#:]+)}i, 1] }
     addresses = ImportAddresses.new(items, hosts: hosts)
+    result.addresses = addresses
 
     items.each do |item|
       entry = item.key

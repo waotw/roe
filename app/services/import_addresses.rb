@@ -57,6 +57,26 @@ class ImportAddresses
     [ body, count ]
   end
 
+  # The new address for a link written on the old site's pages (a nav or
+  # footer link), or the link as it was when it isn't to an imported item.
+  # The old home page is this site's home page.
+  def new_address(href)
+    return "/" if href.to_s.strip.match?(%r{\A/(?:index\.html?)?\z}i)
+
+    target_for(href, "/") || href
+  end
+
+  # Links in Markdown (a footer) pointed at their new addresses.
+  def rewrite_markdown(markdown)
+    rewrite_links(markdown, Item.new(key: nil, base_path: "/")).first
+  end
+
+  # The other items a body links to (their keys), each once.
+  def linked_keys(body, item)
+    hrefs = body.to_s.scan(MARKDOWN_LINK).map { |m| m[1] } + body.to_s.scan(HTML_HREF).map { |m| m[2] }
+    hrefs.filter_map { |href| found_item(href, item.base_path)&.key }.uniq - [ item.key ]
+  end
+
   # The item's old addresses as root paths, minus its new one. A full URL
   # on one of the old site's hosts keeps its path; on another host it's
   # left out (it was never this site's address).
@@ -74,13 +94,17 @@ class ImportAddresses
   # The new address (with the link's #part) for a link to another item, or
   # nil when it doesn't point at one.
   def target_for(href, base_path)
-    return nil if href.blank? || href.match?(OTHER_SCHEME)
-
-    found = @lookup[key_for(href, base_path)]
+    found = found_item(href, base_path)
     return nil unless found
 
     fragment = href[/#.*\z/]
     "#{found.new_url}#{fragment}"
+  end
+
+  def found_item(href, base_path)
+    return nil if href.blank? || href.match?(OTHER_SCHEME)
+
+    @lookup[key_for(href, base_path)]
   end
 
   # A comparable form of an address: decoded path, no host, no query or

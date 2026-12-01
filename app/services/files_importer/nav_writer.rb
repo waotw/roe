@@ -1,17 +1,29 @@
 # Writes an extracted nav into a layout file — the header (inline links with
-# `**|**` separators) or the sidebar (a bullet list). If the target already has
-# content, it's backed up to <name>.replaced.md first so nothing is lost.
-# Returns the path written.
+# `**|**` separators) or the sidebar (a bullet list) — and an extracted
+# footer into footer.md. If the target already has content, it's backed up
+# to <name>.replaced.md first so nothing is lost. Returns the path written.
 class FilesImporter::NavWriter
   def self.write(links, target:)
-    dir = LayoutFiles.dir
-    FileUtils.mkdir_p(dir)
-
-    path = target.to_s == "sidebar" ? File.join(dir, "sidebar.md") : LayoutFiles.path("header")
+    path = target.to_s == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path("header")
     markdown = target.to_s == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
+    replace(path, markdown)
+  end
 
+  def self.write_footer(markdown)
+    replace(LayoutFiles.path("footer"), "#{markdown.strip}\n")
+  end
+
+  # Does the layout file for header/sidebar/footer have anything in it yet?
+  # The review only suggests filling an empty one.
+  def self.empty?(name)
+    path = name.to_s == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path(name)
+    !File.exist?(path) || File.read(path).sub(/\A---\s*\n.*?\n---\s*\n/m, "").strip.empty?
+  end
+
+  def self.replace(path, markdown)
+    FileUtils.mkdir_p(File.dirname(path))
     if File.exist?(path) && File.read(path).strip.present?
-      backup = File.join(dir, "#{File.basename(path, '.md')}.replaced.md")
+      backup = File.join(File.dirname(path), "#{File.basename(path, '.md')}.replaced.md")
       FileUtils.cp(path, backup)
     end
 

@@ -52,6 +52,18 @@
     <%= render "publish_panel", import: @import %>
   <% end %>
 
+  <%# The one redirect a Substack import writes (PostsImporter#write_old_address_rule).
+      COPY: Substack old addresses %>
+  <% if @import.stats.present? && @import.stats["old_address_rule"].present? %>
+    <div class="bg-white shadow p-6 mb-6" data-test="old-address-rule">
+      <h2 class="text-lg font-medium mb-1">Old addresses</h2>
+      <p class="text-sm text-gray-600">
+        Added <code>/p/* → /posts</code> to your redirects, so a link to a post's Substack address (<code>/p/my-post</code>) lands on its new one
+        once your domain points here. It's in <code>redirects.yml</code> with your other redirects.
+      </p>
+    </div>
+  <% end %>
+
   <!-- Stats -->
   <% if @import.stats.present? && (
     @import.stats["posts_created"].to_i > 0 ||

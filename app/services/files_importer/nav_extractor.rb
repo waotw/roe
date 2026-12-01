@@ -4,7 +4,9 @@
 # common one. Each nav's descendant <a href> links are collected (ignoring the
 # structural noise), so both a simple <ul> nav and a deeply-nested one work.
 class FilesImporter::NavExtractor
-  Nav = Struct.new(:links, :sources, keyword_init: true)
+  # place: where it sat on the old site, "header" or "sidebar", which the
+  # review suggests as where it goes.
+  Nav = Struct.new(:links, :sources, :place, keyword_init: true)
 
   def self.extract(root)
     new(root).extract
@@ -19,10 +21,10 @@ class FilesImporter::NavExtractor
     tally = {}
     html_files.each do |path|
       rel = relative(path)
-      link_sets(path).each do |links|
+      link_sets(path).each do |links, place|
         next if links.empty?
         key = links.map { |l| "#{l[:text]}|#{l[:href]}" }.join("\n")
-        entry = (tally[key] ||= { links: links, sources: [], score: 0 })
+        entry = (tally[key] ||= { links: links, sources: [], score: 0, place: place })
         entry[:sources] << rel
         entry[:score] += index_like?(rel) ? 100 : 1
       end
@@ -30,7 +32,7 @@ class FilesImporter::NavExtractor
     return nil if tally.empty?
 
     best = tally.values.max_by { |e| e[:score] }
-    Nav.new(links: best[:links], sources: best[:sources].uniq)
+    Nav.new(links: best[:links], sources: best[:sources].uniq, place: best[:place])
   end
 
   private
@@ -42,15 +44,29 @@ class FilesImporter::NavExtractor
 
   def link_sets(path)
     Nokogiri::HTML(File.read(path)).css("nav").map do |nav|
-      nav.css("a[href]").filter_map do |a|
+      links = nav.css("a[href]").filter_map do |a|
         text = a.text.strip.gsub(/\s+/, " ")
         href = a["href"].to_s.strip
         next if text.empty? || href.empty? || href.start_with?("#", "javascript:")
         { text: text, href: href }
       end
+      [ links, place_of(nav) ]
     end
   rescue StandardError
     []
+  end
+
+  SIDEBAR = /\b(?:sidebar|side-bar|aside)\b/i
+
+  # A nav inside <aside> or a box named sidebar is a sidebar; anything else
+  # (in <header>, at the top) is the header.
+  def place_of(nav)
+    nav.ancestors.each do |node|
+      next unless node.element?
+      return "sidebar" if node.name == "aside" || "#{node['id']} #{node['class']}".match?(SIDEBAR)
+      return "header" if node.name == "header"
+    end
+    "header"
   end
 
   def index_like?(rel)
