@@ -17,7 +17,7 @@ class FilesImporter::NavWriter
   # The review only suggests filling an empty one.
   def self.empty?(name)
     path = name.to_s == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path(name)
-    !File.exist?(path) || File.read(path).sub(/\A---\s*\n.*?\n---\s*\n/m, "").strip.empty?
+    !File.exist?(path) || File.read(path).sub(/\A---\s*\n(?:.*?\n)?---\s*(?:\n|\z)/m, "").strip.empty?
   end
 
   def self.replace(path, markdown)

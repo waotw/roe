@@ -46,6 +46,22 @@ class ImportAddressesTest < ActiveSupport::TestCase
     assert_equal [], ImportAddresses.new([ item ], hosts: [ "oldsite.com" ]).redirect_from(item)
   end
 
+  test "rewritten links percent-encode spaces in the target address" do
+    spaced = Item.new(key: :s, old_paths: [ "/old.html" ], base_path: "/old.html", new_url: "/posts/My Post")
+    rewritten, count = ImportAddresses.new([ spaced ]).rewrite_links("See [post](/old.html#top).", spaced)
+
+    assert_equal 1, count
+    assert_equal "See [post](/posts/My%20Post#top).", rewritten
+  end
+
+  test "import_link_problems returns nil when checked_at is missing or blank" do
+    helper = Object.new.extend(ImportReportHelper)
+    import = Import.new(completed_at: Time.current)
+    LinkCheck.stubs(:latest).returns({ "checked_at" => nil, "problems" => [] })
+
+    assert_nil helper.import_link_problems(import)
+  end
+
   test "an old address leads to an item whose address has spaces" do
     path = File.join(RoeSitePaths::SITE_POSTS_PATH, "rf Spaced Name.md")
     File.write(path, "---\ntitle: Spaced\nurl_name: rf Spaced Name\nstatus: published\nredirect_from: [\"/articles/Spaced Name.html\"]\n---\nBody.\n")

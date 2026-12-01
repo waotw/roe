@@ -61,7 +61,8 @@ class ImportAddresses
   # footer link), or the link as it was when it isn't to an imported item.
   # The old home page is this site's home page.
   def new_address(href)
-    return "/" if href.to_s.strip.match?(%r{\A/(?:index\.html?)?\z}i)
+    trimmed = href.to_s.strip
+    return "/" if trimmed.present? && trimmed.match?(%r{\A(?:\./|/)?(?:index\.html?)?\z}i)
 
     target_for(href, "/") || href
   end
@@ -98,7 +99,7 @@ class ImportAddresses
     return nil unless found
 
     fragment = href[/#.*\z/]
-    "#{found.new_url}#{fragment}"
+    "#{URI::RFC2396_PARSER.escape(found.new_url)}#{fragment}"
   end
 
   def found_item(href, base_path)

@@ -46,6 +46,7 @@ class FilesImporter::FooterExtractor
 
   def html_files
     Dir.glob(File.join(@root, "**", "*"), File::FNM_DOTMATCH)
+       .reject { |p| (p.split(File::SEPARATOR) & FilesImporter::Runner::IGNORE_DIRS).any? }
        .select { |p| File.file?(p) && %w[.html .htm].include?(File.extname(p).downcase) }
   end
 

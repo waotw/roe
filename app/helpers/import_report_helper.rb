@@ -7,7 +7,10 @@ module ImportReportHelper
   def import_link_problems(import)
     latest = LinkCheck.latest
     finished = import.completed_at || import.updated_at
-    return nil if latest.nil? || finished.nil? || Time.zone.parse(latest["checked_at"].to_s) < finished
+    return nil if latest.nil? || finished.nil?
+
+    checked_at = Time.zone.parse(latest["checked_at"].to_s)
+    return nil if checked_at.nil? || checked_at < finished
 
     records = import.ref_content(Post).to_a + import.ref_content(Page).to_a
     ids = records.map { |r| [ r.class.name, r.id ] }.to_set

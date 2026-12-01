@@ -97,7 +97,10 @@ class FilesImporter::Review
 
   # Only for counting links between files; the addresses are placeholders.
   def addresses
-    @addresses ||= ImportAddresses.new(@docs.map { |doc| item_for(doc) })
+    @addresses ||= begin
+      hosts = @docs.flat_map { |doc| Array(doc.old_paths) }.filter_map { |a| a[%r{\A(?:https?:)?//([^/?#:]+)}i, 1] }
+      ImportAddresses.new(@docs.map { |doc| item_for(doc) }, hosts: hosts)
+    end
   end
 
   def item_for(doc)
