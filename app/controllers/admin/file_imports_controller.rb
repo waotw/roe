@@ -66,7 +66,9 @@ class Admin::FileImportsController < Admin::BaseController
 
     groups = params[:groups].is_a?(ActionController::Parameters) ? params[:groups].to_unsafe_h : {}
     kinds  = params[:kinds].is_a?(ActionController::Parameters) ? params[:kinds].to_unsafe_h : {}
-    overrides = FilesImporter::Review.new(FilesImporter::Runner.new(root: dir).documents).overrides(groups, kinds)
+    review = FilesImporter::Review.new(FilesImporter::Runner.new(root: dir).documents)
+    overrides = review.overrides(groups, kinds)
+    folder_tags = review.folder_tag_paths(params[:folder_tags].is_a?(ActionController::Parameters) ? params[:folder_tags].to_unsafe_h : {})
 
     import = Import.create!(
       source_type: "files", phase: 1, status: :importing_posts,
@@ -75,7 +77,7 @@ class Admin::FileImportsController < Admin::BaseController
     media_mode = (params[:media_mode] == "all" ? :all : :referenced)
     result = FilesImporter::Runner.new(
       root: dir, overrides: overrides, import_ref: import.id, media_mode: media_mode,
-      keep_old_addresses: params[:keep_old_addresses] != "0"
+      keep_old_addresses: params[:keep_old_addresses] != "0", folder_tags: folder_tags
     ).import
 
     # Optionally place the detected nav in the header or sidebar, and the
@@ -105,7 +107,7 @@ class Admin::FileImportsController < Admin::BaseController
         "assets" => result.assets.uniq.size, "skipped" => result.skipped,
         "warnings" => result.warnings, "skipped_files" => result.skipped_files.first(500),
         "remote_media" => remote.values.sum, "remote_fetching" => fetching,
-        "missing_media" => result.missing_media.first(500)
+        "missing_media" => result.missing_media.first(500), "notes" => result.notes
       }.merge(Import.address_stats(result.links_rewritten, result.old_addresses))
     )
     LinkCheck.request("import")

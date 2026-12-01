@@ -10,8 +10,9 @@ class FilesImporter::Runner
   # links_rewritten: links between imported files pointed at their new address
   # old_addresses:   { new address => [old addresses] } written to redirect_from:
   # addresses:       the import's ImportAddresses (nav and footer links use it)
+  # notes:           things to tell the person (the old home page)
   Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, :missing_media,
-                      :skipped_files, :links_rewritten, :old_addresses, :addresses, keyword_init: true)
+                      :skipped_files, :links_rewritten, :old_addresses, :addresses, :notes, keyword_init: true)
 
   IGNORE_DIRS = %w[.git node_modules .well-known __MACOSX].freeze
 
@@ -21,7 +22,9 @@ class FilesImporter::Runner
   # :all also copies every other media file bundled in the ZIP/folder.
   # keep_old_addresses: write each item's old address into its
   # redirect_from:, for a site moving to this Roe site's domain.
-  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced, keep_old_addresses: true,
+  # folder_tags: source paths whose folder name becomes a tag (the review's
+  # choice per group, FilesImporter::Review#folder_tag_paths).
+  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced, keep_old_addresses: true, folder_tags: [],
                  posts_dir: RoeSitePaths::SITE_POSTS_PATH,
                  pages_dir: RoeSitePaths::SITE_PAGES_PATH,
                  media_root: File.join(RoeSitePaths::SITE_PATH, "media"))
@@ -30,6 +33,7 @@ class FilesImporter::Runner
     @import_ref = import_ref
     @media_mode = media_mode.to_sym
     @keep_old_addresses = keep_old_addresses
+    @folder_tags = folder_tags.to_set
     @parser     = FilesImporter::Parser.new
     @writer     = ContentWriter.new(posts_dir: posts_dir, pages_dir: pages_dir)
     @copier     = FilesImporter::MediaCopier.new(root: @root, media_root: media_root)
@@ -53,7 +57,7 @@ class FilesImporter::Runner
 
   def import
     result = Result.new(posts: 0, pages: 0, skipped: 0, assets: [], ambiguous: [], warnings: [],
-                        skipped_files: [], links_rewritten: 0, old_addresses: {})
+                        skipped_files: [], links_rewritten: 0, old_addresses: {}, notes: [])
     written = []
     parsed_documents(warnings: result.warnings).each do |_abs, rel, doc|
       kind = resolved_kind(doc, rel)
@@ -70,14 +74,20 @@ class FilesImporter::Runner
       result.assets.concat(meta_assets).concat(body_assets)
 
       target = (kind == :page ? :page : :post)
-      slug = @writer.write(kind: target, filename: doc.basename, metadata: metadata, body: body)
+      name = file_name(doc)
+      slug = @writer.write(kind: target, filename: name, metadata: metadata, body: body)
       # The url_name ContentWriter settled on (it follows the file name unless
       # the source set a different one).
-      url_name = metadata["url_name"].blank? || metadata["url_name"].to_s == doc.basename ? slug : metadata["url_name"]
+      url_name = metadata["url_name"].blank? || metadata["url_name"].to_s == name ? slug : metadata["url_name"]
       written << { doc: doc, kind: target, slug: slug, metadata: metadata.merge("url_name" => url_name), body: body }
 
       target == :page ? result.pages += 1 : result.posts += 1
       result.ambiguous << rel if kind == :ambiguous
+      # COPY: the old site's home page (import report)
+      if doc.old_home
+        result.notes << "#{doc.title} (#{rel}) was the old site's home page. To make it this site's home page, " \
+                        "add page_type: home to it when it's ready: a page with page_type: home is the home page even as a draft."
+      end
     rescue => e
       result.warnings << "#{rel}: #{e.class} #{e.message}"
       Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
@@ -212,20 +222,45 @@ class FilesImporter::Runner
   # review step is where a user can redirect or skip them.
   def metadata_for(doc, kind)
     page = (kind == :page)
+    custom = stringify_custom(doc.custom)
     meta = {
       "title"       => doc.title,
       "date"        => normalize_date(doc.date),
       "status"      => "draft",
       "post_type"   => (page ? nil : "article"),
-      "tags"        => doc.tags.presence,
+      "tags"        => (doc.tags + folder_tag(doc)).uniq.presence,
       "author"      => doc.author,
       "subtitle"    => doc.subtitle,
       "excerpt"     => doc.excerpt,
       "source_file" => doc.source_path,
+      # hidden or draft on the old site; everything comes in as a draft, so
+      # this keeps which ones were live there.
+      "old_site_status" => doc.old_site_status,
       "import_ref"  => @import_ref
     }
-    meta["url_name"] = doc.slug if doc.slug.present?
-    meta.compact.merge(stringify_custom(doc.custom))
+    meta["url_name"] = clean_name(doc.slug) if doc.slug.present?
+    # Menu: yes → joins the menu Roe's header builds from collection: nav.
+    custom["collection"] = (Array(custom["collection"].to_s.split(",").map(&:strip)) + [ "nav" ]).reject(&:empty?).uniq.join(", ") if doc.menu
+    meta.compact.merge(custom)
+  end
+
+  # The file name, and so the address: the source's own when it's already a
+  # clean one (2024-01-05-hello, the_ryman), else made clean ("Cafe Roze" →
+  # cafe-roze). The old address is kept in redirect_from: either way.
+  def file_name(doc)
+    clean_name(doc.basename)
+  end
+
+  def clean_name(name)
+    name = name.to_s
+    name.match?(/\A[a-z0-9_.\-]+\z/) ? name : (name.parameterize.presence || name)
+  end
+
+  # The file's folder as a tag, when the review chose it for its group:
+  # recommendation/ → "recommendation". Not a folder that only says what
+  # the files are (Posts, Pages, Drafts).
+  def folder_tag(doc)
+    @folder_tags.include?(doc.source_path) ? [ File.basename(File.dirname(doc.source_path)) ] : []
   end
 
   # Keep unmapped frontmatter, but only scalar/simple values the YAML writer
@@ -251,9 +286,12 @@ class FilesImporter::Runner
       Page.exists?([ "json_extract(metadata, '$.source_file') = ?", rel ])
   end
 
+  # Not inside an editor's or tool's hidden folder (.nova, .obsidian,
+  # .vscode, .git): those hold settings, not content.
   def content_files
     Dir.glob(File.join(@root, "**", "*"), File::FNM_DOTMATCH)
        .reject { |p| (p.split(File::SEPARATOR) & IGNORE_DIRS).any? }
+       .reject { |p| relative(p).split("/")[0...-1].any? { |dir| dir.start_with?(".") } }
        .select { |p| File.file?(p) && FilesImporter::Parser.content_file?(p) }
        .map { |abs| [ abs, relative(abs) ] }
        .sort_by { |_, rel| rel }

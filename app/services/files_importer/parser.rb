@@ -7,12 +7,21 @@ class FilesImporter::Parser
   HTML_EXTS     = %w[.html .htm].freeze
 
   # Frontmatter keys Roe maps to first-class fields; everything else is kept
-  # as a custom field.
+  # as a custom field. Keys are read in any case (Blot writes Title:, Tags:),
+  # with the names other tools use for the same thing.
   MAPPED_KEYS = %w[
-    title date slug permalink url tags author subtitle
+    title date slug permalink url link tags tag author subtitle
     summary excerpt description layout type status published draft
-    redirect_from aliases
+    redirect_from aliases page menu
   ].freeze
+
+  # Folders that hold a tool's templates or an editor's settings, not
+  # content (any case, at any depth).
+  TEMPLATE_DIRS = %w[templates _layouts _includes layouts includes partials].freeze
+  TEMPLATE_TAGS = /\{\{.*?\}\}|\{%.*?%\}/m
+
+  YES = %w[yes y true on 1].freeze
+  NO  = %w[no n false off 0].freeze
 
   JEKYLL_DATE = /\A(\d{4}-\d{2}-\d{2})-/
   AUDIO_LINK  = /\.(?:mp3|m4a|m4b|aac|wav|ogg|oga|opus|flac)(?![a-z0-9])/i
@@ -43,18 +52,21 @@ class FilesImporter::Parser
 
   # ── Markdown ────────────────────────────────────────────────────────────
   def parse_markdown(content, source_path)
-    fm, body = split_frontmatter(content)
+    raw, body = split_frontmatter(content)
+    fm = lowercase_keys(raw)
     body = body.to_s.strip
     # No title in the front matter and a "# Title" opening the file: that's
     # the title, so it comes out of the body rather than showing twice.
     if fm["title"].to_s.strip.empty? && (top = body[/\A# +(.+)$/, 1])
-      fm = fm.merge("title" => top.strip)
+      fm = fm.merge("title" => plain_heading(top))
       body = body.sub(/\A# +.+$/, "").strip
       top_heading = true
     end
     basename = File.basename(source_path, ".*")
     jekyll_date = basename[JEKYLL_DATE, 1]
-    date = fm["date"].to_s.strip.presence || jekyll_date
+    published = fm["published"]
+    date = fm["date"].to_s.strip.presence || (published.to_s.strip if date_like?(published)) || jekyll_date
+    address = address_value(fm)
 
     title_from = if top_heading then :heading
     elsif fm["title"].to_s.strip.present? then :frontmatter
@@ -68,20 +80,24 @@ class FilesImporter::Parser
       basename:    basename,
       title_from:  title_from,
       title:       fm["title"].to_s.strip.presence || first_heading(body) || humanize(basename),
-      slug:        slug_from(fm["slug"].presence || fm["permalink"].presence),
-      old_paths:   [ fm["permalink"], fm["url"] ].map(&:to_s).select { |a| a.start_with?("/") || a.match?(%r{\Ahttps?://}i) },
+      slug:        (slug_from(fm["slug"].presence || address) unless home_address?(address)),
+      old_paths:   [ address, fm["url"] ].filter_map { |a| old_path(a) }.uniq,
       link_paths:  [ "/#{source_path}" ],
       redirect_from: (Array(fm["redirect_from"]) + Array(fm["aliases"])).map(&:to_s).map(&:strip).reject(&:empty?),
       date:        date,
-      tags:        normalize_tags(fm["tags"]),
+      tags:        (normalize_tags(fm["tags"]) + normalize_tags(fm["tag"])).uniq,
       author:      fm["author"].to_s.strip.presence,
       subtitle:    fm["subtitle"].to_s.strip.presence,
       excerpt:     (fm["summary"].presence || fm["excerpt"].presence || fm["description"].presence)&.to_s&.strip,
       body:        body,
-      custom:      fm.except(*MAPPED_KEYS),
-      type_hint:   type_hint(fm),
+      custom:      fm.except(*MAPPED_KEYS).merge(link_post(fm)),
+      type_hint:   yes?(fm["page"]) ? "page" : type_hint(fm),
       dated:       date.present?,
-      episode_like: episode_like?(source_path, body, fm["audio"], fm["enclosure"])
+      episode_like: episode_like?(source_path, body, fm["audio"], fm["enclosure"]),
+      old_site_status: old_site_status(source_path, fm),
+      old_home:    home_address?(address),
+      menu:        yes?(fm["menu"]),
+      template_like: template_dir?(source_path)
     )
   end
 
@@ -130,11 +146,77 @@ class FilesImporter::Parser
       custom:      {},
       type_hint:   nil,
       dated:       date.present?,
-      episode_like: episode_like?(source_path, content)
+      episode_like: episode_like?(source_path, content),
+      old_site_status: old_site_status(source_path, {}),
+      template_like: template_dir?(source_path) || content.scan(TEMPLATE_TAGS).size >= 3
     )
   end
 
   private
+
+  # Keys in lowercase (Title: → title). When a file has both (Site: and
+  # site:), the first with a value wins.
+  def lowercase_keys(fm)
+    fm.each_with_object({}) do |(key, value), out|
+      k = key.to_s.strip.downcase
+      out[k] = value if out[k].blank?
+    end
+  end
+
+  def yes?(value) = value == true || YES.include?(value.to_s.strip.downcase)
+  def no?(value) = value == false || NO.include?(value.to_s.strip.downcase)
+
+  def date_like?(value)
+    value.is_a?(Date) || value.is_a?(Time) || value.to_s.match?(/\A\d{4}-\d{2}-\d{2}/)
+  end
+
+  # The item's own address: slug/permalink, or Blot's Link: (a name like
+  # "info", or "/" for the home page). A Link: that's a web address is a link
+  # post's link instead (link_post).
+  def address_value(fm)
+    link = fm["link"].to_s.strip
+    link = nil if link.match?(%r{\A(?:https?:)?//}i)
+    (fm["permalink"].presence || link.presence)&.to_s&.strip
+  end
+
+  def home_address?(address) = address.to_s.strip == "/"
+
+  # An address as a root path: "info" → "/info"; full URLs kept for
+  # ImportAddresses to check against the old site's host.
+  def old_path(address)
+    text = address.to_s.strip
+    return nil if text.empty? || text == "/"
+    return text if text.start_with?("/") || text.match?(%r{\Ahttps?://}i)
+
+    "/#{text}"
+  end
+
+  # link: https://… is the page a link post points at (kept as a custom
+  # field, as the link-post decision is still open).
+  def link_post(fm)
+    link = fm["link"].to_s.strip
+    link.match?(%r{\Ahttps?://}i) ? { "link" => link } : {}
+  end
+
+  # Hidden (a _file or a _folder, as Blot and Jekyll treat them) or a draft
+  # on the old site (a Drafts folder, Draft: yes, published: no).
+  def old_site_status(source_path, fm)
+    parts = source_path.split("/")
+    return "hidden" if parts.any? { |part| part.start_with?("_") && part != "_posts" }
+    return "draft" if parts[0...-1].any? { |dir| dir.casecmp?("drafts") || dir.casecmp?("_drafts") } ||
+                      yes?(fm["draft"]) || no?(fm["published"])
+
+    nil
+  end
+
+  def template_dir?(source_path)
+    source_path.split("/")[0...-1].any? { |dir| TEMPLATE_DIRS.include?(dir.downcase) }
+  end
+
+  # A heading as a title: its link text, without the Markdown link.
+  def plain_heading(text)
+    text.to_s.gsub(/!?\[([^\]]*)\]\([^)]*\)/, "\\1").gsub(/[*_`]/, "").squish
+  end
 
   # The page's own <h1>: the first whose words are in the <title>, or else
   # the first, when it opens the content (no paragraph text before it). A
@@ -208,8 +290,24 @@ class FilesImporter::Parser
       fm = parsed.is_a?(Hash) ? parsed.transform_keys(&:to_s) : {}
       [ fm, $2 ]
     else
-      [ {}, content ]
+      bare_metadata(content) || [ {}, content ]
     end
+  end
+
+  BARE_LINE = /\A([A-Za-z][\w -]{0,40}):[ \t]*(.*)\z/
+
+  # Blot's other form: Key: value lines opening the file, then a blank line,
+  # with no --- around them. Only when every opening line is one and a key
+  # is one Roe knows, so a body starting "Note: …" stays body.
+  def bare_metadata(content)
+    head, body = content.sub(/\A\s*\n/, "").split(/\r?\n[ \t]*\r?\n/, 2)
+    lines = head.to_s.lines.map(&:chomp)
+    return nil if body.nil? || lines.empty? || lines.any? { |line| !line.match?(BARE_LINE) }
+
+    fm = lines.to_h { |line| line.match(BARE_LINE).captures.map(&:strip) }
+    return nil unless fm.keys.any? { |key| MAPPED_KEYS.include?(key.downcase) }
+
+    [ fm, body ]
   end
 
   def type_hint(fm)
@@ -219,16 +317,19 @@ class FilesImporter::Parser
     nil
   end
 
+  # A list, or a string: comma-separated when it has commas (Blot's
+  # "country music, live"), else space-separated (Jekyll's "ruby rails").
   def normalize_tags(value)
     case value
     when Array then value.map { |t| t.to_s.strip }.reject(&:empty?)
-    when String then value.split(/[,\s]+/).map(&:strip).reject(&:empty?)
+    when String then value.split(value.include?(",") ? /\s*,\s*/ : /\s+/).map(&:strip).reject(&:empty?)
     else []
     end
   end
 
   def first_heading(body)
-    body.to_s[/^\#{1,6}\s+(.+)$/, 1]&.strip
+    heading = body.to_s[/^\#{1,6}\s+(.+)$/, 1]
+    heading && plain_heading(heading).presence
   end
 
   def humanize(basename)

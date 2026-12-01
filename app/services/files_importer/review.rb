@@ -7,7 +7,11 @@
 #   review.groups          # => [Group, ...]
 #   review.overrides(group_choices, file_choices)  # => { path => "post" | "page" | "skip" }
 class FilesImporter::Review
-  Group = Struct.new(:key, :label, :note, :default, :docs, :unsure, keyword_init: true)
+  # folder_tags: the folder names its files would be tagged with, offered as
+  # a checkbox (ticked for posts, unticked for pages); only folders holding
+  # two or more files, and not folders that only say what the files are
+  # (Posts, Pages) or hold one page (Blot's video/video.md).
+  Group = Struct.new(:key, :label, :note, :default, :docs, :unsure, :folder_tags, keyword_init: true)
 
   CHOICES = %w[post page skip].freeze
 
@@ -21,16 +25,20 @@ class FilesImporter::Review
 
   def groups
     @groups ||= begin
-      lists, rest = @docs.partition { |doc| list_page?(doc) }
+      templates, rest = @docs.partition(&:template_like)
+      lists, rest = rest.partition { |doc| list_page?(doc) }
       episodes, rest = rest.partition(&:episode_like)
       found = []
       # COPY: review groups
+      found << Group.new(key: "templates", label: "Templates, not content",
+                         note: "In a templates folder, or full of {{ }} and {% %}: the old site's design, which Roe's themes replace. Skipped unless you choose otherwise.",
+                         default: "skip", docs: templates, unsure: false, folder_tags: []) if templates.any?
       found << Group.new(key: "lists", label: "Pages that list other pages",
                          note: "An archive or a home page listing posts. Roe builds those lists itself, so these are skipped unless you choose otherwise.",
-                         default: "skip", docs: lists, unsure: false) if lists.any?
+                         default: "skip", docs: lists, unsure: false, folder_tags: []) if lists.any?
       found << Group.new(key: "episodes", label: "These look like podcast episodes",
                          note: "They have audio. Feed Imports brings episodes in with their real data (duration, GUID, artwork), so these are skipped unless you choose otherwise.",
-                         default: "skip", docs: episodes, unsure: false) if episodes.any?
+                         default: "skip", docs: episodes, unsure: false, folder_tags: []) if episodes.any?
       rest.group_by { |doc| [ folder(doc), doc.kind ] }.sort_by { |(dir, kind), _| [ kind == :ambiguous ? 0 : 1, dir ] }.each do |(dir, kind), docs|
         found << folder_group(dir, kind, docs)
       end
@@ -51,16 +59,36 @@ class FilesImporter::Review
     end
   end
 
+  # Source paths to tag with their folder's name: the groups whose box is
+  # ticked (checked by default, so a missing value means yes).
+  def folder_tag_paths(tag_choices)
+    tag_choices = (tag_choices || {}).to_h.transform_keys(&:to_s)
+    groups.select { |g| g.folder_tags.any? && tag_choices.fetch(g.key, folder_tags_default(g) ? "1" : "0").to_s == "1" }
+          .flat_map { |g| g.docs.select { |d| g.folder_tags.include?(File.basename(File.dirname(d.source_path))) }.map(&:source_path) }
+  end
+
+  def folder_tags_default(group) = group.default != "page"
+
   private
+
+  SIGNAL_DIRS = (FilesImporter::Classifier::POST_DIRS + FilesImporter::Classifier::PAGE_DIRS).freeze
+
+  def folder_tags_for(docs)
+    docs.group_by { |doc| File.basename(File.dirname(doc.source_path)) }
+        .select { |dir, in_dir| in_dir.size >= 2 && dir != "." && !SIGNAL_DIRS.include?(dir.downcase) }
+        .keys
+  end
 
   def folder_group(dir, kind, docs)
     where = dir.empty? ? "At the top level" : "In #{dir}/"
     if kind == :ambiguous
       Group.new(key: "folder:#{dir}:unsure", label: "#{where}: not sure", unsure: true, default: "post", docs: docs,
+                folder_tags: folder_tags_for(docs),
                 note: "Nothing says whether these are posts or pages (no date, no folder name that tells). Pick one for all of them.")
     else
       noun = kind == :page ? "pages" : "posts"
       Group.new(key: "folder:#{dir}:#{kind}", label: "#{where}: #{noun}", unsure: false, default: kind.to_s, docs: docs,
+                folder_tags: folder_tags_for(docs),
                 note: kind == :page ? "Undated, or in a pages folder." : "Dated, or in a posts folder.")
     end
   end

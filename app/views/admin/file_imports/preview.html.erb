@@ -35,6 +35,23 @@
           For example: <%= group.docs.first(3).map { |d| d.title.to_s.truncate(50) }.join(" · ") %><%= " · …" if group.docs.size > 3 %>
         </p>
 
+        <% if group.folder_tags.any? %>
+          <label class="flex items-center gap-2 text-sm mt-3" data-test="folder-tags">
+            <%= hidden_field_tag "folder_tags[#{group.key}]", "0", id: nil %>
+            <%= check_box_tag "folder_tags[#{group.key}]", "1", @review.folder_tags_default(group), id: nil %>
+            Tag each file with its folder's name: <%= group.folder_tags.first(6).join(", ") %><%= ", …" if group.folder_tags.size > 6 %>
+          </label>
+        <% end %>
+
+        <% hidden = group.docs.count { |d| d.old_site_status == "hidden" } %>
+        <% drafts = group.docs.count { |d| d.old_site_status == "draft" } %>
+        <% if hidden.positive? || drafts.positive? %>
+          <p class="text-xs text-gray-500 mt-2">
+            <%= [ (pluralize(hidden, "file") + " hidden" if hidden.positive?), (pluralize(drafts, "draft") if drafts.positive?) ].compact.join(" and ") %> on the old site:
+            marked <code>old_site_status:</code> so you can tell them apart from what was live.
+          </p>
+        <% end %>
+
         <details class="mt-2">
           <summary class="text-xs text-gray-500 cursor-pointer">Change single files</summary>
           <% group.docs.first(300).each do |d| %>

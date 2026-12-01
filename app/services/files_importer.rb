@@ -29,6 +29,10 @@ module FilesImporter
     :old_paths,    # where it lived on the old site (ImportAddresses)
     :link_paths,   # addresses only links use (a Markdown file's own path)
     :redirect_from, # redirect_from:/aliases: the source file already listed
+    :old_site_status, # "hidden" (a _ file) or "draft" (Drafts/, Draft: yes) on the old site
+    :old_home,     # was the old site's home page (Blot's Link: /)
+    :menu,         # was in the old site's menu (Menu: yes) → collection: nav
+    :template_like, # a template, not content (Templates/, {{ }} / {% %})
     keyword_init: true
   )
 end
