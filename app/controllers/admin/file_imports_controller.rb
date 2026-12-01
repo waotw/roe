@@ -35,7 +35,9 @@ class Admin::FileImportsController < Admin::BaseController
       return redirect_to admin_file_imports_path, alert: "Couldn't read that ZIP: #{e.message}"
     end
 
-    docs = FilesImporter::Runner.new(root: dir).documents
+    runner = FilesImporter::Runner.new(root: dir)
+    docs = runner.documents
+    @profile = runner.profile
     if docs.empty?
       FileUtils.rm_rf(dir)
       return redirect_to admin_file_imports_path, alert: "No markdown or HTML files found in that ZIP."
@@ -43,7 +45,7 @@ class Admin::FileImportsController < Admin::BaseController
 
     # One choice per pattern (FilesImporter::Review); episodes and pages that
     # only list other pages are skipped by default.
-    @review = FilesImporter::Review.new(docs)
+    @review = FilesImporter::Review.new(docs, content_dir: @profile&.content_dir)
     @posts  = docs.select { |d| d.kind == :post }
     @pages  = docs.select { |d| d.kind == :page }
     @nav    = FilesImporter::NavExtractor.extract(dir)
@@ -66,7 +68,8 @@ class Admin::FileImportsController < Admin::BaseController
 
     groups = params[:groups].is_a?(ActionController::Parameters) ? params[:groups].to_unsafe_h : {}
     kinds  = params[:kinds].is_a?(ActionController::Parameters) ? params[:kinds].to_unsafe_h : {}
-    review = FilesImporter::Review.new(FilesImporter::Runner.new(root: dir).documents)
+    runner = FilesImporter::Runner.new(root: dir)
+    review = FilesImporter::Review.new(runner.documents, content_dir: runner.profile&.content_dir)
     overrides = review.overrides(groups, kinds)
     folder_tags = review.folder_tag_paths(params[:folder_tags].is_a?(ActionController::Parameters) ? params[:folder_tags].to_unsafe_h : {})
 

@@ -29,6 +29,7 @@ class FilesImporter::Runner
                  pages_dir: RoeSitePaths::SITE_PAGES_PATH,
                  media_root: File.join(RoeSitePaths::SITE_PATH, "media"))
     @root       = effective_root(File.expand_path(root))
+    @profile    = FilesImporter::Profile.detect(@root)
     @overrides  = (overrides || {}).transform_values(&:to_s)
     @import_ref = import_ref
     @media_mode = media_mode.to_sym
@@ -41,6 +42,9 @@ class FilesImporter::Runner
 
   # Parse + classify every content file without writing — powers the preview /
   # review screen.
+  # The tool the site was made with (FilesImporter::Profile), or nil.
+  attr_reader :profile
+
   def documents
     parsed_documents.map do |_abs, rel, doc|
       doc.kind = FilesImporter::Classifier.classify(doc)
@@ -160,7 +164,8 @@ class FilesImporter::Runner
   # from <title>, which needs all the files to tell what the site name is.
   def parsed_documents(warnings: nil)
     parsed = content_files.filter_map do |abs, rel|
-      [ abs, rel, @parser.parse(abs, rel) ]
+      doc = @parser.parse(abs, rel)
+      [ abs, rel, @profile ? @profile.apply(doc) : doc ]
     rescue => e
       warnings << "#{rel}: #{e.class} #{e.message}" if warnings
       Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
@@ -266,10 +271,11 @@ class FilesImporter::Runner
   # Keep unmapped frontmatter, but only scalar/simple values the YAML writer
   # can round-trip; anything nested is dropped from frontmatter (it stays in
   # the original file we don't delete).
+  # Custom fields as they were, nested ones included (HasMetadata writes
+  # them as YAML blocks); a plain list's items as text.
   def stringify_custom(custom)
     (custom || {}).each_with_object({}) do |(k, v), h|
-      next if v.is_a?(Hash)
-      h[k.to_s] = v.is_a?(Array) ? v.map(&:to_s) : v
+      h[k.to_s] = v.is_a?(Array) && v.none? { |item| item.is_a?(Hash) || item.is_a?(Array) } ? v.map(&:to_s) : v
     end
   end
 
@@ -292,6 +298,7 @@ class FilesImporter::Runner
     Dir.glob(File.join(@root, "**", "*"), File::FNM_DOTMATCH)
        .reject { |p| (p.split(File::SEPARATOR) & IGNORE_DIRS).any? }
        .reject { |p| relative(p).split("/")[0...-1].any? { |dir| dir.start_with?(".") } }
+       .select { |p| @profile.nil? || @profile.content?(relative(p)) }
        .select { |p| File.file?(p) && FilesImporter::Parser.content_file?(p) }
        .map { |abs| [ abs, relative(abs) ] }
        .sort_by { |_, rel| rel }

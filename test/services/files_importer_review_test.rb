@@ -14,7 +14,8 @@ class FilesImporterReviewTest < ActiveSupport::TestCase
     posts = (1..6).map { |n| doc("articles/p#{n}.html", kind: :post, body: "Filed under [a](/about.html) and [b](/contact.html).") }
     archive = doc("archive.html", kind: :page, body: (1..6).map { |n| "## [Post #{n}](/articles/p#{n}.html)" }.join("\n\n"))
     posts + [ archive, doc("about.html", kind: :page), doc("contact.html", kind: :page),
-              doc("articles/ep.html", kind: :post, episode: true), doc("notes/n.md", kind: :ambiguous) ]
+              doc("articles/ep.html", kind: :post, episode: true), doc("articles/ep2.html", kind: :post, episode: true),
+              doc("notes/n.md", kind: :ambiguous) ]
   end
 
   test "files are grouped: lists, episodes, then each top folder by kind, unsure first" do

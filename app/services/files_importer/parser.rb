@@ -23,7 +23,7 @@ class FilesImporter::Parser
   YES = %w[yes y true on 1].freeze
   NO  = %w[no n false off 0].freeze
 
-  JEKYLL_DATE = /\A(\d{4}-\d{2}-\d{2})-/
+  JEKYLL_DATE = /\A(\d{4}-\d{1,2}-\d{1,2})-/
   AUDIO_LINK  = /\.(?:mp3|m4a|m4b|aac|wav|ogg|oga|opus|flac)(?![a-z0-9])/i
   EPISODE_DIRS = %w[audio podcast podcasts episode episodes].freeze
 
@@ -281,7 +281,13 @@ class FilesImporter::Parser
   def episode_like?(source_path, *texts)
     dirs = File.dirname(source_path).split("/").map(&:downcase)
     return true if (dirs & EPISODE_DIRS).any?
-    texts.any? { |t| t.to_s.match?(/<audio\b/i) || t.to_s.match?(AUDIO_LINK) }
+    texts.map { |t| without_code(t) }.any? { |t| t.match?(/<audio\b/i) || t.match?(AUDIO_LINK) }
+  end
+
+  # Text without code (fenced, inline, <pre>/<code>): a tool's docs show
+  # audio.mp3 in examples, which isn't audio on the page.
+  def without_code(text)
+    text.to_s.gsub(/^(```|~~~).*?^\1/m, "").gsub(/`[^`\n]*`/, "").gsub(%r{<(pre|code)\b.*?</\1>}mi, "")
   end
 
   def split_frontmatter(content)

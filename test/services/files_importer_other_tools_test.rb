@@ -97,6 +97,19 @@ class FilesImporterOtherToolsTest < ActiveSupport::TestCase
     FileUtils.rm_rf(root)
   end
 
+  test "nested metadata comes in as it was" do
+    root = site("home.md" => "---\ntitle: Home\nslides:\n- Caption: One\n  Image: one.jpg\n- Caption: Two\n---\nWelcome")
+    Dir.mktmpdir do |pages|
+      FilesImporter::Runner.new(root: root, pages_dir: pages, posts_dir: Dir.mktmpdir, media_root: Dir.mktmpdir,
+                                overrides: { "home.md" => :page }).import
+      slides = YAML.safe_load(File.read(File.join(pages, "home.md"))[/\A---\n(.*?)\n---/m, 1])["slides"]
+
+      assert_equal [ { "Caption" => "One", "Image" => "one.jpg" }, { "Caption" => "Two" } ], slides
+    end
+  ensure
+    FileUtils.rm_rf(root)
+  end
+
   test "the import writes clean names, menu, old status, folder tags and a home-page note" do
     root = site(
       "recommendation/Cafe Roze.md" => "Title: Cafe Roze\nTags: food\n\nx",

@@ -19,8 +19,11 @@ class FilesImporter::Review
   # (an archive, a home page of posts), which Roe builds itself.
   LIST_LINKS = 5
 
-  def initialize(docs)
+  # content_dir: the folder a tool keeps content in (Hugo's content/), so
+  # groups follow the folders inside it (its sections).
+  def initialize(docs, content_dir: nil)
     @docs = docs
+    @content_dir = content_dir
   end
 
   def groups
@@ -28,6 +31,9 @@ class FilesImporter::Review
       templates, rest = @docs.partition(&:template_like)
       lists, rest = rest.partition { |doc| list_page?(doc) }
       episodes, rest = rest.partition(&:episode_like)
+      # One page with audio is a page with audio (a venue's song), not a
+      # podcast: episodes are a set.
+      rest, episodes = rest + episodes, [] if episodes.size < 2
       found = []
       # COPY: review groups
       found << Group.new(key: "templates", label: "Templates, not content",
@@ -95,7 +101,10 @@ class FilesImporter::Review
 
   # The top folder: category/design/ and category/web/ are one pattern.
   def folder(doc)
-    parts = doc.source_path.split("/")
+    path = doc.source_path
+    prefix = @content_dir && "#{@content_dir}/"
+    path = path.delete_prefix(prefix) if prefix && path.start_with?(prefix)
+    parts = path.split("/")
     parts.size > 1 ? parts.first : ""
   end
 
@@ -104,6 +113,7 @@ class FilesImporter::Review
   # on every page). Links in a sentence ("Filed under: design, web") don't
   # make a list.
   def list_page?(doc)
+    return true if doc.list_page
     return false if doc.kind == :post || @docs.size <= LIST_LINKS
 
     (linked[doc.source_path] - frame_links).size >= LIST_LINKS

@@ -33,6 +33,7 @@ module FilesImporter
     :old_home,     # was the old site's home page (Blot's Link: /)
     :menu,         # was in the old site's menu (Menu: yes) → collection: nav
     :template_like, # a template, not content (Templates/, {{ }} / {% %})
+    :list_page,    # the tool says it lists other pages (Hugo's _index.md)
     keyword_init: true
   )
 end

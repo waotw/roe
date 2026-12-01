@@ -5,6 +5,12 @@
     <%= pluralize(@review.groups.sum { |g| g.docs.size }, "file") %>, sorted into <%= pluralize(@review.groups.size, "group") %>.
     Choose once for each group; open a group to change single files. Everything comes in as drafts.
   </p>
+  <% if @profile %>
+    <%# COPY: review tool profile %>
+    <p class="text-sm text-gray-500 -mt-4 mb-6" data-test="review-profile">
+      Made with <%= @profile.label %>: its templates, settings and built pages are left out, and each page keeps the address it had there as an old address.
+    </p>
+  <% end %>
 
   <%= form_with url: run_admin_file_imports_path, method: :post, data: { turbo: false } do %>
     <%= hidden_field_tag :token, @token %>

@@ -43,7 +43,9 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
       assert_match(/Imported/, flash[:notice])
       follow_redirect!
       assert_select "[data-test=import-report]"
-      assert_select "[data-test=report-old-addresses]", /1/, "about.html keeps its old address"
+      # A _posts folder makes it a Jekyll site, so all three keep the address
+      # Jekyll gave them (about.html, /2024/01/05/hello.html, /notes/thing.html).
+      assert_select "[data-test=report-old-addresses]", /3/, "every file keeps its old address"
 
       assert File.exist?(File.join(RoeSitePaths::SITE_POSTS_PATH, "2024-01-05-hello.md")), "post filename preserved"
       assert File.exist?(File.join(RoeSitePaths::SITE_PAGES_PATH, "about.md")), "html imported as page"
