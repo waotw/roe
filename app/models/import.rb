@@ -64,6 +64,13 @@ class Import < ApplicationRecord
   # `import_ref: <this import's id>` in frontmatter (rather than the Substack FK
   # `posts` association above), so the same mechanism covers pages too. These
   # helpers let an import list and roll back exactly what it created.
+  # Report stats for an import's links and old addresses (ImportAddresses):
+  # how many, and a few examples ([old, new] pairs) to show.
+  def self.address_stats(links_rewritten, old_addresses)
+    examples = old_addresses.flat_map { |new_url, olds| olds.map { |old| [ old, new_url ] } }
+    { "links_rewritten" => links_rewritten.to_i, "old_addresses" => examples.size, "old_address_examples" => examples.first(10) }
+  end
+
   def ref_content(model)
     model.where("json_extract(metadata, '$.import_ref') = ?", id)
   end

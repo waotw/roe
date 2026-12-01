@@ -34,9 +34,15 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[name='kinds[notes/thing.md]']", true, "ambiguous file gets a choice"
       token = css_select("input[name=token]").first["value"]
 
-      post run_admin_file_imports_path, params: { token: token, kinds: { "notes/thing.md" => "page" } }
-      assert_redirected_to admin_posts_path(status: "draft", sort: "updated-desc")
+      assert_select "[data-test=keep-old-addresses] input[type=checkbox][checked]"
+
+      post run_admin_file_imports_path, params: { token: token, kinds: { "notes/thing.md" => "page" }, keep_old_addresses: "1" }
+      import = Import.where(source_type: "files").order(:id).last
+      assert_redirected_to admin_file_import_path(import)
       assert_match(/Imported/, flash[:notice])
+      follow_redirect!
+      assert_select "[data-test=import-report]"
+      assert_select "[data-test=report-old-addresses]", /1/, "about.html keeps its old address"
 
       assert File.exist?(File.join(RoeSitePaths::SITE_POSTS_PATH, "2024-01-05-hello.md")), "post filename preserved"
       assert File.exist?(File.join(RoeSitePaths::SITE_PAGES_PATH, "about.md")), "html imported as page"

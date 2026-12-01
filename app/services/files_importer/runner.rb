@@ -5,8 +5,12 @@ require "time"
 # through the shared ContentWriter. Dedupes on the source path so re-running a
 # ZIP skips what's already in.
 class FilesImporter::Runner
-  # missing_media: media the content points at that wasn't in the import.
-  Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, :missing_media, keyword_init: true)
+  # missing_media:   media the content points at that wasn't in the import.
+  # skipped_files:   [[source path, why], ...]
+  # links_rewritten: links between imported files pointed at their new address
+  # old_addresses:   { new address => [old addresses] } written to redirect_from:
+  Result = Struct.new(:posts, :pages, :skipped, :assets, :ambiguous, :warnings, :missing_media,
+                      :skipped_files, :links_rewritten, :old_addresses, keyword_init: true)
 
   IGNORE_DIRS = %w[.git node_modules .well-known __MACOSX].freeze
 
@@ -14,7 +18,9 @@ class FilesImporter::Runner
   # step, taking precedence over the classifier.
   # media_mode: :referenced (default) copies only media a doc references;
   # :all also copies every other media file bundled in the ZIP/folder.
-  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced,
+  # keep_old_addresses: write each item's old address into its
+  # redirect_from:, for a site moving to this Roe site's domain.
+  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced, keep_old_addresses: true,
                  posts_dir: RoeSitePaths::SITE_POSTS_PATH,
                  pages_dir: RoeSitePaths::SITE_PAGES_PATH,
                  media_root: File.join(RoeSitePaths::SITE_PATH, "media"))
@@ -22,6 +28,7 @@ class FilesImporter::Runner
     @overrides  = (overrides || {}).transform_values(&:to_s)
     @import_ref = import_ref
     @media_mode = media_mode.to_sym
+    @keep_old_addresses = keep_old_addresses
     @parser     = FilesImporter::Parser.new
     @writer     = ContentWriter.new(posts_dir: posts_dir, pages_dir: pages_dir)
     @copier     = FilesImporter::MediaCopier.new(root: @root, media_root: media_root)
@@ -36,14 +43,24 @@ class FilesImporter::Runner
     end
   end
 
+  # COPY: why a file was skipped (import report)
+  SKIP_REASONS = {
+    chosen: "Skipped in the review",
+    episode: "Looks like a podcast episode: bring those in with Feed Imports",
+    already: "Already imported"
+  }.freeze
+
   def import
-    result = Result.new(posts: 0, pages: 0, skipped: 0, assets: [], ambiguous: [], warnings: [])
+    result = Result.new(posts: 0, pages: 0, skipped: 0, assets: [], ambiguous: [], warnings: [],
+                        skipped_files: [], links_rewritten: 0, old_addresses: {})
+    written = []
     parsed_documents(warnings: result.warnings).each do |_abs, rel, doc|
       kind = resolved_kind(doc, rel)
-      next if kind == :skip
+      next result.skipped_files << [ rel, SKIP_REASONS[doc.episode_like ? :episode : :chosen] ] if kind == :skip
 
       if already_imported?(rel)
         result.skipped += 1
+        result.skipped_files << [ rel, SKIP_REASONS[:already] ]
         next
       end
 
@@ -52,7 +69,11 @@ class FilesImporter::Runner
       result.assets.concat(meta_assets).concat(body_assets)
 
       target = (kind == :page ? :page : :post)
-      @writer.write(kind: target, filename: doc.basename, metadata: metadata, body: body)
+      slug = @writer.write(kind: target, filename: doc.basename, metadata: metadata, body: body)
+      # The url_name ContentWriter settled on (it follows the file name unless
+      # the source set a different one).
+      url_name = metadata["url_name"].blank? || metadata["url_name"].to_s == doc.basename ? slug : metadata["url_name"]
+      written << { doc: doc, kind: target, slug: slug, metadata: metadata.merge("url_name" => url_name), body: body }
 
       target == :page ? result.pages += 1 : result.posts += 1
       result.ambiguous << rel if kind == :ambiguous
@@ -61,6 +82,8 @@ class FilesImporter::Runner
       Rails.logger.error "[FilesImporter] #{rel}: #{e.class} #{e.message}"
     end
 
+    link_and_redirect(written, result)
+
     # "Import all media" — sweep in any bundled files nothing referenced.
     result.assets.concat(@copier.copy_unreferenced) if @media_mode == :all
     result.missing_media = @copier.missing.to_a.sort
@@ -68,6 +91,40 @@ class FilesImporter::Runner
   end
 
   private
+
+  # Second pass, once every file has its new address: links between them
+  # point at the new addresses, and each keeps its old one in redirect_from:
+  # (ImportAddresses). Only files that change are written again.
+  def link_and_redirect(written, result)
+    items = written.map do |entry|
+      doc = entry[:doc]
+      url = entry[:metadata]["url_name"]
+      ImportAddresses::Item.new(
+        key: entry, old_paths: doc.old_paths, link_paths: doc.link_paths,
+        base_path: "/#{doc.source_path}",
+        new_url: entry[:kind] == :page ? Page.public_url_for(url) : Post.public_url_for(url)
+      )
+    end
+    hosts = items.flat_map { |item| Array(item.old_paths) }.filter_map { |a| a[%r{\A(?:https?:)?//([^/?#:]+)}i, 1] }
+    addresses = ImportAddresses.new(items, hosts: hosts)
+
+    items.each do |item|
+      entry = item.key
+      body, count = addresses.rewrite_links(entry[:body], item)
+      old = (@keep_old_addresses ? addresses.redirect_from(item) : []) + Array(entry[:doc].redirect_from)
+      old = old.uniq
+      next if count.zero? && old.empty?
+
+      metadata = entry[:metadata].dup
+      metadata["redirect_from"] = (Array(metadata["redirect_from"]) + old).uniq if old.any?
+      @writer.overwrite(kind: entry[:kind], path: @writer.path_for(entry[:kind], entry[:slug]), metadata: metadata, body: body)
+      result.links_rewritten += count
+      result.old_addresses[item.new_url] = old if old.any?
+    rescue => e
+      result.warnings << "#{entry[:doc].source_path}: #{e.class} #{e.message}"
+      Rails.logger.error "[FilesImporter] #{entry[:doc].source_path}: #{e.class} #{e.message}"
+    end
+  end
 
   # A ZIP made from a folder unwraps to a single top-level directory (often
   # alongside __MACOSX / dotfiles). Descend into that wrapper so root-absolute

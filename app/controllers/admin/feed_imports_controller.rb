@@ -49,6 +49,7 @@ class Admin::FeedImportsController < Admin::BaseController
     @channel     = @feed[:channel] || {}
     @composition = FeedImporter.classify(@feed[:items])
     @remote_media = FeedImporter.remote_media(@feed[:items])
+    @site_host   = FeedImporter.site_host(@feed)
     @podcast_options = podcast_options
     @default_podcast_key = matching_podcast_key(@feed)
 
@@ -90,6 +91,7 @@ class Admin::FeedImportsController < Admin::BaseController
     @channel         = result.data[:channel] || {}
     @composition     = FeedImporter.classify(@feed[:items])
     @remote_media    = FeedImporter.remote_media(@feed[:items])
+    @site_host       = FeedImporter.site_host(@feed)
     @podcast_options = podcast_options
     @default_podcast_key = key
     flash.now[:notice] = "Added “#{title}.” Review the options and import below."
@@ -121,17 +123,21 @@ class Admin::FeedImportsController < Admin::BaseController
       started_at: Time.current, configuration: { "source" => feed_url_label(feed_url), "kind" => kind }
     )
     outcome = FeedImporter.new(
-      feed: result.data, kind: kind.to_sym, podcast_key: podcast_key, limit: limit, import_ref: import.id
+      feed: result.data, kind: kind.to_sym, podcast_key: podcast_key, limit: limit, import_ref: import.id,
+      keep_old_addresses: params[:keep_old_addresses] != "0"
     ).import
     fetching = params[:fetch_remote_media] == "1"
     remote = MediaImporter.queue_for_import(import.id, fetch: fetching)
     import.update!(
       status: :completed, completed_at: Time.current,
-      stats: { "imported" => outcome.imported, "skipped" => outcome.skipped, "kind" => kind, "remote_media" => remote.values.sum }
+      stats: { "imported" => outcome.imported, "skipped" => outcome.skipped, "kind" => kind,
+               "remote_media" => remote.values.sum, "remote_fetching" => fetching }
+               .merge(Import.address_stats(outcome.links_rewritten, outcome.old_addresses))
     )
+    LinkCheck.request("import")
 
     notice = import_notice(kind, outcome) + helpers.remote_media_notice(remote, fetching: fetching)
-    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: notice
+    redirect_to admin_feed_import_path(import), notice: notice
   rescue ArgumentError => e
     redirect_to admin_feed_imports_path, alert: e.message
   end

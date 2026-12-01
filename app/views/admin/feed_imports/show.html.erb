@@ -25,6 +25,10 @@
     </dl>
   </div>
 
+  <%= render "admin/shared/import_report", import: @import %>
+
+  <p class="mb-6 text-sm"><%= link_to "See the drafts →", admin_posts_path(status: "draft", sort: "updated-desc"), class: "text-blue-700 underline" %></p>
+
   <div class="bg-white shadow p-6">
     <h2 class="text-sm font-semibold text-red-900 mb-2">Delete this import</h2>
     <p class="text-xs text-gray-600 mb-3">

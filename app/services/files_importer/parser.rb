@@ -9,8 +9,9 @@ class FilesImporter::Parser
   # Frontmatter keys Roe maps to first-class fields; everything else is kept
   # as a custom field.
   MAPPED_KEYS = %w[
-    title date slug permalink tags author subtitle
+    title date slug permalink url tags author subtitle
     summary excerpt description layout type status published draft
+    redirect_from aliases
   ].freeze
 
   JEKYLL_DATE = /\A(\d{4}-\d{2}-\d{2})-/
@@ -67,7 +68,10 @@ class FilesImporter::Parser
       basename:    basename,
       title_from:  title_from,
       title:       fm["title"].to_s.strip.presence || first_heading(body) || humanize(basename),
-      slug:        (fm["slug"].presence || fm["permalink"].presence)&.to_s&.strip.presence,
+      slug:        slug_from(fm["slug"].presence || fm["permalink"].presence),
+      old_paths:   [ fm["permalink"], fm["url"] ].map(&:to_s).select { |a| a.start_with?("/") || a.match?(%r{\Ahttps?://}i) },
+      link_paths:  [ "/#{source_path}" ],
+      redirect_from: (Array(fm["redirect_from"]) + Array(fm["aliases"])).map(&:to_s).map(&:strip).reject(&:empty?),
       date:        date,
       tags:        normalize_tags(fm["tags"]),
       author:      fm["author"].to_s.strip.presence,
@@ -114,6 +118,9 @@ class FilesImporter::Parser
       title_from:  title_from,
       page_title:  page_title,
       slug:        nil,
+      old_paths:   [ canonical_url(doc), "/#{source_path}" ].compact.uniq,
+      link_paths:  [],
+      redirect_from: [],
       date:        date,
       tags:        [],
       author:      meta(doc, name: "author"),
@@ -165,6 +172,21 @@ class FilesImporter::Parser
 
     dir = File.dirname(path)
     dir == "." ? "" : File.basename(dir)
+  end
+
+  # A permalink is an address (/2019/05/my-post/); the name Roe uses is its
+  # last part.
+  def slug_from(value)
+    text = value.to_s.strip
+    return nil if text.empty?
+    return text unless text.include?("/")
+
+    File.basename(text.split(/[?#]/).first.to_s.chomp("/"), ".*").presence
+  end
+
+  # The address the page said it lived at.
+  def canonical_url(doc)
+    (doc.at_css("link[rel=canonical]")&.[]("href") || meta(doc, property: "og:url"))&.strip.presence
   end
 
   def convert_html(html)

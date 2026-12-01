@@ -26,6 +26,9 @@ module FilesImporter
     :kind,         # :post | :page | :ambiguous (filled by Classifier)
     :page_title,   # HTML only: the <title>, which usually carries the site name
     :title_from,   # :frontmatter | :heading | :page_title | :filename
+    :old_paths,    # where it lived on the old site (ImportAddresses)
+    :link_paths,   # addresses only links use (a Markdown file's own path)
+    :redirect_from, # redirect_from:/aliases: the source file already listed
     keyword_init: true
   )
 end

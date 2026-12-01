@@ -114,9 +114,18 @@ module RedirectFrom
     query.present? ? "#{path}?#{query}" : path
   end
 
+  # Decoded, so /Closer:%20a%20video.html and "/Closer: a video.html" (as
+  # an importer writes it) are the same address.
   def normalize_path(path)
-    path = path.to_s.chomp("/")
+    path = decode(path).chomp("/")
     path.empty? ? "/" : path
+  end
+
+  # %20 → space and so on; unlike CGI.unescape, a + stays a + (it's only a
+  # space in a query).
+  def decode(path)
+    decoded = path.to_s.gsub(/%\h\h/) { |code| code[1..].hex.chr }.force_encoding(Encoding::UTF_8)
+    decoded.valid_encoding? ? decoded : path.to_s
   end
 
   def own_host?(host)
@@ -126,8 +135,12 @@ module RedirectFrom
     host.downcase.delete_prefix("www.") == site.downcase.delete_prefix("www.")
   end
 
+  # Percent-encoded: an imported item can keep a file name with spaces
+  # ("Closer: a music video"), and Rails won't redirect to an address with a
+  # raw space in it (OpenRedirectError, answered as a 404).
   def address_of(entry)
-    entry&.record&.public_url
+    url = entry&.record&.public_url
+    url && URI::RFC2396_PARSER.escape(url)
   end
 
   # Built from the items that list old addresses, rebuilt when any of the

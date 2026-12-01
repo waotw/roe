@@ -172,6 +172,8 @@ module SubstackImporter
       Rails.logger.info "[SubstackImporter] Processed #{processed_count} posts"
       Rails.logger.info "[SubstackImporter] Stats: #{@stats.inspect}"
 
+      write_old_address_rule if processed_count.positive?
+
       # Update stats
       @import.update!(
         status: :completed,
@@ -386,6 +388,20 @@ module SubstackImporter
 
       # Otherwise just use the extract root (files might be flat)
       extract_path
+    end
+
+    # Substack's posts lived at /p/<name>; Roe's at /posts/<name>. One prefix
+    # rule covers them all (static builds expand it per post), instead of a
+    # rule per post. Left alone when a /p/* rule already exists, or a rule
+    # from /posts (add_301 drops a rule from its target, which would lose it).
+    def write_old_address_rule
+      rules = RedirectManager.rules
+      return if rules.key?("/p/*") || rules.key?("/posts") || rules.key?("/posts/")
+
+      RedirectManager.new.add_301(from: "/p/*", to: "/posts")
+      @stats[:old_address_rule] = "/p/* → /posts"
+    rescue => e
+      Rails.logger.warn "[SubstackImporter] Couldn't write the /p/* redirect: #{e.message}"
     end
 
     # Derive a slug-style podcast key from the RSS channel title

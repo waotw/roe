@@ -72,7 +72,8 @@ class Admin::FileImportsController < Admin::BaseController
     )
     media_mode = (params[:media_mode] == "all" ? :all : :referenced)
     result = FilesImporter::Runner.new(
-      root: dir, overrides: overrides, import_ref: import.id, media_mode: media_mode
+      root: dir, overrides: overrides, import_ref: import.id, media_mode: media_mode,
+      keep_old_addresses: params[:keep_old_addresses] != "0"
     ).import
 
     # Optionally place the detected nav in the header or sidebar (before the
@@ -93,15 +94,17 @@ class Admin::FileImportsController < Admin::BaseController
       stats: {
         "posts" => result.posts, "pages" => result.pages,
         "assets" => result.assets.uniq.size, "skipped" => result.skipped,
-        "warnings" => result.warnings,
-        "remote_media" => remote.values.sum, "missing_media" => result.missing_media
-      }
+        "warnings" => result.warnings, "skipped_files" => result.skipped_files.first(500),
+        "remote_media" => remote.values.sum, "remote_fetching" => fetching,
+        "missing_media" => result.missing_media.first(500)
+      }.merge(Import.address_stats(result.links_rewritten, result.old_addresses))
     )
+    LinkCheck.request("import")
 
     notice = summary(result) + nav_note +
              helpers.missing_media_notice(result.missing_media) +
              helpers.remote_media_notice(remote, fetching: fetching)
-    redirect_to admin_posts_path(status: "draft", sort: "updated-desc"), notice: notice
+    redirect_to admin_file_import_path(import), notice: notice
   end
 
   # Delete an import and its DRAFT content; published content is kept for manual

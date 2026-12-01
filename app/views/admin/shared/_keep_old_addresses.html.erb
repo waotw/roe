@@ -1,0 +1,16 @@
+<%# The offer to keep each item's old address in its redirect_from:, checked
+    by default. Useful when the old site's domain will point to this Roe
+    site; harmless otherwise, and the person can leave it off.
+    Locals: host (the old site, shown when known); boxed.
+    COPY: keep old addresses offer %>
+<div class="<%= local_assigns.fetch(:boxed, true) ? "bg-white shadow p-6 mb-6" : "mb-6" %>" data-test="keep-old-addresses">
+  <label class="flex items-center gap-2 text-sm">
+    <%= hidden_field_tag :keep_old_addresses, "0", id: nil %>
+    <%= check_box_tag :keep_old_addresses, "1", true %>
+    Keep old addresses<%= " on #{local_assigns[:host]}" if local_assigns[:host].present? %>, so links to the old site still work
+  </label>
+  <p class="text-xs text-gray-500 mt-1 ml-6">
+    Each item lists where it lived in <code>redirect_from:</code>. Once the old domain points to this site, an old link lands on the new page.
+    Leave this off if the old site is staying where it is. Links between the imported items are updated either way.
+  </p>
+</div>
