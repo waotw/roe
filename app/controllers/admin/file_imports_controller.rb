@@ -116,11 +116,13 @@ class Admin::FileImportsController < Admin::BaseController
       strip_frame: strip_frame, markup_choices: markup
     ).import
 
-    # Optionally place the detected nav in the header or sidebar, and the
-    # footer in the footer (before the temp dir is cleaned up), with their
-    # links pointed at the imported pages' new addresses.
+    # Optionally place the detected nav in the header or sidebar (replacing the
+    # active layout or saving alongside as *.imported.md), and the footer in
+    # footer.md or footer.imported.md (before the temp dir is cleaned up), with
+    # their links pointed at the imported pages' new addresses.
     nav_note = ""
-    if %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
+    nav_action = params[:nav_action].presence || (params[:nav_target] == "skip" ? "skip" : "replace")
+    if %w[replace imported].include?(nav_action) && %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
       # Links to skipped pages go to Roe's own (the archive, the feed) or
       # are left out (FilesImporter::Review#nav_link).
       links = nav.links.filter_map do |l|
@@ -132,13 +134,19 @@ class Admin::FileImportsController < Admin::BaseController
         end
       end
       if links.any?
-        FilesImporter::NavWriter.write(links, target: params[:nav_target])
-        nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+        mode = nav_action.to_sym
+        FilesImporter::NavWriter.write(links, target: params[:nav_target], mode: mode)
+        nav_note = if mode == :imported
+          " Saved #{helpers.pluralize(links.size, 'nav link')} to #{params[:nav_target]}.imported.md in Layouts."
+        else
+          " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+        end
       end
     end
-    if params[:footer_target] == "footer" && (footer = FilesImporter::FooterExtractor.extract(dir))
-      FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown))
-      nav_note += " Replaced the footer with the imported site's."
+    if %w[footer imported].include?(params[:footer_target]) && (footer = FilesImporter::FooterExtractor.extract(dir))
+      mode = params[:footer_target] == "imported" ? :imported : :replace
+      FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown), mode: mode)
+      nav_note += mode == :imported ? " Saved the footer to footer.imported.md in Layouts." : " Replaced the footer with the imported site's."
     end
 
     FileUtils.rm_rf(dir)

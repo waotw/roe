@@ -14,6 +14,8 @@ module LayoutFiles
   }.freeze
 
   KEYS = %w[header footer sidebar].freeze
+  ACTIVE_FILES = NAMES.values.flatten.uniq.map { |n| "#{n}.md" }.freeze
+  EXTRA_NAME_RE = /\A[a-z0-9][a-z0-9._-]*\.md\z/i
 
   module_function
 
@@ -33,6 +35,47 @@ module LayoutFiles
 
   def candidates(name)
     NAMES[name.to_s] || [ name.to_s ]
+  end
+
+  # Inactive layout files sitting alongside header.md/footer.md/sidebar.md
+  # (e.g. header.imported.md, footer.replaced.md), sorted by name.
+  def extra_files
+    return [] unless Dir.exist?(dir)
+
+    Dir.children(dir)
+       .select { |f| f.end_with?(".md") && !ACTIVE_FILES.include?(f) && File.file?(File.join(dir, f)) }
+       .sort
+  end
+
+  # Safe absolute path for an inactive layout filename, or nil if invalid.
+  def extra_path(filename)
+    name = filename.to_s
+    return nil unless name.match?(EXTRA_NAME_RE) && !ACTIVE_FILES.include?(name)
+
+    candidate = File.expand_path(File.join(dir, name))
+    root = File.expand_path(dir)
+    candidate.start_with?(root + File::SEPARATOR) ? candidate : nil
+  end
+
+  # True when the active layout file is missing, blank (ignoring frontmatter),
+  # or still matches the template Roe ships with — so an import can safely
+  # suggest replacing it directly.
+  def default_or_empty?(name)
+    file_path = name.to_s == "sidebar" ? File.join(dir, "sidebar.md") : path(name)
+    return true unless File.exist?(file_path)
+
+    raw = File.read(file_path).gsub(/\r\n/, "\n")
+    body = raw.sub(/\A---\s*\n(?:.*?\n)?---\s*(?:\n|\z)/m, "").strip
+    return true if body.empty?
+
+    shipped = SiteTemplates::Loader.render(folder: "minimum", template: "layout/#{name}.md").gsub(/\r\n/, "\n")
+    normalize_shipped(raw) == normalize_shipped(shipped)
+  rescue ArgumentError
+    false
+  end
+
+  def normalize_shipped(text)
+    text.strip.gsub(/©\s*\d{4}/, "© YEAR")
   end
 
   # One-time: rename navigation.md → header.md so header is canonical. Safe and

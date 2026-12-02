@@ -48,6 +48,7 @@
                             data-resource-id="<%= layout[:file] %>"
                             data-resource-title="<%= layout[:name] %>"
                             data-resource-type="sidebar"
+                            data-delete-url="<%= admin_destroy_layout_sidebar_path %>"
                             class="cursor-pointer text-slate-400 hover:text-red-700"
                             title="Delete" aria-label="Delete">
                       <%= icon_svg("delete", class: "w-[1.1rem] h-[1.1rem]") %>
@@ -59,6 +60,33 @@
                                 method: :post,
                                 class: "uppercase text-xs px-1.5 py-0.5 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs cursor-pointer" %>
                 <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+        <% Array(@extra_layouts).each do |extra| %>
+          <tr class="bg-gray-50/50" data-test="extra-layout">
+            <td class="whitespace-nowrap py-4 pl-6 md:pl-4 pr-4 text-sm font-medium">
+              <%= link_to extra[:name], extra[:path], class: "text-blue-600 hover:text-blue-900" %>
+            </td>
+            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-500"><%= extra[:filename] %></td>
+            <td class="whitespace-nowrap px-4 py-4 text-sm">
+              <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-600">inactive</span>
+            </td>
+            <td class="relative w-full whitespace-nowrap py-4 pl-3 md:pr-4 pr-6 text-right text-sm font-medium">
+              <div class="flex items-center justify-end gap-2">
+                <%= link_to icon_svg("edit", class: "w-[1.1rem] h-[1.1rem]"), extra[:path],
+                      class: "text-slate-400 hover:text-blue-700", title: "Edit", "aria-label": "Edit" %>
+                <button type="button"
+                        data-action="delete"
+                        data-resource-id="<%= extra[:filename] %>"
+                        data-resource-title="<%= extra[:filename] %>"
+                        data-resource-type="layout"
+                        data-delete-url="<%= admin_destroy_extra_layout_path(filename: extra[:filename]) %>"
+                        class="cursor-pointer text-slate-400 hover:text-red-700"
+                        title="Delete" aria-label="Delete">
+                  <%= icon_svg("delete", class: "w-[1.1rem] h-[1.1rem]") %>
+                </button>
               </div>
             </td>
           </tr>

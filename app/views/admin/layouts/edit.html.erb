@@ -4,14 +4,13 @@
 <div class="flex justify-between items-center mb-5 pb-2.5 border-b border-gray-300 relative">
   <h1 class="text-3xl font-bold mb-5 font-sans">Edit Layout: <%= @layout_name %></h1>
   <%= link_to "\u2190 Back to Layouts", admin_layouts_path, class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-white hover:bg-gray-300 font-mono rounded-xs text-nowrap" %>
-  <!--<% if flash[:trigger_refresh] %>
-    <script>
-      setTimeout(() => {
-        localStorage.setItem('content-updated', Date.now());
-      }, 100);
-    </script>
-  <% end %>-->
 </div>
+
+<% if @inactive_layout %>
+  <p class="text-sm text-gray-600 bg-amber-50 border border-amber-200 px-3 py-2 mb-5 font-sans">
+    <strong><%= @filename %></strong> is inactive — only <code>header.md</code>, <code>footer.md</code>, and <code>sidebar.md</code> appear on your site. Copy what you need into the active layout, then delete this file from Layouts when you're done.
+  </p>
+<% end %>
 
 <%# Navigation builder — one picker for everything a layout can link to,
     written as a menu collection or as markdown links. The toolbar button
@@ -148,7 +147,7 @@
   </div>
 </div>
 
-<%= form_with url: send("admin_layout_#{@file_key}_path"), method: :patch, id: "layout-form" do |f| %>
+<%= form_with url: @form_url || send("admin_layout_#{@file_key}_path"), method: :patch, id: "layout-form" do |f| %>
   <%= f.text_area :content, value: @content,
       class: "w-full bg-white font-mono text-sm p-1 border border-gray-300 box-border h-[500px]" %>
 <% end %>

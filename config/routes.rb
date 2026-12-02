@@ -142,6 +142,9 @@ Rails.application.routes.draw do
     get "layout/sidebar/edit", to: "layouts#edit_sidebar"
     patch "layout/sidebar", to: "layouts#update_sidebar"
     delete "layout/sidebar", to: "layouts#destroy_sidebar", as: "destroy_layout_sidebar"
+    get    "layouts/extra/:filename/edit", to: "layouts#edit_extra",    as: "edit_extra_layout",    constraints: { filename: /[^\/]+/ }
+    patch  "layouts/extra/:filename",      to: "layouts#update_extra",  as: "extra_layout",         constraints: { filename: /[^\/]+/ }
+    delete "layouts/extra/:filename",      to: "layouts#destroy_extra", as: "destroy_extra_layout", constraints: { filename: /[^\/]+/ }
     get "layouts", to: "layouts#index"
     post "layouts/generate_missing", to: "layouts#generate_missing", as: "generate_missing_admin_layouts"
     # The menu builder: takes the editor's current text, returns the link

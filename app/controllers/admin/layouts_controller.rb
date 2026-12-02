@@ -20,6 +20,9 @@ class Admin::LayoutsController < Admin::BaseController
       { name: "Footer", file: "footer", path: admin_layout_footer_edit_path, exists: LayoutFiles.exist?("footer") },
       { name: "Sidebar", file: "sidebar", path: admin_layout_sidebar_edit_path, exists: LayoutFiles.exist?("sidebar") }
     ]
+    @extra_layouts = LayoutFiles.extra_files.map do |filename|
+      { name: extra_layout_label(filename), filename: filename, path: admin_edit_extra_layout_path(filename: filename) }
+    end
     @content_layouts = content_layouts
   end
 
@@ -79,6 +82,43 @@ class Admin::LayoutsController < Admin::BaseController
     redirect_to admin_layouts_path
   end
 
+  def edit_extra
+    path = LayoutFiles.extra_path(params[:filename])
+    unless path && File.exist?(path)
+      redirect_to admin_layouts_path, alert: "Layout file not found" and return
+    end
+
+    @filename = params[:filename]
+    @layout_name = extra_layout_label(@filename)
+    @file_key = @filename.split(".").first
+    @form_url = admin_extra_layout_path(filename: @filename)
+    @inactive_layout = true
+    @content = File.read(path)
+    render :edit
+  end
+
+  def update_extra
+    path = LayoutFiles.extra_path(params[:filename])
+    unless path && File.exist?(path)
+      redirect_to admin_layouts_path, alert: "Layout file not found" and return
+    end
+
+    File.write(path, params[:content].gsub(/\r\n/, "\n"))
+    flash[:notice] = "#{params[:filename]} updated"
+    redirect_to admin_edit_extra_layout_path(filename: params[:filename])
+  end
+
+  def destroy_extra
+    path = LayoutFiles.extra_path(params[:filename])
+    if path && File.exist?(path)
+      File.delete(path)
+      flash[:notice] = "#{params[:filename]} deleted"
+    else
+      flash[:alert] = "Layout file was already gone"
+    end
+    redirect_to admin_layouts_path
+  end
+
   def generate_missing
     file_key = params[:file_key]
     unless LayoutFiles::KEYS.include?(file_key)
@@ -118,6 +158,12 @@ class Admin::LayoutsController < Admin::BaseController
   end
 
   private
+
+  def extra_layout_label(filename)
+    stem = filename.delete_suffix(".md")
+    base, tag = stem.split(".", 2)
+    tag.present? ? "#{base.capitalize} (#{tag})" : stem
+  end
 
   # The Content table, grouped like the Products table: Posts (one row per
   # post type), Pages, Products, Documentation, then the site's own extra

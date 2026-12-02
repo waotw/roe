@@ -116,13 +116,23 @@
       </div>
     <% end %>
 
-    <%# Navigation and footer from the old site's pages. The suggested place
-        is preselected only when that layout file is empty; replacing one
-        that has content is a choice, and backs it up first.
+    <%# Navigation and footer from the imported site's pages. Replace is
+        recommended when the target layout is missing, empty, or still Roe's
+        shipped default; otherwise save alongside as *.imported.md so the
+        active layout stays untouched. Skip is never the default.
         COPY: navigation and footer offers %>
     <% if @nav.present? %>
-      <% suggested = FilesImporter::NavWriter.empty?(@nav.place) ? @nav.place : "skip" %>
-      <div class="bg-white shadow p-6 mb-6" data-test="nav-offer">
+      <%
+        nav_place = @nav.place.to_s == "sidebar" ? "sidebar" : "header"
+        nav_defaults = {
+          header: FilesImporter::NavWriter.default_or_empty?("header"),
+          sidebar: FilesImporter::NavWriter.default_or_empty?("sidebar")
+        }
+        nav_default_action = nav_defaults[nav_place.to_sym] ? "replace" : "imported"
+      %>
+      <div class="bg-white shadow p-6 mb-6" data-test="nav-offer"
+           data-import-review-target="navBox"
+           data-nav-defaults="<%= nav_defaults.to_json %>">
         <h2 class="text-lg font-medium mb-1">Navigation</h2>
         <p class="text-sm text-gray-500 mb-3">
           <%= pluralize(@nav.links.size, "link") %> from the imported site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
@@ -137,29 +147,64 @@
           <% end %>
           <% if @nav.links.size > 12 %><li>…</li><% end %>
         </ul>
-        <div class="flex gap-4 text-sm">
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "header", suggested == "header" %> Header</label>
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "sidebar", suggested == "sidebar" %> Sidebar</label>
-          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "skip", suggested == "skip" %> Skip</label>
+        <div class="flex items-center gap-4 text-sm mb-3">
+          <span class="text-gray-500">Layout:</span>
+          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "header", nav_place == "header" %> Header</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "sidebar", nav_place == "sidebar" %> Sidebar</label>
         </div>
-        <p class="text-xs text-gray-400 mt-2">
-          <% if suggested == "skip" %>Your <%= @nav.place %> already has content, so this is set to <code>Skip</code>. <% end %>Choose Header or Sidebar to import — any existing content in that layout file is backed up to <code>header.replaced.md</code> or <code>sidebar.replaced.md</code> first.
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :nav_action, "replace", nav_default_action == "replace" %>
+            <span>Replace current <code data-nav-active-file><%= nav_place %>.md</code></span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :nav_action, "imported", nav_default_action == "imported" %>
+            <span>Leave <code data-nav-active-file><%= nav_place %>.md</code> as it is and import as <code data-nav-imported-file><%= nav_place %>.imported.md</code></span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :nav_action, "skip", false %>
+            <span>Skip (don't import navigation)</span>
+          </label>
+        </div>
+        <p class="text-xs text-gray-400 mt-2" data-import-review-target="navNote">
+          <% if nav_default_action == "imported" %>
+            Your <%= nav_place %> already has content, so this will be saved as <code><%= nav_place %>.imported.md</code> in Layouts. Your current <%= nav_place %> stays untouched, and you can copy what you need from the imported file.
+          <% else %>
+            This will replace <code><%= nav_place %>.md</code>. Any existing content is backed up to <code><%= nav_place %>.replaced.md</code> in Layouts first.
+          <% end %>
         </p>
       </div>
     <% end %>
 
     <% if @footer.present? %>
-      <% footer_suggested = FilesImporter::NavWriter.empty?("footer") %>
-      <div class="bg-white shadow p-6 mb-6" data-test="footer-offer">
+      <% footer_is_default = FilesImporter::NavWriter.default_or_empty?("footer") %>
+      <% footer_default_action = footer_is_default ? "footer" : "imported" %>
+      <div class="bg-white shadow p-6 mb-6" data-test="footer-offer"
+           data-import-review-target="footerBox"
+           data-footer-is-default="<%= footer_is_default %>">
         <h2 class="text-lg font-medium mb-1">Footer</h2>
         <p class="text-sm text-gray-500 mb-3">The footer is on <%= pluralize(@footer.sources.size, "page") %> of the imported site:</p>
         <pre class="text-xs text-gray-600 bg-gray-50 p-3 mb-4 whitespace-pre-wrap"><%= @footer.markdown.truncate(600) %></pre>
-        <div class="flex gap-4 text-sm">
-          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "footer", footer_suggested %> Use above as the footer</label>
-          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "skip", !footer_suggested %> Skip</label>
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :footer_target, "footer", footer_default_action == "footer" %>
+            <span>Replace current <code>footer.md</code></span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :footer_target, "imported", footer_default_action == "imported" %>
+            <span>Leave <code>footer.md</code> as it is and import as <code>footer.imported.md</code></span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :footer_target, "skip", false %>
+            <span>Skip (don't import footer)</span>
+          </label>
         </div>
-        <p class="text-xs text-gray-400 mt-2">
-          <% unless footer_suggested %>Your footer already has content, so this is set to <code>Skip</code>. <% end %>Any existing content is backed up to <code>footer.replaced.md</code> first.
+        <p class="text-xs text-gray-400 mt-2" data-import-review-target="footerNote">
+          <% if footer_default_action == "imported" %>
+            Your footer already has content, so this will be saved as <code>footer.imported.md</code> in Layouts. Your current footer stays untouched, and you can copy what you need from the imported file.
+          <% else %>
+            This will replace <code>footer.md</code>. Any existing content is backed up to <code>footer.replaced.md</code> in Layouts first.
+          <% end %>
         </p>
       </div>
     <% end %>

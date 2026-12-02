@@ -3,21 +3,41 @@
 # footer into footer.md. If the target already has content, it's backed up
 # to <name>.replaced.md first so nothing is lost. Returns the path written.
 class FilesImporter::NavWriter
-  def self.write(links, target:)
-    path = target.to_s == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path("header")
-    markdown = target.to_s == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
-    replace(path, markdown)
+  def self.write(links, target:, mode: :replace)
+    slot = target.to_s == "sidebar" ? "sidebar" : "header"
+    markdown = slot == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
+    if mode.to_sym == :imported
+      write_imported(slot, markdown)
+    else
+      path = slot == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path("header")
+      replace(path, markdown)
+    end
   end
 
-  def self.write_footer(markdown)
-    replace(LayoutFiles.path("footer"), "#{markdown.strip}\n")
+  def self.write_footer(markdown, mode: :replace)
+    content = "#{markdown.strip}\n"
+    if mode.to_sym == :imported
+      write_imported("footer", content)
+    else
+      replace(LayoutFiles.path("footer"), content)
+    end
   end
 
-  # Does the layout file for header/sidebar/footer have anything in it yet?
-  # The review only suggests filling an empty one.
+  def self.write_imported(slot, markdown)
+    path = File.join(LayoutFiles.dir, "#{slot}.imported.md")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, markdown)
+    path
+  end
+
+  # True when the layout file is missing, blank, or still Roe's shipped
+  # default — so replacing it directly is safe to recommend.
+  def self.default_or_empty?(name)
+    LayoutFiles.default_or_empty?(name)
+  end
+
   def self.empty?(name)
-    path = name.to_s == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path(name)
-    !File.exist?(path) || File.read(path).sub(/\A---\s*\n(?:.*?\n)?---\s*(?:\n|\z)/m, "").strip.empty?
+    default_or_empty?(name)
   end
 
   def self.replace(path, markdown)
