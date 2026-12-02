@@ -240,14 +240,13 @@ class LinkCheck
     list.each do |from|
       @links += 1
       path = from.split("?", 2).first
-      # COPY: redirect_from problems on the Links page
       message =
         if RedirectManager.rules.each_key.any? { |rule| SiteRedirectsMiddleware.rule_matches?(rule, path) }
-          "#{from} is also in redirects.yml, which is used instead, so it never leads here. Remove it from one of them"
+          "#{from} is already handled by redirects.yml, so this redirect_from entry won't run. Remove it here or from redirects.yml."
         elsif !from.include?("?") && (live = live_item_at(path)) && live != record
-          "#{from} is the address of #{LinkTargets.describe(live)}, which shows there instead, so it never leads here"
+          "#{from} is already the URL of #{LinkTargets.describe(live)}, so visitors will see that page instead of redirecting here. Remove #{from} from redirect_from."
         elsif (winner = taken[from]) && (other = winner.record)
-          "#{from} is also in redirect_from: on #{LinkTargets.describe(other)}, which gets it. Remove it from one of them"
+          "#{from} is already in redirect_from on #{LinkTargets.describe(other)}, so that item gets the redirect. Remove it from one of them."
         end
       add(record, { type: :unclear_name, target: from, message: message }, field: "redirect_from") if message
     end

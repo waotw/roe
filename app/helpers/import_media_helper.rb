@@ -12,22 +12,20 @@ module ImportMediaHelper
 
   # The sentence after an import. counts: { images: 3, ... }; fetching: the
   # import queued them for the Media importer.
-  # COPY: remote media after an import
   def remote_media_notice(counts, fetching:)
     return "" if counts.blank?
 
     total = counts.values.sum
     if fetching
-      " Fetching #{pluralize(total, 'media file')} from the old site in the background. Media Imports shows how it's going."
+      " Fetching #{pluralize(total, 'media file')} from external locations in the background. Track progress on the Media Imports page."
     else
-      " #{pluralize(total, 'media file')} #{total == 1 ? 'is' : 'are'} still on the old site. Fetch them from Media Imports while they're still online."
+      " #{pluralize(total, 'media file')} #{total == 1 ? 'is' : 'are'} still at external locations. Fetch them from Media Imports before they go offline."
     end
   end
 
-  # COPY: media the content points at that wasn't in the ZIP
   def missing_media_notice(missing)
     return "" if missing.blank?
 
-    " #{pluralize(missing.size, 'media file')} the content points to #{missing.size == 1 ? "wasn't" : "weren't"} in the ZIP."
+    " #{pluralize(missing.size, 'media file')} the content points to #{missing.size == 1 ? "wasn't" : "weren't"} in the import."
   end
 end

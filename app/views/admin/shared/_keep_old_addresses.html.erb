@@ -7,10 +7,10 @@
   <label class="flex items-center gap-2 text-sm">
     <%= hidden_field_tag :keep_old_addresses, "0", id: nil %>
     <%= check_box_tag :keep_old_addresses, "1", true %>
-    Keep old addresses<%= " on #{local_assigns[:host]}" if local_assigns[:host].present? %>, so links to the old site still work
+    Keep old addresses<%= " on #{local_assigns[:host]}" if local_assigns[:host].present? %> so links to the imported site keep working
   </label>
   <p class="text-xs text-gray-500 mt-1 ml-6">
-    Each item lists where it lived in <code>redirect_from:</code>. Once the old domain points to this site, an old link lands on the new page.
-    Leave this off if the old site is staying where it is. Links between the imported items are updated either way.
+    Roe saves each item's previous URL in <code>redirect_from:</code>. Once the old domain points to this site, old links redirect to the new pages in Roe.
+    Uncheck this if the old site is staying online. Links between imported items are updated either way.
   </p>
 </div>

@@ -85,9 +85,8 @@ module ContentMetadataSchema
   # Old addresses that lead to this item (RedirectFrom). Last, so adding it
   # to the schema doesn't move any field already in someone's file. A list
   # field: comma-separated in the editor, a YAML list in the file.
-  # COPY: redirect_from field hint
   REDIRECT_FROM_FIELD = {
-    "redirect_from" => { type: :text, label: "redirect_from", hint: "Old addresses that lead here: /2019/05/old-post/, /old-name" }
+    "redirect_from" => { type: :text, label: "redirect_from", hint: "Previous addresses that should point here: /2019/05/old-post/, /old-name" }
   }.freeze
 
   # The `show_sidebar` field, or nothing when there's no sidebar to talk about.

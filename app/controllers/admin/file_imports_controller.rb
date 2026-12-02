@@ -119,7 +119,6 @@ class Admin::FileImportsController < Admin::BaseController
     # Optionally place the detected nav in the header or sidebar, and the
     # footer in the footer (before the temp dir is cleaned up), with their
     # links pointed at the imported pages' new addresses.
-    # COPY: nav and footer notes after an import
     nav_note = ""
     if %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
       # Links to skipped pages go to Roe's own (the archive, the feed) or
@@ -139,7 +138,7 @@ class Admin::FileImportsController < Admin::BaseController
     end
     if params[:footer_target] == "footer" && (footer = FilesImporter::FooterExtractor.extract(dir))
       FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown))
-      nav_note += " Replaced the footer with the old site's."
+      nav_note += " Replaced the footer with the imported site's."
     end
 
     FileUtils.rm_rf(dir)

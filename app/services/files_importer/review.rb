@@ -36,18 +36,17 @@ class FilesImporter::Review
       # podcast: episodes are a set.
       rest, episodes = rest + episodes, [] if episodes.size < 2
       found = []
-      # COPY: review groups
       found << Group.new(key: "stubs", label: "Error pages and redirects",
-                         note: "\"Page not found\" and \"Page has moved\" pages the old site saved with the real ones. Skipped unless you choose otherwise.",
+                         note: "\"Page not found\" and \"Page has moved\" pages from the imported site. Set to Skip unless you choose otherwise.",
                          default: "skip", docs: stubs, unsure: false, folder_tags: []) if stubs.any?
       found << Group.new(key: "templates", label: "Templates, not content",
-                         note: "In a templates folder, or full of {{ }} and {% %}: the old site's design, which Roe's themes replace. Skipped unless you choose otherwise.",
+                         note: "Template files (in a templates folder, or full of {{ }} and {% %}) from the imported site's design. Roe doesn't use a templating language, so these are set to Skip unless you choose otherwise.",
                          default: "skip", docs: templates, unsure: false, folder_tags: []) if templates.any?
-      found << Group.new(key: "lists", label: "Pages that list other pages",
-                         note: "An archive or a home page listing posts. Roe builds those lists itself, so these are skipped unless you choose otherwise.",
+      found << Group.new(key: "lists", label: "Pages that list other pages or posts",
+                         note: "Archive or home pages that list other posts. Roe builds these lists automatically, so these are set to Skip unless you choose otherwise.",
                          default: "skip", docs: lists, unsure: false, folder_tags: []) if lists.any?
       found << Group.new(key: "episodes", label: "These look like podcast episodes",
-                         note: "They have audio. Feed Imports brings episodes in with their real data (duration, GUID, artwork), so these are skipped unless you choose otherwise.",
+                         note: "These files contain audio. Use Feed Imports to bring podcast episodes in with their duration, GUID, and artwork — these are set to Skip unless you choose otherwise.",
                          default: "skip", docs: episodes, unsure: false, folder_tags: []) if episodes.any?
       rest.group_by { |doc| [ folder(doc), doc.kind ] }.sort_by { |(dir, kind), _| [ kind == :ambiguous ? 0 : 1, dir ] }.each do |(dir, kind), docs|
         found << folder_group(dir, kind, docs)
@@ -89,6 +88,22 @@ class FilesImporter::Review
   def markup_choices(choices)
     choices = (choices || {}).to_h.transform_keys(&:to_s)
     markup_kinds.to_h { |kind| [ kind.name, choices[kind.name].presence || kind.default ] }
+  end
+
+  # The documents carrying a markup class, each paired with its review group
+  # key, so the review screen can recount and show/hide the row live as the
+  # user switches groups or files between Post, Page, and Skip.
+  def markup_docs(kind_name)
+    groups.flat_map do |group|
+      group.docs.select { |doc| Array(doc.markup_classes).include?(kind_name) }
+                .map { |doc| { path: doc.source_path, group: group.key } }
+    end
+  end
+
+  # How many documents with this markup class are currently set to import as
+  # posts under the given overrides map.
+  def active_markup_count(kind_name, overrides)
+    markup_docs(kind_name).count { |entry| overrides[entry[:path]].to_s == "post" }
   end
 
   # Where a link in the old site's nav goes:
@@ -161,12 +176,12 @@ class FilesImporter::Review
     if kind == :ambiguous
       Group.new(key: "folder:#{dir}:unsure", label: "#{where}: not sure", unsure: true, default: "post", docs: docs,
                 folder_tags: folder_tags_for(docs),
-                note: "Nothing says whether these are posts or pages (no date, no folder name that tells). Pick one for all of them.")
+                note: "Nothing tells Roe whether these are posts or pages (no date, no folder name). Select pages or posts.")
     else
       noun = kind == :page ? "pages" : "posts"
       Group.new(key: "folder:#{dir}:#{kind}", label: "#{where}: #{noun}", unsure: false, default: kind.to_s, docs: docs,
                 folder_tags: folder_tags_for(docs),
-                note: kind == :page ? "Undated, or in a pages folder." : "Dated, or in a posts folder.")
+                note: kind == :page ? "These are undated, or in a pages folder." : "These are dated, or in a posts folder.")
     end
   end
 

@@ -68,9 +68,8 @@ class FilesImporter::Runner
     end
   end
 
-  # COPY: why a file was skipped (import report)
   SKIP_REASONS = {
-    chosen: "Skipped in the review",
+    chosen: "Skipped during import review",
     episode: "Looks like a podcast episode: bring those in with Feed Imports",
     already: "Already imported"
   }.freeze
@@ -104,10 +103,9 @@ class FilesImporter::Runner
 
       target == :page ? result.pages += 1 : result.posts += 1
       result.ambiguous << rel if kind == :ambiguous
-      # COPY: the old site's home page (import report)
       if doc.old_home
-        result.notes << "#{doc.title} (#{rel}) was the old site's home page. To make it this site's home page, " \
-                        "add page_type: home to it when it's ready: a page with page_type: home is the home page even as a draft."
+        result.notes << "#{doc.title} (#{rel}) was the previous site's home page. To make it this site's home page, " \
+                        "add page_type: home to it after the import: a page with page_type: home is the home page in Roe."
       end
     rescue => e
       result.warnings << "#{rel}: #{e.class} #{e.message}"
@@ -302,13 +300,14 @@ class FilesImporter::Runner
   # or Roe's audio/video post type, which takes the page's first audio or
   # video file as its file (out of the body, so it doesn't play twice).
   def apply_markup_kinds(doc, metadata, body, kind)
+    return [ metadata, body ] if kind == :page
+
     Array(doc.markup_classes).each do |name|
       case @markup_choices[name].to_s
       when /\Atag:(.+)\z/
         metadata["tags"] = (Array(metadata["tags"]) + [ Regexp.last_match(1) ]).uniq
       when /\Atype:(audio|video)\z/
         field = Regexp.last_match(1)
-        next if kind == :page
 
         embed = body.to_s.to_enum(:scan, MEDIA_EMBED).map { Regexp.last_match }.find { |m| m[1].strip.match?(MEDIA_EXT[field]) }
         next unless embed

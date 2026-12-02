@@ -179,4 +179,26 @@ class FilesImporterHtmlSitesTest < ActiveSupport::TestCase
     assert_equal %w[design], doc.tags
     assert_includes doc.body, "Alice"
   end
+
+  test "active_markup_count ignores skipped and page groups, and recounts when switched to post" do
+    root = site(
+      "ep1.html" => page("Ep 1", post("Ep 1", date: "10 Oct 2012", klass: "post audio", extra: "<audio src='http://s3.example.com/1.mp3'></audio>")),
+      "ep2.html" => page("Ep 2", post("Ep 2", date: "11 Oct 2012", klass: "post audio", extra: "<audio src='http://s3.example.com/2.mp3'></audio>")),
+      "link1.html" => page("Link 1", post("Link 1", date: "12 Oct 2012", klass: "link-post", link: "https://example.com/1")),
+      "link2.html" => page("Link 2", post("Link 2", date: "13 Oct 2012", klass: "link-post", link: "https://example.com/2"))
+    )
+    review = FilesImporter::Review.new(FilesImporter::Runner.new(root: root).documents)
+    defaults = review.overrides({}, {})
+
+    assert_equal 0, review.active_markup_count("audio", defaults), "episodes are skipped by default"
+    assert_equal 2, review.active_markup_count("link-post", defaults)
+
+    as_posts = review.overrides({ "episodes" => "post" }, {})
+    assert_equal 2, review.active_markup_count("audio", as_posts)
+
+    as_pages = review.overrides({ "episodes" => "page" }, {})
+    assert_equal 0, review.active_markup_count("audio", as_pages)
+  ensure
+    FileUtils.rm_rf(root)
+  end
 end

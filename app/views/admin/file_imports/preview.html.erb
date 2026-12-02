@@ -1,23 +1,20 @@
 <div class="max-w-3xl mx-auto">
   <h1 class="text-2xl font-bold mb-2">Review import</h1>
-  <%# COPY: review intro %>
   <p class="text-sm text-gray-500 mb-6">
     <%= pluralize(@review.groups.sum { |g| g.docs.size }, "file") %>, sorted into <%= pluralize(@review.groups.size, "group") %>.
-    Choose once for each group; open a group to change single files. Everything comes in as drafts.
+    Choose a setting for each group, or expand a group to change individual files. Everything is imported as drafts.
   </p>
   <% if @profile %>
-    <%# COPY: review tool profile %>
     <p class="text-sm text-gray-500 -mt-4 mb-6" data-test="review-profile">
-      Made with <%= @profile.label %>: its templates, settings and built pages are left out, and each page keeps the address it had there as an old address.
+      Detected a <%= @profile.label %> site: templates, settings, and built output are left out, and each page keeps its previous URL as a previous address (redirect_from:).
     </p>
   <% end %>
 
-  <%= form_with url: run_admin_file_imports_path, method: :post, data: { turbo: false } do %>
+  <%= form_with url: run_admin_file_imports_path, method: :post, data: { turbo: false, controller: "import-review", action: "change->import-review#refresh" } do %>
     <%= hidden_field_tag :token, @token %>
 
     <%# One choice per pattern (FilesImporter::Review), a few examples, and
         every file in the group behind a disclosure with its own choice.
-        COPY: review group choices %>
     <% @review.groups.each do |group| %>
       <div class="bg-white shadow p-6 mb-6<%= ' border-l-4 border-amber-300' if group.unsure || group.default == 'skip' %>" data-test="review-group" data-group="<%= group.key %>">
         <div class="flex items-start justify-between gap-4">
@@ -53,8 +50,8 @@
         <% drafts = group.docs.count { |d| d.old_site_status == "draft" } %>
         <% if hidden.positive? || drafts.positive? %>
           <p class="text-xs text-gray-500 mt-2">
-            <%= [ (pluralize(hidden, "file") + " hidden" if hidden.positive?), (pluralize(drafts, "draft") if drafts.positive?) ].compact.join(" and ") %> on the old site:
-            marked <code>old_site_status:</code> so you can tell them apart from what was live.
+            <%= [ (pluralize(hidden, "file") + " hidden" if hidden.positive?), (pluralize(drafts, "draft") if drafts.positive?) ].compact.join(" and ") %> on the imported site:
+            marked with <code>old_site_status:</code> so you can tell them apart from what was published.
           </p>
         <% end %>
 
@@ -67,7 +64,7 @@
                 <code class="text-xs text-gray-400"><%= d.source_path %></code>
               </div>
               <%= select_tag "kinds[#{d.source_path}]",
-                    options_for_select([ [ "As the group", "group" ], [ "Post", "post" ], [ "Page", "page" ], [ "Skip", "skip" ] ], "group"),
+                    options_for_select([ [ "Use group setting ↑", "group" ], [ "Post", "post" ], [ "Page", "page" ], [ "Skip", "skip" ] ], "group"),
                     class: "text-sm border border-gray-300 px-2 py-1 shrink-0" %>
             </div>
           <% end %>
@@ -76,23 +73,30 @@
       </div>
     <% end %>
 
-    <%# What the old site called kinds of post, from the classes on each
-        post's title (link-post, audio). COPY: kinds of post %>
+    <%# What the imported site called kinds of post, from the classes on each
+        post's title (link-post, audio). Rows whose files are set to Page or
+        Skip above are hidden automatically (import_review_controller.js).
+        COPY: kinds of post %>
     <% if @review.markup_kinds.any? %>
-      <div class="bg-white shadow p-6 mb-6" data-test="markup-kinds">
+      <% any_active_kind = @review.markup_kinds.any? { |k| @review.active_markup_count(k.name, @nav_defaults).positive? } %>
+      <div class="bg-white shadow p-6 mb-6<%= ' hidden' unless any_active_kind %>" data-test="markup-kinds" data-import-review-target="markupCard">
         <h2 class="text-lg font-medium mb-1">Kinds of post</h2>
-        <p class="text-sm text-gray-500 mb-3">The old site marked some posts by kind. Choose what each becomes.</p>
+        <p class="text-sm text-gray-500 mb-3">The imported site grouped some posts by kind. Choose what each becomes in Roe.</p>
         <% @review.markup_kinds.each do |kind| %>
-          <div class="flex items-center gap-3 text-sm mb-2">
+          <% active_count = @review.active_markup_count(kind.name, @nav_defaults) %>
+          <div class="flex items-center gap-3 text-sm mb-2<%= ' hidden' if active_count.zero? %>"
+               data-import-review-target="markupRow"
+               data-markup-kind="<%= kind.name %>"
+               data-markup-docs="<%= @review.markup_docs(kind.name).to_json %>">
             <code class="text-xs w-32"><%= kind.name %></code>
-            <span class="text-gray-500 w-20"><%= pluralize(kind.count, "post") %></span>
+            <span class="text-gray-500 w-20" data-markup-count><%= pluralize(active_count, "post") %></span>
             <%= select_tag "markup[#{kind.name}]",
                   options_for_select([ [ "Nothing", "nothing" ], [ "Tag: #{kind.tag}", "tag:#{kind.tag}" ],
-                                       [ "Audio post (its first audio file)", "type:audio" ], [ "Video post (its first video file)", "type:video" ] ], kind.default),
+                                       [ "Audio post (use first audio file)", "type:audio" ], [ "Video post (use first video file)", "type:video" ] ], kind.default),
                   class: "text-sm border border-gray-300 rounded-xs py-0.5" %>
           </div>
         <% end %>
-        <p class="text-xs text-gray-400 mt-2">Posts whose title linked to another site keep that address as <code>link:</code>.</p>
+        <p class="text-xs text-gray-400 mt-2">Posts whose title linked to another site keep that URL in <code>link:</code>.</p>
       </div>
     <% end %>
 
@@ -100,7 +104,7 @@
     <% if @frame&.removed? %>
       <div class="bg-white shadow p-6 mb-6" data-test="frame-offer">
         <h2 class="text-lg font-medium mb-1">Repeated on most pages</h2>
-        <p class="text-sm text-gray-500 mb-3">This text is on most of the old site's pages, so it's left out of each post:</p>
+        <p class="text-sm text-gray-500 mb-3">This text appears on most pages of the imported site, so Roe leaves it out of each post:</p>
         <ul class="text-xs text-gray-500 mb-3 list-disc pl-5">
           <% @frame.examples.each do |text| %><li><%= text %></li><% end %>
         </ul>
@@ -121,8 +125,8 @@
       <div class="bg-white shadow p-6 mb-6" data-test="nav-offer">
         <h2 class="text-lg font-medium mb-1">Navigation</h2>
         <p class="text-sm text-gray-500 mb-3">
-          <%= pluralize(@nav.links.size, "link") %> from the old site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
-          Links to imported pages will point to their new addresses; links to skipped list pages go to Roe's archive, and the feed to Roe's.
+          <%= pluralize(@nav.links.size, "link") %> from the imported site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
+          Links to imported pages will point to their addresses in Roe; links to list pages that are skipped above go to Roe's archive page, and links to feeds go to Roe's main feed.
         </p>
         <ul class="text-xs text-gray-500 mb-4 flex flex-wrap gap-x-3 gap-y-1" data-test="nav-links">
           <% @nav.links.first(12).each do |l| %>
@@ -139,7 +143,7 @@
           <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "skip", suggested == "skip" %> Skip</label>
         </div>
         <p class="text-xs text-gray-400 mt-2">
-          <% if suggested == "skip" %>Your <%= @nav.place %> already has content, so this is off. <% end %>Anything already in the header or sidebar is saved to <code>*.replaced.md</code> first.
+          <% if suggested == "skip" %>Your <%= @nav.place %> already has content, so this is set to <code>Skip</code>. <% end %>Choose Header or Sidebar to import — any existing content in that layout file is backed up to <code>header.replaced.md</code> or <code>sidebar.replaced.md</code> first.
         </p>
       </div>
     <% end %>
@@ -148,14 +152,14 @@
       <% footer_suggested = FilesImporter::NavWriter.empty?("footer") %>
       <div class="bg-white shadow p-6 mb-6" data-test="footer-offer">
         <h2 class="text-lg font-medium mb-1">Footer</h2>
-        <p class="text-sm text-gray-500 mb-3">The footer on <%= pluralize(@footer.sources.size, "page") %> of the old site:</p>
+        <p class="text-sm text-gray-500 mb-3">The footer is on <%= pluralize(@footer.sources.size, "page") %> of the imported site:</p>
         <pre class="text-xs text-gray-600 bg-gray-50 p-3 mb-4 whitespace-pre-wrap"><%= @footer.markdown.truncate(600) %></pre>
         <div class="flex gap-4 text-sm">
-          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "footer", footer_suggested %> Use it as the footer</label>
+          <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "footer", footer_suggested %> Use above as the footer</label>
           <label class="flex items-center gap-1"><%= radio_button_tag :footer_target, "skip", !footer_suggested %> Skip</label>
         </div>
         <p class="text-xs text-gray-400 mt-2">
-          <% unless footer_suggested %>Your footer already has content, so this is off. <% end %>The current footer is saved to <code>footer.replaced.md</code> first.
+          <% unless footer_suggested %>Your footer already has content, so this is set to <code>Skip</code>. <% end %>Any existing content is backed up to <code>footer.replaced.md</code> first.
         </p>
       </div>
     <% end %>
@@ -169,7 +173,7 @@
         Import <strong>all</strong> bundled media, not just referenced files
       </label>
       <p class="text-xs text-gray-500 mt-1 ml-6">
-        By default only images/audio/video your content actually references are copied into your library. Check this to also pull in every other media file in the ZIP.
+        By default, Roe only copies images, audio, and video referenced in your content. Check this to copy every media file in the upload.
       </p>
     </div>
 

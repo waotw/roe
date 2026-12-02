@@ -45,7 +45,7 @@
   <% missing = Array(stats["missing_media"]) %>
   <% if missing.any? %>
     <details class="mt-4 border-t border-gray-100 pt-3">
-      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Media the content points to that wasn't in the ZIP (<%= missing.size %>)</summary>
+      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Media referenced in content that wasn't in the upload (<%= missing.size %>)</summary>
       <ul class="text-xs text-gray-600 mt-2 space-y-0.5"><% missing.first(100).each do |m| %><li><code><%= m %></code></li><% end %></ul>
     </details>
   <% end %>

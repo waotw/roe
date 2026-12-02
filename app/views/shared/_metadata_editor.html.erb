@@ -526,7 +526,6 @@
             <div class="metadata-field-row flex items-start gap-2" data-field-name="<%= field_name %>" data-test="nested-field">
               <span class="font-mono text-xs px-2 py-1 border border-transparent metadata-label"><%= field_name %></span>
               <span class="flex-1 text-xs text-gray-500 py-1">
-                <%# COPY: nested metadata field %>
                 <%= value.is_a?(Hash) ? "A group of #{pluralize(value.size, 'value')}" : "A list of #{pluralize(value.size, 'entry')}" %>. Edit it in RAW.
               </span>
               <input type="hidden" data-nested-field="<%= field_name %>" value="<%= ERB::Util.html_escape(value.to_json) %>">

@@ -74,7 +74,7 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
 
     problems = LinkCheck.new.call["problems"].select { |p| p["field"] == "redirect_from" }
     assert_equal [ "Other" ], problems.map { |p| p["title"] }
-    assert_match(/also in redirect_from: on the post “Essay”/, problems.first["message"])
+    assert_match(/already in redirect_from on the post “Essay”/, problems.first["message"])
   end
 
   test "the editor shows the list comma-separated, not as [\"…\"]" do
@@ -109,7 +109,7 @@ class RedirectFromTest < ActionDispatch::IntegrationTest
 
     problems = LinkCheck.new.call["problems"].select { |p| p["field"] == "redirect_from" }
     assert_equal [ "Essay" ], problems.map { |p| p["title"] }
-    assert_match(/also in redirects\.yml/, problems.first["message"])
+    assert_match(/already handled by redirects\.yml/, problems.first["message"])
   end
 
   test "POST to an old address gets 404 rather than a redirect, and self-redirects are ignored" do
