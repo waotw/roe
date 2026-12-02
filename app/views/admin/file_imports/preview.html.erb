@@ -14,7 +14,7 @@
     <%= hidden_field_tag :token, @token %>
 
     <%# One choice per pattern (FilesImporter::Review), a few examples, and
-        every file in the group behind a disclosure with its own choice.
+        every file in the group behind a disclosure with its own choice. %>
     <% @review.groups.each do |group| %>
       <div class="bg-white shadow p-6 mb-6<%= ' border-l-4 border-amber-300' if group.unsure || group.default == 'skip' %>" data-test="review-group" data-group="<%= group.key %>">
         <div class="flex items-start justify-between gap-4">
