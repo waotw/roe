@@ -24,7 +24,11 @@ class FilesImporter::Runner
   # redirect_from:, for a site moving to this Roe site's domain.
   # folder_tags: source paths whose folder name becomes a tag (the review's
   # choice per group, FilesImporter::Review#folder_tag_paths).
-  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced, keep_old_addresses: true, folder_tags: [],
+  # strip_frame: leave out text repeated on most pages (FilesImporter::Frame).
+  # markup_choices: class → "tag:<name>", "type:audio"/"type:video" or
+  # "nothing" (FilesImporter::Review#markup_choices).
+  def initialize(root:, overrides: {}, import_ref: nil, media_mode: :referenced, keep_old_addresses: true, folder_tags: [], strip_frame: true,
+                 markup_choices: {},
                  posts_dir: RoeSitePaths::SITE_POSTS_PATH,
                  pages_dir: RoeSitePaths::SITE_PAGES_PATH,
                  media_root: File.join(RoeSitePaths::SITE_PATH, "media"))
@@ -35,6 +39,8 @@ class FilesImporter::Runner
     @media_mode = media_mode.to_sym
     @keep_old_addresses = keep_old_addresses
     @folder_tags = folder_tags.to_set
+    @strip_frame = strip_frame
+    @markup_choices = (markup_choices || {}).transform_keys(&:to_s)
     @parser     = FilesImporter::Parser.new
     @writer     = ContentWriter.new(posts_dir: posts_dir, pages_dir: pages_dir)
     @copier     = FilesImporter::MediaCopier.new(root: @root, media_root: media_root)
@@ -44,6 +50,16 @@ class FilesImporter::Runner
   # review screen.
   # The tool the site was made with (FilesImporter::Profile), or nil.
   attr_reader :profile
+
+  # The site's repeated parts (sidebar, notices), left out of every page
+  # unless the review says to keep them.
+  def frame
+    @frame ||= if @strip_frame
+      FilesImporter::Frame.build(content_files.map(&:first).select { |abs| FilesImporter::Parser::HTML_EXTS.include?(File.extname(abs).downcase) })
+    else
+      FilesImporter::Frame.none
+    end
+  end
 
   def documents
     parsed_documents.map do |_abs, rel, doc|
@@ -73,8 +89,9 @@ class FilesImporter::Runner
         next
       end
 
-      metadata, meta_assets = @copier.rewrite_metadata(metadata_for(doc, kind), rel)
-      body, body_assets = @copier.rewrite(doc.body, rel)
+      metadata, body = apply_markup_kinds(doc, metadata_for(doc, kind), doc.body, kind)
+      metadata, meta_assets = @copier.rewrite_metadata(metadata, rel)
+      body, body_assets = @copier.rewrite(body, rel)
       result.assets.concat(meta_assets).concat(body_assets)
 
       target = (kind == :page ? :page : :post)
@@ -163,6 +180,7 @@ class FilesImporter::Runner
   # Every content file parsed, with the site name taken off titles that came
   # from <title>, which needs all the files to tell what the site name is.
   def parsed_documents(warnings: nil)
+    @parser.frame = frame
     parsed = content_files.filter_map do |abs, rel|
       doc = @parser.parse(abs, rel)
       [ abs, rel, @profile ? @profile.apply(doc) : doc ]
@@ -172,7 +190,35 @@ class FilesImporter::Runner
       nil
     end
     remove_site_name(parsed.map(&:last))
+    remove_site_excerpt(parsed.map(&:last))
+    date_from_feeds(parsed.map(&:last))
     parsed
+  end
+
+  # A description on most pages is the site's (a theme's one <meta
+  # name="description">), not each post's summary.
+  def remove_site_excerpt(docs)
+    counts = docs.filter_map(&:excerpt).tally
+    shared = counts.select { |_, n| n >= [ 3, (docs.size * 0.5).ceil ].max }.keys
+    docs.each { |doc| doc.excerpt = nil if shared.include?(doc.excerpt) }
+  end
+
+  # A feed or sitemap saved with the site dates its pages; it beats a date
+  # read off the page, but not one the page or file states outright.
+  def date_from_feeds(docs)
+    feeds = FilesImporter::FeedDates.build(@root, ignore_dirs: IGNORE_DIRS)
+    return if feeds.empty?
+
+    docs.each do |doc|
+      next if %i[front_matter meta].include?(doc.date_from)
+
+      date = feeds.for(doc.old_paths + [ "/#{doc.source_path}" ])
+      next unless date
+
+      doc.date = date
+      doc.date_from = :feed
+      doc.dated = true
+    end
   end
 
   TITLE_SEPARATORS = [ " | ", " » ", " « ", " – ", " — ", " - ", " · ", " / ", " :: ", ": " ].freeze
@@ -247,6 +293,32 @@ class FilesImporter::Runner
     # Menu: yes → joins the menu Roe's header builds from collection: nav.
     custom["collection"] = (Array(custom["collection"].to_s.split(",").map(&:strip)) + [ "nav" ]).reject(&:empty?).uniq.join(", ") if doc.menu
     meta.compact.merge(custom)
+  end
+
+  MEDIA_EMBED = /^!\[[^\]]*\]\(([^)\s]+)\)[ \t]*\n?/
+  MEDIA_EXT = { "audio" => FilesImporter::Parser::AUDIO_LINK, "video" => /\.(?:mp4|m4v|mov|webm)(?![a-z0-9])/i }.freeze
+
+  # The review's choice for each class the old site gave this post: a tag,
+  # or Roe's audio/video post type, which takes the page's first audio or
+  # video file as its file (out of the body, so it doesn't play twice).
+  def apply_markup_kinds(doc, metadata, body, kind)
+    Array(doc.markup_classes).each do |name|
+      case @markup_choices[name].to_s
+      when /\Atag:(.+)\z/
+        metadata["tags"] = (Array(metadata["tags"]) + [ Regexp.last_match(1) ]).uniq
+      when /\Atype:(audio|video)\z/
+        field = Regexp.last_match(1)
+        next if kind == :page
+
+        embed = body.to_s.to_enum(:scan, MEDIA_EMBED).map { Regexp.last_match }.find { |m| m[1].match?(MEDIA_EXT[field]) }
+        next unless embed
+
+        metadata["post_type"] = field
+        metadata[field] = embed[1]
+        body = (body[0...embed.begin(0)] + body[embed.end(0)..]).strip
+      end
+    end
+    [ metadata, body ]
   end
 
   # The file name, and so the address: the source's own when it's already a

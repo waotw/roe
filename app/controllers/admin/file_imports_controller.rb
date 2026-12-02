@@ -98,9 +98,11 @@ class Admin::FileImportsController < Admin::BaseController
 
     groups = params[:groups].is_a?(ActionController::Parameters) ? params[:groups].to_unsafe_h : {}
     kinds  = params[:kinds].is_a?(ActionController::Parameters) ? params[:kinds].to_unsafe_h : {}
-    runner = FilesImporter::Runner.new(root: dir)
+    strip_frame = params[:strip_frame] != "0"
+    runner = FilesImporter::Runner.new(root: dir, strip_frame: strip_frame)
     review = FilesImporter::Review.new(runner.documents, content_dir: runner.profile&.content_dir)
     overrides = review.overrides(groups, kinds)
+    markup = review.markup_choices(params[:markup].is_a?(ActionController::Parameters) ? params[:markup].to_unsafe_h : {})
     folder_tags = review.folder_tag_paths(params[:folder_tags].is_a?(ActionController::Parameters) ? params[:folder_tags].to_unsafe_h : {})
 
     import = Import.create!(
@@ -110,7 +112,8 @@ class Admin::FileImportsController < Admin::BaseController
     media_mode = (params[:media_mode] == "all" ? :all : :referenced)
     result = FilesImporter::Runner.new(
       root: dir, overrides: overrides, import_ref: import.id, media_mode: media_mode,
-      keep_old_addresses: params[:keep_old_addresses] != "0", folder_tags: folder_tags
+      keep_old_addresses: params[:keep_old_addresses] != "0", folder_tags: folder_tags,
+      strip_frame: strip_frame, markup_choices: markup
     ).import
 
     # Optionally place the detected nav in the header or sidebar, and the
@@ -119,7 +122,16 @@ class Admin::FileImportsController < Admin::BaseController
     # COPY: nav and footer notes after an import
     nav_note = ""
     if %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
-      links = nav.links.map { |l| l.merge(href: result.addresses.new_address(l[:href])) }
+      # Links to skipped pages go to Roe's own (the archive, the feed) or
+      # are left out (FilesImporter::Review#nav_link).
+      links = nav.links.filter_map do |l|
+        status, path = review.nav_link(l[:href], overrides)
+        case status
+        when :imported, :outside then l.merge(href: result.addresses.new_address(l[:href]))
+        when :dropped then nil
+        else l.merge(href: path)
+        end
+      end
       FilesImporter::NavWriter.write(links, target: params[:nav_target])
       nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
     end
@@ -183,6 +195,7 @@ class Admin::FileImportsController < Admin::BaseController
     # One choice per pattern (FilesImporter::Review); episodes and pages that
     # only list other pages are skipped by default.
     @review = FilesImporter::Review.new(docs, content_dir: @profile&.content_dir)
+    @frame = runner.frame
     @posts  = docs.select { |d| d.kind == :post }
     @pages  = docs.select { |d| d.kind == :page }
     @nav    = FilesImporter::NavExtractor.extract(dir)
@@ -190,6 +203,7 @@ class Admin::FileImportsController < Admin::BaseController
     # Media in files skipped by default isn't counted; the notice after the
     # import gives the real numbers.
     defaults = @review.overrides({}, {})
+    @nav_defaults = defaults
     @remote_media = MediaImporter.count_by_type(
       docs.reject { |d| defaults[d.source_path] == "skip" }.flat_map { |d| MediaImporter.external_media(d.custom, d.body) }
     )

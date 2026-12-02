@@ -34,6 +34,9 @@ module FilesImporter
     :menu,         # was in the old site's menu (Menu: yes) → collection: nav
     :template_like, # a template, not content (Templates/, {{ }} / {% %})
     :list_page,    # the tool says it lists other pages (Hugo's _index.md)
+    :date_from,    # :front_matter, :meta, :feed, :time or :page (strongest first)
+    :stub,         # an error page or a redirect the old site saved ("Page not found")
+    :markup_classes, # classes on the element holding the title (post audio, link-post)
     keyword_init: true
   )
 end

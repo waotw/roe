@@ -76,6 +76,42 @@
       </div>
     <% end %>
 
+    <%# What the old site called kinds of post, from the classes on each
+        post's title (link-post, audio). COPY: kinds of post %>
+    <% if @review.markup_kinds.any? %>
+      <div class="bg-white shadow p-6 mb-6" data-test="markup-kinds">
+        <h2 class="text-lg font-medium mb-1">Kinds of post</h2>
+        <p class="text-sm text-gray-500 mb-3">The old site marked some posts by kind. Choose what each becomes.</p>
+        <% @review.markup_kinds.each do |kind| %>
+          <div class="flex items-center gap-3 text-sm mb-2">
+            <code class="text-xs w-32"><%= kind.name %></code>
+            <span class="text-gray-500 w-20"><%= pluralize(kind.count, "post") %></span>
+            <%= select_tag "markup[#{kind.name}]",
+                  options_for_select([ [ "Nothing", "nothing" ], [ "Tag: #{kind.tag}", "tag:#{kind.tag}" ],
+                                       [ "Audio post (its first audio file)", "type:audio" ], [ "Video post (its first video file)", "type:video" ] ], kind.default),
+                  class: "text-sm border border-gray-300 rounded-xs py-0.5" %>
+          </div>
+        <% end %>
+        <p class="text-xs text-gray-400 mt-2">Posts whose title linked to another site keep that address as <code>link:</code>.</p>
+      </div>
+    <% end %>
+
+    <%# The site's repeated parts (FilesImporter::Frame). COPY: repeated text %>
+    <% if @frame&.removed? %>
+      <div class="bg-white shadow p-6 mb-6" data-test="frame-offer">
+        <h2 class="text-lg font-medium mb-1">Repeated on most pages</h2>
+        <p class="text-sm text-gray-500 mb-3">This text is on most of the old site's pages, so it's left out of each post:</p>
+        <ul class="text-xs text-gray-500 mb-3 list-disc pl-5">
+          <% @frame.examples.each do |text| %><li><%= text %></li><% end %>
+        </ul>
+        <label class="flex items-center gap-2 text-sm">
+          <%= hidden_field_tag :strip_frame, "0", id: nil %>
+          <%= check_box_tag :strip_frame, "1", true, id: nil %>
+          Leave it out
+        </label>
+      </div>
+    <% end %>
+
     <%# Navigation and footer from the old site's pages. The suggested place
         is preselected only when that layout file is empty; replacing one
         that has content is a choice, and backs it up first.
@@ -86,10 +122,15 @@
         <h2 class="text-lg font-medium mb-1">Navigation</h2>
         <p class="text-sm text-gray-500 mb-3">
           <%= pluralize(@nav.links.size, "link") %> from the old site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
-          Links to imported pages will point to their new addresses.
+          Links to imported pages will point to their new addresses; links to skipped list pages go to Roe's archive, and the feed to Roe's.
         </p>
-        <ul class="text-xs text-gray-500 mb-4 flex flex-wrap gap-x-3 gap-y-1">
-          <% @nav.links.first(12).each do |l| %><li><%= l[:text] %></li><% end %>
+        <ul class="text-xs text-gray-500 mb-4 flex flex-wrap gap-x-3 gap-y-1" data-test="nav-links">
+          <% @nav.links.first(12).each do |l| %>
+            <% status, path = @review.nav_link(l[:href], @nav_defaults) %>
+            <li>
+              <%= l[:text] %><% if status == :list || status == :feed %> <span class="text-gray-400">→ <code><%= path %></code></span><% elsif status == :dropped %> <span class="text-gray-400">(left out: its page is skipped)</span><% end %>
+            </li>
+          <% end %>
           <% if @nav.links.size > 12 %><li>…</li><% end %>
         </ul>
         <div class="flex gap-4 text-sm">

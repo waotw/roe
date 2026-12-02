@@ -30,9 +30,14 @@ class FilesImporter::Parser
   # converter: nil picks one per file (HtmlToMarkdown.for), so a saved
   # Substack page still gets Substack's rules and everything else the
   # general ones.
-  def initialize(converter: nil)
+  # frame: the site's repeated parts (FilesImporter::Frame), taken out of
+  # each HTML page's content.
+  def initialize(converter: nil, frame: nil)
     @converter = converter
+    @frame = frame
   end
+
+  attr_writer :frame
 
   def self.content_file?(path)
     ext = File.extname(path).downcase
@@ -85,6 +90,7 @@ class FilesImporter::Parser
       link_paths:  [ "/#{source_path}" ],
       redirect_from: (Array(fm["redirect_from"]) + Array(fm["aliases"])).map(&:to_s).map(&:strip).reject(&:empty?),
       date:        date,
+      date_from:   (:front_matter if date.present?),
       tags:        (normalize_tags(fm["tags"]) + normalize_tags(fm["tag"])).uniq,
       author:      fm["author"].to_s.strip.presence,
       subtitle:    fm["subtitle"].to_s.strip.presence,
@@ -113,6 +119,7 @@ class FilesImporter::Parser
     # links and scripts don't bleed into the body.
     main = doc.at_css("main") || doc.at_css("article") || doc.at_css("body") || doc
     main.css("nav, header, footer, script, style, noscript").remove
+    @frame&.strip!(main)
 
     # The heading at the top of the content is the title as the reader saw
     # it; <title> usually adds the site name ("The Briefcase: About"). It's
@@ -120,14 +127,32 @@ class FilesImporter::Parser
     page_title = doc.at_css("title")&.text&.squish.presence
     heading = title_heading(main, source_path, page_title)
     heading_text = heading&.text&.squish.presence
+    # What the old site called this kind of post (<div class="post audio">,
+    # "link-post"), offered in the review; and a title that links to
+    # another site makes a link post, its link kept as link:.
+    markup_classes = heading&.parent&.[]("class").to_s.split
+    link_url = heading&.css("a[href]")&.map { |a| a["href"].to_s.strip }&.find { |href| href.match?(%r{\Ahttps?://}i) }
     heading&.remove if heading_text
     title, title_from =
       if heading_text then [ heading_text, :heading ]
       elsif page_title then [ page_title, :page_title ]
       else [ humanize(basename), :filename ]
       end
-    date  = meta(doc, property: "article:published_time") ||
-            doc.at_css("time[datetime]")&.[]("datetime")&.strip.presence
+    date, date_from =
+      if (value = meta(doc, property: "article:published_time")) then [ value, :meta ]
+      elsif (value = doc.at_css("time[datetime]")&.[]("datetime")&.strip.presence) then [ value, :time ]
+      end
+    # The date as the page showed it (<h3 class="date">12 Oct 2012</h3>, a
+    # "November 11, 2010" heading): used when nothing better says, and
+    # taken out of the body either way, as Roe shows the date itself.
+    # Content that opens with a heading linking to another of the site's
+    # pages is a list of posts (an archive, a category), however short.
+    listing = opens_with_entry?(main, source_path)
+    if !listing && (shown = page_date(main))
+      date, date_from = shown[1], :page unless date
+      shown[0].remove
+    end
+    filed_tags = filed_under_tags(main)
 
     FilesImporter::Document.new(
       source_path: source_path,
@@ -141,21 +166,97 @@ class FilesImporter::Parser
       link_paths:  [],
       redirect_from: [],
       date:        date,
-      tags:        [],
+      date_from:   date_from,
+      tags:        filed_tags,
       author:      meta(doc, name: "author"),
       subtitle:    nil,
       excerpt:     meta(doc, name: "description"),
       body:        convert_html(main.inner_html),
-      custom:      {},
+      custom:      link_url ? { "link" => link_url } : {},
+      markup_classes: markup_classes,
       type_hint:   nil,
       dated:       date.present?,
       episode_like: episode_like?(source_path, content),
       old_site_status: old_site_status(source_path, {}),
-      template_like: template_dir?(source_path) || content.scan(TEMPLATE_TAGS).size >= 3
+      template_like: template_dir?(source_path) || content.scan(TEMPLATE_TAGS).size >= 3,
+      list_page:   listing || nil,
+      stub:        stub?(doc, page_title, title) || main.text.squish.empty?
     )
   end
 
   private
+
+  MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?"
+  # A date on its own: "12 Oct 2012", "November 11, 2010", "Nov 11th 2010",
+  # "2010-11-11", with an optional weekday and "Posted on".
+  DATE_TEXT = /\A(?:(?:posted|published)(?: on)?:?\s+|on\s+)?(?:[a-z]+day,?\s+)?(\d{1,2}(?:st|nd|rd|th)?\s+#{MONTH},?\s+\d{4}|#{MONTH}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{4}-\d{2}-\d{2})\z/i
+  DATE_CLASS = /date|time|published|posted|meta/i
+  DATE_TAGS = "h1, h2, h3, h4, h5, h6, p, div, span, time, small, em, strong".freeze
+
+  # The element near the top of the content that shows only the date, with
+  # the date it shows; nil when there isn't one. Searched before the text
+  # gets going (the first three paragraphs), so a date in a sentence later
+  # on is left alone.
+  def page_date(main)
+    # Several dates on their own: a list of posts, each with its date. None
+    # of them is this page's.
+    shown = main.css(DATE_TAGS).count { |node| node.element_children.none? { |c| c.text.squish == node.text.squish } && node.text.squish.match?(DATE_TEXT) }
+    return nil if shown > 1
+
+    paragraphs = 0
+    main.css(DATE_TAGS).each do |node|
+      text = node.text.squish
+      next if text.empty?
+
+      if (match = text.match(DATE_TEXT))
+        date = (Date.parse(match[1].sub(/(\d)(st|nd|rd|th)/i, "\\1")) rescue nil)
+        node = node.parent while node.parent && node.parent != main && node.parent.text.squish == text
+        return [ node, date.iso8601 ] if date
+      end
+      paragraphs += 1 if node.name == "p" && text.split.size > 12
+      break if paragraphs >= 3
+    end
+    nil
+  end
+
+  STUB_TITLE = /\A(?:(?:error\s*)?404\b|(?:page|file)?\s*not found|page (?:has )?moved|moved permanently|redirect(?:ing)?\b)/i
+
+  # A page the old site served for a missing address or a move (saved along
+  # with the real pages when a site is copied), not content.
+  def stub?(doc, page_title, title)
+    # Every http-equiv tag: converting the page adds a Content-Type one first.
+    return true if doc.css("meta[http-equiv]").any? { |m| m["http-equiv"].to_s.casecmp?("refresh") }
+
+    # "The Briefcase » Page not found": any part of the title.
+    [ page_title, title ].compact.flat_map { |text| text.squish.split(/\s+[»«|–—·:\/-]\s+|:\s+/) }
+                         .any? { |part| part.strip.match?(STUB_TITLE) }
+  end
+
+  # The first heading left (the page's own title is already out) links to
+  # another page of the site.
+  def opens_with_entry?(main, source_path)
+    first = main.css("h1, h2, h3").find { |h| h.text.squish.present? }
+    first.present? && first.css("a[href]").any? && links_to_another_page?(first, source_path)
+  end
+
+  FILED_UNDER = /\A(?:posted in|filed under|categor(?:y|ies)|tags?|tagged(?: with| as)?)\s*:/i
+
+  # "Posted in: design, education" or "Tags: …" linking to the site's
+  # category or tag pages: those are the post's tags. The line comes out of
+  # the body.
+  def filed_under_tags(main)
+    main.css("p, div, span, li, footer").each do |node|
+      text = node.text.squish
+      next unless text.match?(FILED_UNDER) && text.length < 400
+
+      links = node.css("a").map { |a| a.text.squish }.reject(&:empty?)
+      next if links.empty?
+
+      node.remove
+      return links.uniq
+    end
+    []
+  end
 
   # Keys in lowercase (Title: → title). When a file has both (Site: and
   # site:), the first with a value wins.

@@ -29,6 +29,7 @@ class FilesImporter::Review
   def groups
     @groups ||= begin
       templates, rest = @docs.partition(&:template_like)
+      stubs, rest = rest.partition(&:stub)
       lists, rest = rest.partition { |doc| list_page?(doc) }
       episodes, rest = rest.partition(&:episode_like)
       # One page with audio is a page with audio (a venue's song), not a
@@ -36,6 +37,9 @@ class FilesImporter::Review
       rest, episodes = rest + episodes, [] if episodes.size < 2
       found = []
       # COPY: review groups
+      found << Group.new(key: "stubs", label: "Error pages and redirects",
+                         note: "\"Page not found\" and \"Page has moved\" pages the old site saved with the real ones. Skipped unless you choose otherwise.",
+                         default: "skip", docs: stubs, unsure: false, folder_tags: []) if stubs.any?
       found << Group.new(key: "templates", label: "Templates, not content",
                          note: "In a templates folder, or full of {{ }} and {% %}: the old site's design, which Roe's themes replace. Skipped unless you choose otherwise.",
                          default: "skip", docs: templates, unsure: false, folder_tags: []) if templates.any?
@@ -65,6 +69,55 @@ class FilesImporter::Review
     end
   end
 
+  # A class the old site put on posts of one kind (link-post, audio), with
+  # what to do with it: "nothing", "tag:<name>" or "type:audio"/"type:video".
+  Kind = Struct.new(:name, :count, :default, :tag, keyword_init: true)
+  GENERIC_CLASSES = %w[post posts entry hentry article content single item clearfix a_post blog-post
+                       type-post status-publish format-standard].freeze
+
+  def markup_kinds
+    @markup_kinds ||= begin
+      counts = Hash.new(0)
+      @docs.reject { |doc| doc.kind == :page }.each { |doc| Array(doc.markup_classes).uniq.each { |name| counts[name] += 1 } }
+      counts.select { |name, n| n >= 2 && !GENERIC_CLASSES.include?(name.downcase) }
+            .sort_by { |name, n| [ -n, name ] }
+            .map { |name, n| tag = kind_tag(name); Kind.new(name: name, count: n, tag: tag, default: default_kind(tag)) }
+    end
+  end
+
+  # Every class's choice: the one made in the review, else its default.
+  def markup_choices(choices)
+    choices = (choices || {}).to_h.transform_keys(&:to_s)
+    markup_kinds.to_h { |kind| [ kind.name, choices[kind.name].presence || kind.default ] }
+  end
+
+  # Where a link in the old site's nav goes:
+  #   [:imported, href]  to a page being imported (its new address later)
+  #   [:home, "/"]       the old home page
+  #   [:feed, path]      the old feed → Roe's
+  #   [:list, path]      a skipped list page (Archive, Podcast) → Roe's archive
+  #   [:dropped, nil]    another skipped page: left out of the nav
+  #   [:outside, href]   not a page of the import: kept as it is
+  def nav_link(href, overrides)
+    text = href.to_s.strip
+    return [ :outside, text ] if text.match?(%r{\A(?:[a-z][a-z0-9+.-]*:|//)}i)
+    return [ :feed, "/feed.xml" ] if text.split(/[?#]/).first.to_s.match?(%r{(?:\.(?:xml|rss|atom)|/feed/?)\z}i)
+
+    key = FilesImporter::FeedDates.key(text)
+    return [ :home, "/" ] if key == "/"
+
+    doc = docs_by_address[key]
+    return [ :outside, text ] unless doc
+    return [ :imported, text ] unless overrides[doc.source_path].to_s == "skip"
+
+    group = groups.find { |g| g.docs.include?(doc) }
+    if %w[lists episodes].include?(group&.key)
+      [ :list, SystemPages.path("archive", fallback: "/posts") ]
+    else
+      [ :dropped, nil ]
+    end
+  end
+
   # Source paths to tag with their folder's name: the groups whose box is
   # ticked (checked by default, so a missing value means yes).
   def folder_tag_paths(tag_choices)
@@ -76,6 +129,24 @@ class FilesImporter::Review
   def folder_tags_default(group) = group.default != "page"
 
   private
+
+  def docs_by_address
+    @docs_by_address ||= @docs.each_with_object({}) do |doc, out|
+      ([ "/#{doc.source_path}" ] + Array(doc.old_paths)).each { |address| out[FilesImporter::FeedDates.key(address)] ||= doc }
+    end
+  end
+
+  # "link-post" → "link", "format-audio" → "audio".
+  def kind_tag(name)
+    name.downcase.sub(/\A(?:post|entry|format|type)[-_]/, "").sub(/[-_](?:post|entry)\z/, "").tr("_", "-")
+  end
+
+  def default_kind(tag)
+    return "type:#{tag}" if %w[audio video].include?(tag)
+    return "tag:link" if tag == "link"
+
+    "nothing"
+  end
 
   SIGNAL_DIRS = (FilesImporter::Classifier::POST_DIRS + FilesImporter::Classifier::PAGE_DIRS).freeze
 
