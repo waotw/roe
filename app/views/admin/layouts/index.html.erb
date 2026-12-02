@@ -3,7 +3,7 @@
   <p class="mt-2 text-sm text-gray-700 font-sans">Edit header and footer that appear on all pages.</p>
 
   <h2 class="mt-8 text-xl font-bold text-gray-900 font-sans">Site</h2>
-  <p class="mt-1 text-sm text-gray-700 font-sans">The global layouts.</p>
+  <p class="mt-1 text-sm text-gray-700 font-sans">The global layout elements.</p>
 
   <%# Same style as the Content table below (and the Products table), with
       no groups. %>
@@ -68,7 +68,7 @@
   </div>
 
   <%# Content layouts are off by default: every page uses Roe's defaults
-      unless they're turned on.%>
+      unless they're turned on. %>
   <% unless SiteConfig.content_layouts? %>
     <div class="mt-10">
       <h2 class="text-xl font-bold text-gray-900 font-sans">Content</h2>
@@ -80,7 +80,7 @@
   <% else %>
     <%# Content layouts: what each type's page shows around its writing.
         Every type opens straight into the editor; saving will create a
-        file in site/%>
+        file in site/ %>
     <div class="mt-10 flex items-end justify-between gap-4">
       <div>
         <h2 class="text-xl font-bold text-gray-900 font-sans">Content</h2>
