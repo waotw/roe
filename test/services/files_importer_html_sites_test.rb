@@ -146,4 +146,37 @@ class FilesImporterHtmlSitesTest < ActiveSupport::TestCase
     assert_nil doc.date
     assert_includes doc.body, "12 Oct 2012"
   end
+
+  test "a title linking to its own page is a permalink, not a link post" do
+    doc = FilesImporter::Parser.new.parse_html(
+      "<html><head><link rel='canonical' href='https://mysite.com/posts/hello/'></head>" \
+      "<body><main><h1><a href='https://mysite.com/posts/hello/'>Hello</a></h1><p>Body.</p></main></body></html>",
+      "posts/hello/index.html"
+    )
+
+    assert_empty doc.custom
+  end
+
+  test "an image-only page isn't a stub, and audio in stripped chrome isn't an episode" do
+    photo = FilesImporter::Parser.new.parse_html(
+      "<main><h1>Comic 42</h1><img src='comic.png' alt='Comic'></main>", "comic.html"
+    )
+    assert_not photo.stub
+
+    sidebar_audio = FilesImporter::Parser.new.parse_html(
+      "<body><header><audio src='jingle.mp3'></audio></header><main><h1>About</h1><p>Just text.</p></main></body>",
+      "about.html"
+    )
+    assert_not sidebar_audio.episode_like
+  end
+
+  test "Posted in inside a wrapper div removes only the tag line, not sibling text" do
+    doc = FilesImporter::Parser.new.parse_html(
+      "<main><h1>Post</h1><div class='meta'><p>Posted in: <a href='/t/design'>design</a></p><p>By <a href='/alice'>Alice</a></p></div></main>",
+      "post.html"
+    )
+
+    assert_equal %w[design], doc.tags
+    assert_includes doc.body, "Alice"
+  end
 end

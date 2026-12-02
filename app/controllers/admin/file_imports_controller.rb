@@ -132,8 +132,10 @@ class Admin::FileImportsController < Admin::BaseController
         else l.merge(href: path)
         end
       end
-      FilesImporter::NavWriter.write(links, target: params[:nav_target])
-      nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+      if links.any?
+        FilesImporter::NavWriter.write(links, target: params[:nav_target])
+        nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+      end
     end
     if params[:footer_target] == "footer" && (footer = FilesImporter::FooterExtractor.extract(dir))
       FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown))

@@ -129,9 +129,13 @@ class FilesImporter::Parser
     heading_text = heading&.text&.squish.presence
     # What the old site called this kind of post (<div class="post audio">,
     # "link-post"), offered in the review; and a title that links to
-    # another site makes a link post, its link kept as link:.
+    # another site makes a link post, its link kept as link:. A title
+    # linking to this page's own address (a blog permalink) isn't one.
     markup_classes = heading&.parent&.[]("class").to_s.split
-    link_url = heading&.css("a[href]")&.map { |a| a["href"].to_s.strip }&.find { |href| href.match?(%r{\Ahttps?://}i) }
+    canonical = canonical_url(doc)
+    own_keys = [ canonical, "/#{source_path}" ].compact.map { |a| FilesImporter::FeedDates.key(a) }
+    link_url = heading&.css("a[href]")&.map { |a| a["href"].to_s.strip }
+                      &.find { |href| href.match?(%r{\Ahttps?://}i) && !own_keys.include?(FilesImporter::FeedDates.key(href)) }
     heading&.remove if heading_text
     title, title_from =
       if heading_text then [ heading_text, :heading ]
@@ -162,7 +166,7 @@ class FilesImporter::Parser
       title_from:  title_from,
       page_title:  page_title,
       slug:        nil,
-      old_paths:   [ canonical_url(doc), "/#{source_path}" ].compact.uniq,
+      old_paths:   [ canonical, "/#{source_path}" ].compact.uniq,
       link_paths:  [],
       redirect_from: [],
       date:        date,
@@ -176,11 +180,11 @@ class FilesImporter::Parser
       markup_classes: markup_classes,
       type_hint:   nil,
       dated:       date.present?,
-      episode_like: episode_like?(source_path, content),
+      episode_like: episode_like?(source_path, main.inner_html),
       old_site_status: old_site_status(source_path, {}),
       template_like: template_dir?(source_path) || content.scan(TEMPLATE_TAGS).size >= 3,
       list_page:   listing || nil,
-      stub:        stub?(doc, page_title, title) || main.text.squish.empty?
+      stub:        stub?(doc, page_title, title) || (main.text.squish.empty? && main.at_css("img, audio, video, iframe, svg").nil?)
     )
   end
 
@@ -248,6 +252,7 @@ class FilesImporter::Parser
     main.css("p, div, span, li, footer").each do |node|
       text = node.text.squish
       next unless text.match?(FILED_UNDER) && text.length < 400
+      next if node.element_children.any? { |c| c.text.squish.match?(FILED_UNDER) }
 
       links = node.css("a").map { |a| a.text.squish }.reject(&:empty?)
       next if links.empty?

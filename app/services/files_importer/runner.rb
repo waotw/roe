@@ -295,7 +295,7 @@ class FilesImporter::Runner
     meta.compact.merge(custom)
   end
 
-  MEDIA_EMBED = /^!\[[^\]]*\]\(([^)\s]+)\)[ \t]*\n?/
+  MEDIA_EMBED = /^!\[[^\]]*\]\(([^)\n]+)\)[ \t]*\n?/
   MEDIA_EXT = { "audio" => FilesImporter::Parser::AUDIO_LINK, "video" => /\.(?:mp4|m4v|mov|webm)(?![a-z0-9])/i }.freeze
 
   # The review's choice for each class the old site gave this post: a tag,
@@ -310,11 +310,11 @@ class FilesImporter::Runner
         field = Regexp.last_match(1)
         next if kind == :page
 
-        embed = body.to_s.to_enum(:scan, MEDIA_EMBED).map { Regexp.last_match }.find { |m| m[1].match?(MEDIA_EXT[field]) }
+        embed = body.to_s.to_enum(:scan, MEDIA_EMBED).map { Regexp.last_match }.find { |m| m[1].strip.match?(MEDIA_EXT[field]) }
         next unless embed
 
         metadata["post_type"] = field
-        metadata[field] = embed[1]
+        metadata[field] = embed[1].strip
         body = (body[0...embed.begin(0)] + body[embed.end(0)..]).strip
       end
     end
