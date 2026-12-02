@@ -17,6 +17,7 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
     get admin_file_imports_path
     assert_response :success
     assert_select "input[type=file]"
+    assert_select "form[data-controller=auto-submit] input#archive[data-action='change->auto-submit#submit']", true, "choosing a ZIP sends it"
   end
 
   test "upload shows the review with a choice for ambiguous files, then import creates drafts" do
