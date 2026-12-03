@@ -874,6 +874,18 @@ class Post < ApplicationRecord
       !invalid_podcast_reference.nil?
   end
 
+  # What publish_warnings? found, in words — the hover on the list's amber
+  # Draft badge. Covers every check there, so the badge always has a reason.
+  # COPY: publish warning reasons
+  def publish_warning_reasons
+    reasons = missing_type_required_fields.map { |f| "missing #{f[:name]}" }
+    reasons += missing_site_gated_fields.map { |name| "missing #{name}" }
+    reasons += missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }
+    orphan = invalid_podcast_reference
+    reasons << "podcast #{orphan} isn't in podcast.yml" if orphan
+    reasons
+  end
+
   def type
     metadata["type"] || "article"
   end

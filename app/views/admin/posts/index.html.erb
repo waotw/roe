@@ -171,10 +171,9 @@
                             reasons << "podcast reference invalid: #{orphan}"
                           end
                         %>
-                        <span class="shrink-0 inline-block text-base text-amber-600 font-semibold font-sans"
-                              title="<%= reasons.join(', ') %>">
-                          ⚠
-                        </span>
+                        <%= render layout: "shared/hover_tip", locals: { title: "Published, but needs attention", items: reasons } do %>
+                          <span class="shrink-0 inline-block text-base text-amber-600 font-semibold font-sans" data-test="published-warnings">⚠</span>
+                        <% end %>
                       <% end %>
                     </div>
                     <%# Tags the search matched, each a link to the list filtered by it. %>
@@ -202,8 +201,9 @@
                     <% else %>
                       <% if warnings %>
                         <%# Amber, not Unlisted's pale yellow: a draft bulk publish skips. COPY: draft with warnings %>
-                        <span class="inline-flex bg-amber-200 px-2 text-xs font-semibold leading-5 text-amber-900" data-test="draft-warnings"
-                              title="Needs attention before it can be published">Draft !</span>
+                        <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: post.publish_warning_reasons } do %>
+                          <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-700" data-test="draft-warnings">Draft !</span>
+                        <% end %>
                       <% else %>
                         <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Draft</span>
                       <% end %>

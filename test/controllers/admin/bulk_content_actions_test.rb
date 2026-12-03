@@ -64,6 +64,7 @@ class BulkContentActionsTest < ActionDispatch::IntegrationTest
     get admin_posts_path
     assert_response :success
     assert_select "tr:has(input[data-warnings=true]) [data-test=draft-warnings]", minimum: 1
+    assert_select "tr:has(input[data-warnings=true]) [role=tooltip] li", text: "file not found: /media/images/nope.jpg"
     assert_select "tr:has(input[data-warnings=false][data-status=draft]) [data-test=draft-warnings]", count: 0
   end
 end

@@ -1,0 +1,38 @@
+<%#
+  A popup on hover or keyboard focus, around any trigger (hover_tip_controller).
+  Use it where shared/_help_tooltip's CSS-only popup would be clipped, such as
+  inside the index tables.
+
+  Usage (in ERB):
+    render layout: "shared/hover_tip", locals: { title: "Why", items: [ "one", "two" ] } do
+      <span>Trigger</span>
+    end
+
+  Locals:
+    title — optional bold line at the top
+    items — optional list of strings, shown as bullets
+    text  — optional paragraph, after the title
+%>
+<% tip_id = "hover-tip-#{SecureRandom.hex(4)}" %>
+<% items = Array(local_assigns[:items]).compact_blank %>
+<span class="inline-flex cursor-help" tabindex="0" aria-describedby="<%= tip_id %>"
+      data-controller="hover-tip"
+      data-action="mouseenter->hover-tip#show mouseleave->hover-tip#hide focusin->hover-tip#show focusout->hover-tip#hide">
+  <%= yield %>
+  <span id="<%= tip_id %>" role="tooltip" data-hover-tip-target="tip"
+        class="hidden fixed z-50 w-72 p-3 bg-gray-900 text-white text-xs font-sans font-normal normal-case text-left leading-relaxed whitespace-normal rounded-xs shadow-lg">
+    <% if local_assigns[:title].present? %>
+      <strong class="block font-semibold mb-1"><%= title %></strong>
+    <% end %>
+    <% if local_assigns[:text].present? %>
+      <span class="block"><%= text %></span>
+    <% end %>
+    <% if items.any? %>
+      <ul class="list-disc pl-4 space-y-0.5">
+        <% items.each do |item| %>
+          <li class="break-words"><%= item %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </span>
+</span>
