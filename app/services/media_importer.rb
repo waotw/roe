@@ -138,10 +138,41 @@ module MediaImporter
     end
     return false if updated == original
 
+    updated = fill_duration(updated) if record.is_a?(Post)
     File.write(path, updated)
     # Config targets (podcast.yml) re-sync themselves; content files go through
     # ContentSync.
     record.respond_to?(:resync) ? record.resync : ContentSync.sync_file(path)
     true
+  end
+
+  # A post whose audio (or video) has just arrived gets its length, when its
+  # duration is blank — a feed without <itunes:duration> leaves every episode
+  # without one, and a podcast can't be published without it. The same rule
+  # and setting as a save (Admin::PostsController#apply_auto_duration!): only
+  # a length Roe could read, never over one already there. Edits the one line
+  # so the rest of the front matter is left exactly as it was.
+  def fill_duration(content)
+    return content unless SiteConfig.auto_duration?
+
+    metadata, = split_frontmatter(content)
+    return content if metadata["duration"].to_s.strip.present?
+    fields = Post::POST_TYPES.dig(metadata["post_type"].to_s.to_sym, :metadata_fields) || []
+    return content unless metadata.key?("duration") || fields.any? { |f| f[:name] == "duration" }
+
+    source = metadata["audio"].to_s.strip.presence || metadata["video"].to_s.strip.presence
+    found = source && MediaDurationExtractor.for_media(source)
+    return content unless found
+
+    head, sep, body = content.partition(/\n---\s*\n/)
+    line = %(duration: "#{found}")
+    head = if head.match?(/^duration:.*$/)
+      head.sub(/^duration:.*$/, line)
+    elsif head.match?(/^(audio|video):.*$/)
+      head.sub(/^(audio|video):.*$/) { |match| "#{match}\n#{line}" }
+    else
+      "#{head}\n#{line}"
+    end
+    head + sep + body
   end
 end
