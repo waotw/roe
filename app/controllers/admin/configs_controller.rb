@@ -286,6 +286,17 @@ class Admin::ConfigsController < Admin::BaseController
           # the editor you actually get rather than an empty "Select...".
           default: "textarea",
           hint: "New Live editor with improved formatting. Use \"Plain textarea\" to turn the new editor off."
+        },
+        "editor.remember_position" => {
+          type: :select,
+          label: "Remember position in editor",
+          options: [
+            [ "Cursor position (where you were last editing)", "cursor" ],
+            [ "Scroll position (where you were looking)", "scroll" ],
+            [ "Off (always open at the top)", "off" ]
+          ],
+          default: "cursor",
+          hint: "Returns you to where you left off when reopening a post, page, product, or doc. Saving always keeps your place."
         }
       }
     },

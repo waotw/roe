@@ -219,8 +219,8 @@ export default class extends Controller {
     this.textareaTarget.addEventListener("keyup", this.caretScrollHandler);
     this.textareaTarget.addEventListener("click", this.caretScrollHandler);
 
-    // Restore EditorState
-    window.EditorState.restore("content-textarea");
+    // Legacy EditorState restore replaced by editor_position_controller.js
+    // window.EditorState.restore("content-textarea");
 
     // Store original values for dirty checking
     this.originalContent = this.textareaTarget.value;
@@ -470,27 +470,27 @@ export default class extends Controller {
       }, 100);
     });
 
-    // Restore scrolls at the very end
-    requestAnimationFrame(() => {
-      const windowScroll = sessionStorage.getItem(
-        `scroll:${window.location.pathname}:window`,
-      );
-      const textareaScroll = sessionStorage.getItem(
-        `scroll:${window.location.pathname}:textarea`,
-      );
-
-      if (textareaScroll !== null) {
-        this.textareaTarget.scrollTop = parseInt(textareaScroll);
-        sessionStorage.removeItem(
-          `scroll:${window.location.pathname}:textarea`,
-        );
-      }
-
-      if (windowScroll !== null) {
-        window.scrollTo(0, parseInt(windowScroll));
-        sessionStorage.removeItem(`scroll:${window.location.pathname}:window`);
-      }
-    });
+    // Legacy scroll restore replaced by editor_position_controller.js
+    // requestAnimationFrame(() => {
+    //   const windowScroll = sessionStorage.getItem(
+    //     `scroll:${window.location.pathname}:window`,
+    //   );
+    //   const textareaScroll = sessionStorage.getItem(
+    //     `scroll:${window.location.pathname}:textarea`,
+    //   );
+    //
+    //   if (textareaScroll !== null) {
+    //     this.textareaTarget.scrollTop = parseInt(textareaScroll);
+    //     sessionStorage.removeItem(
+    //       `scroll:${window.location.pathname}:textarea`,
+    //     );
+    //   }
+    //
+    //   if (windowScroll !== null) {
+    //     window.scrollTo(0, parseInt(windowScroll));
+    //     sessionStorage.removeItem(`scroll:${window.location.pathname}:window`);
+    //   }
+    // });
 
     if (this.hasHighlightMediaValue && this.highlightMediaValue) {
       setTimeout(() => this.highlightMediaReference(), 100);

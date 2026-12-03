@@ -16,9 +16,13 @@
       (app/javascript/markdown_editor). `editor.mode: textarea` in content
       settings turns it off and leaves the plain textarea, as before. %>
   <% editor_mode = SiteConfig.content("editor.mode").to_s.presence_in(%w[live source textarea]) || "textarea" %>
-  <div data-controller="markdown-editor"
+  <% remember_position = SiteConfig.content("editor.remember_position").to_s.presence_in(%w[cursor scroll off]) || "cursor" %>
+  <div data-controller="markdown-editor editor-position"
+       data-action="markdown-editor:ready->editor-position#onEditorReady"
        data-markdown-editor-mode-value="<%= editor_mode %>"
-       data-markdown-editor-blocks-url-value="<%= admin_markdown_blocks_path %>">
+       data-markdown-editor-blocks-url-value="<%= admin_markdown_blocks_path %>"
+       data-editor-position-mode-value="<%= remember_position %>"
+       data-editor-position-editor-mode-value="<%= editor_mode %>">
     <!-- Sticky container for buttons + TOC -->
     <%# reveal: a markdown check can be started from the sticky drawer at the
         bottom of the window, with this toolbar scrolled away or its lower half
