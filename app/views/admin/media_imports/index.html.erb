@@ -5,8 +5,8 @@
   <h1 class="text-2xl font-bold mb-2 mt-1">Media Imports</h1>
   <p class="text-sm text-gray-500 mb-6">
     Downloads external images, audio, and video linked in your posts, pages, and
-    products into your local media library, and rewrites the
-    links. Downloads run in the background — supports large audio and video files as well.
+    products into your local media library, then updates the links.
+    Downloads run in the background and support large audio and video files.
   </p>
 
   <%# Live panel only while running — polling. Terminal states render a static
@@ -47,7 +47,7 @@
   <% total = @summary.values.sum { |v| v[:urls] } %>
   <% if total.zero? %>
     <div class="bg-white shadow p-6 text-sm text-gray-600">
-      No external media found — all references to media in your site are in your <code class="text-xs bg-gray-100 px-0.5 border border-gray-300 rounded-xs">site/</code> folder.
+      No external media found — all media referenced on your site is already in your <code class="text-xs bg-gray-100 px-0.5 border border-gray-300 rounded-xs">site/</code> folder.
     </div>
   <% else %>
     <div class="bg-white shadow p-6">
@@ -63,7 +63,7 @@
           </label>
         <% end %>
         <p class="text-xs text-gray-500 mt-3 mb-4">
-          Unreachable links are skipped and left as-is — you can re-run any time.
+          Unreachable files are skipped and left as-is. You can re-run this anytime.
         </p>
         <%= submit_tag "Import selected",
               class: "uppercase text-xs px-3 py-1 border border-gray-800 bg-gray-800 text-white hover:bg-gray-700 font-mono rounded-xs cursor-pointer" %>

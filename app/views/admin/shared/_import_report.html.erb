@@ -8,18 +8,18 @@
 <div class="bg-white shadow p-6 mb-6" data-test="import-report">
   <h2 class="text-lg font-medium mb-3">Report</h2>
   <dl class="grid grid-cols-2 gap-y-2 text-sm">
-    <dt class="text-gray-400">Links between imported items updated</dt>
+    <dt class="text-gray-400">Internal links updated</dt>
     <dd data-test="report-links"><%= stats["links_rewritten"].to_i %></dd>
-    <dt class="text-gray-400">Old addresses kept</dt>
+    <dt class="text-gray-400">Redirects added</dt>
     <dd data-test="report-old-addresses">
       <%= stats["old_addresses"].to_i %>
       <% if stats["old_addresses"].to_i.positive? %>
-        <span class="text-gray-400">· in each item's <code>redirect_from:</code></span>
+        <span class="text-gray-400">· saved in each item's <code>redirect_from:</code></span>
       <% end %>
     </dd>
     <% if stats.key?("remote_media") %>
-      <dt class="text-gray-400">Media still on the old site</dt>
-      <dd><%= stats["remote_media"].to_i %><%= " · fetching started" if stats["remote_fetching"] && stats["remote_media"].to_i.positive? %>
+      <dt class="text-gray-400">External media</dt>
+      <dd><%= stats["remote_media"].to_i %><%= " · downloading in background" if stats["remote_fetching"] && stats["remote_media"].to_i.positive? %>
         <% if stats["remote_media"].to_i.positive? %>
           · <%= link_to "Media Imports", admin_media_imports_path, class: "text-blue-700 underline" %>
         <% end %>
@@ -34,7 +34,7 @@
   <% examples = Array(stats["old_address_examples"]) %>
   <% if examples.any? %>
     <details class="mt-4 border-t border-gray-100 pt-3">
-      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Old addresses</summary>
+      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Redirects</summary>
       <ul class="text-xs text-gray-600 mt-2 space-y-0.5">
         <% examples.each do |old, new| %><li><code><%= old %></code> → <code><%= new %></code></li><% end %>
         <% if stats["old_addresses"].to_i > examples.size %><li class="text-gray-400">… and <%= stats["old_addresses"].to_i - examples.size %> more</li><% end %>
@@ -45,7 +45,7 @@
   <% missing = Array(stats["missing_media"]) %>
   <% if missing.any? %>
     <details class="mt-4 border-t border-gray-100 pt-3">
-      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Media referenced in content that wasn't in the upload (<%= missing.size %>)</summary>
+      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Missing media files (<%= missing.size %>)</summary>
       <ul class="text-xs text-gray-600 mt-2 space-y-0.5"><% missing.first(100).each do |m| %><li><code><%= m %></code></li><% end %></ul>
     </details>
   <% end %>
@@ -53,19 +53,19 @@
   <% skipped = Array(stats["skipped_files"]) %>
   <% if skipped.any? %>
     <details class="mt-4 border-t border-gray-100 pt-3">
-      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Skipped (<%= skipped.size %>)</summary>
+      <summary class="text-xs uppercase text-gray-400 cursor-pointer">Skipped files (<%= skipped.size %>)</summary>
       <ul class="text-xs text-gray-600 mt-2 space-y-0.5"><% skipped.first(200).each do |path, why| %><li><code><%= path %></code> · <%= why %></li><% end %></ul>
     </details>
   <% end %>
 
   <div class="mt-4 border-t border-gray-100 pt-3" data-test="report-link-check">
-    <p class="text-xs uppercase text-gray-400 mb-1">Links in what came in</p>
+    <p class="text-xs uppercase text-gray-400 mb-1">Link check</p>
     <% if problems.nil? %>
-      <p class="text-sm text-gray-500">Checking. Reload in a moment, or see the <%= link_to "Links page", admin_links_path, class: "text-blue-700 underline" %>.</p>
+      <p class="text-sm text-gray-500">Checking imported links in the background. Reload in a moment, or open the <%= link_to "Links page", admin_links_path, class: "text-blue-700 underline" %>.</p>
     <% elsif problems.empty? %>
-      <p class="text-sm text-gray-600">No problems found.</p>
+      <p class="text-sm text-gray-600">All links look good.</p>
     <% else %>
-      <p class="text-sm text-gray-600 mb-1"><%= pluralize(problems.size, "problem") %>. Fix them from the <%= link_to "Links page", admin_links_path, class: "text-blue-700 underline" %>.</p>
+      <p class="text-sm text-gray-600 mb-1"><%= pluralize(problems.size, "link issue") %> found. Review and fix them on the <%= link_to "Links page", admin_links_path, class: "text-blue-700 underline" %>.</p>
       <ul class="text-xs text-gray-600 space-y-0.5">
         <% problems.first(10).each do |p| %><li><strong><%= p["title"] %></strong>: <%= p["message"] %></li><% end %>
         <% if problems.size > 10 %><li class="text-gray-400">… and <%= problems.size - 10 %> more</li><% end %>

@@ -56,7 +56,7 @@
         <% end %>
 
         <details class="mt-2">
-          <summary class="text-xs text-gray-500 cursor-pointer">Change single files</summary>
+          <summary class="text-xs text-gray-500 cursor-pointer">Change individual files</summary>
           <% group.docs.first(300).each do |d| %>
             <div class="flex items-center justify-between gap-4 border-t border-gray-100 py-2">
               <div class="min-w-0">
@@ -103,15 +103,15 @@
     <%# The site's repeated parts (FilesImporter::Frame). COPY: repeated text %>
     <% if @frame&.removed? %>
       <div class="bg-white shadow p-6 mb-6" data-test="frame-offer">
-        <h2 class="text-lg font-medium mb-1">Repeated on most pages</h2>
-        <p class="text-sm text-gray-500 mb-3">This text appears on most pages of the imported site, so Roe leaves it out of each post:</p>
+        <h2 class="text-lg font-medium mb-1">Repeated page text</h2>
+        <p class="text-sm text-gray-500 mb-3">This text appears on most pages of the imported site, so Roe excludes it from each post:</p>
         <ul class="text-xs text-gray-500 mb-3 list-disc pl-5">
           <% @frame.examples.each do |text| %><li><%= text %></li><% end %>
         </ul>
         <label class="flex items-center gap-2 text-sm">
           <%= hidden_field_tag :strip_frame, "0", id: nil %>
           <%= check_box_tag :strip_frame, "1", true, id: nil %>
-          Leave it out
+          Exclude this text from imported posts
         </label>
       </div>
     <% end %>
@@ -215,7 +215,7 @@
     <div class="bg-white shadow p-6 mb-6">
       <label class="flex items-center gap-2 text-sm">
         <%= check_box_tag :media_mode, "all" %>
-        Import <strong>all</strong> bundled media, not just referenced files
+        Copy <strong>all</strong> bundled media, not just referenced files
       </label>
       <p class="text-xs text-gray-500 mt-1 ml-6">
         By default, Roe only copies images, audio, and video referenced in your content. Check this to copy every media file in the upload.

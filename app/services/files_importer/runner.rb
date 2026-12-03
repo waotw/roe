@@ -104,8 +104,8 @@ class FilesImporter::Runner
       target == :page ? result.pages += 1 : result.posts += 1
       result.ambiguous << rel if kind == :ambiguous
       if doc.old_home
-        result.notes << "#{doc.title} (#{rel}) was the previous site's home page. To make it this site's home page, " \
-                        "add page_type: home to it after the import: a page with page_type: home is the home page in Roe."
+        result.notes << "#{doc.title} (#{rel}) was the imported site's home page. To make it your home page in Roe, " \
+                        "set page_type: home in its metadata."
       end
     rescue => e
       result.warnings << "#{rel}: #{e.class} #{e.message}"

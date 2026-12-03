@@ -17,15 +17,15 @@ module ImportMediaHelper
 
     total = counts.values.sum
     if fetching
-      " Fetching #{pluralize(total, 'media file')} from external locations in the background. Track progress on the Media Imports page."
+      " Downloading #{pluralize(total, 'external media file')} in the background — track progress on Media Imports."
     else
-      " #{pluralize(total, 'media file')} #{total == 1 ? 'is' : 'are'} still at external locations. Fetch them from Media Imports before they go offline."
+      " #{pluralize(total, 'external media file')} #{total == 1 ? 'is' : 'are'} still hosted elsewhere — download #{total == 1 ? 'it' : 'them'} from Media Imports while still online."
     end
   end
 
   def missing_media_notice(missing)
     return "" if missing.blank?
 
-    " #{pluralize(missing.size, 'media file')} the content points to #{missing.size == 1 ? "wasn't" : "weren't"} in the import."
+    " #{pluralize(missing.size, 'referenced media file')} #{missing.size == 1 ? "wasn't" : "weren't"} found in the upload."
   end
 end

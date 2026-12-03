@@ -2,9 +2,9 @@
   <%= link_to "← Imports", admin_importers_path, class: "text-sm text-gray-500 hover:text-gray-700" %>
   <h1 class="text-2xl font-bold mb-2 mt-1">Feed Imports</h1>
   <p class="text-sm text-gray-500 mb-6">
-    Paste an RSS or Atom feed URL, or an Apple Podcasts link. Items come in as
-    drafts — episodes (with audio) as podcast posts, everything else as articles.
-    Media stays remote for now; nothing is published until you review it.
+    Paste an RSS or Atom feed URL, or an Apple Podcasts link.
+    Episodes (with audio) are imported as podcast posts and everything else as articles.
+    Everything is imported as drafts; nothing is published until you review it.
   </p>
 
   <div class="bg-white shadow p-6 mb-6">
@@ -71,7 +71,7 @@
         <% end %>
 
         <fieldset class="mb-6">
-          <legend class="text-sm font-medium text-gray-700 mb-2">How many</legend>
+          <legend class="text-sm font-medium text-gray-700 mb-2">Number of items</legend>
           <label class="flex items-center gap-2 mb-1">
             <%= radio_button_tag :count_mode, "all", true %>
             <span class="text-sm">All <span class="text-gray-400">(<%= @composition[:total] %>)</span></span>

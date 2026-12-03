@@ -9,10 +9,10 @@
     <label class="flex items-center gap-2 text-sm">
       <%= hidden_field_tag :fetch_remote_media, "0", id: nil %>
       <%= check_box_tag :fetch_remote_media, "1", true %>
-      Download media still hosted on the imported site: <%= media_count_phrase(counts) %>
+      Download external media: <%= media_count_phrase(counts) %>
     </label>
     <p class="text-xs text-gray-500 mt-1 ml-6">
-      Downloads these files into your media library in the background and updates your content to point to the local copies.
+      Downloads these files into your media library in the background and updates your content to use the local copies.
       You can also run this later from <%= link_to "Media Imports", admin_media_imports_path, class: "text-blue-700 underline" %> while the files are still online.
     </p>
   </div>
