@@ -22,32 +22,54 @@ require "set"
 
 class MarkdownDoctor
   ISSUE_TYPES = {
-    invalid_fence_length: "Invalid fence length",
-    mismatched_fence: "Mismatched fence closer",
-    nested_same_length_fence: "Nested fence uses same-length outer fence",
-    four_fence_without_nesting: "4-backtick fence with no nested 3-backtick block",
-    unclosed_fence: "Unclosed fence",
-    list_spacing: "List item without preceding blank line",
+    invalid_fence_length: "Invalid backtick count",
+    mismatched_fence: "Mismatched closing backticks",
+    nested_same_length_fence: "Nested block uses the same backtick count",
+    four_fence_without_nesting: "4-backtick block with nothing nested inside",
+    unclosed_fence: "Unclosed block",
+    list_spacing: "List missing a blank line above it",
     unindented_blockquote_in_list: "Unindented blockquote breaking a list",
-    absorbed_by_list: "Heading or code block pulled into the list above",
+    absorbed_by_list: "Heading or block pulled into the list above",
     orphaned_footnote: "Footnote reference with no definition",
     unused_footnote: "Footnote defined but never referenced",
     duplicate_footnote: "Footnote defined more than once",
-    over_indented_fence: "Fence indented far enough to become a code block",
-    unindented_fence_in_list: "Unindented code fence breaking a list",
-    under_indented_footnote: "Footnote continuation not indented enough",
-    list_indent_too_shallow: "List item indented but not enough to nest",
-    unindented_footnote_line: "Footnote line not indented, so it leaves the note",
-    content_after_footnotes: "Text below the footnotes shows above them",
-    marker_across_lines: "Formatting that doesn't close on its own line",
-    broken_anchor_link: "Link to a heading that isn't on the page",
-    broken_internal_link: "Link to a file that isn't there",
-    unclear_internal_link: "Link that matches more than one file",
-    unclear_name: "Name that matches more than one item",
+    over_indented_fence: "Block indented too far",
+    unindented_fence_in_list: "Unindented block breaking a list",
+    under_indented_footnote: "Footnote line not indented enough",
+    list_indent_too_shallow: "List item not indented enough to nest",
+    unindented_footnote_line: "Footnote line not indented",
+    content_after_footnotes: "Text below footnotes shows above them",
+    marker_across_lines: "Formatting marker left open",
+    broken_anchor_link: "Link to a missing heading or id",
+    broken_internal_link: "Link to a missing file",
+    unclear_internal_link: "Link matches more than one file",
+    unclear_name: "Name matches more than one item",
     draft_link: "Link to a draft",
-    old_address: "Update link when the address has changed",
-    missing_media: "Media file that isn't there",
+    old_address: "Link uses an older URL",
+    missing_media: "Media file missing from library",
     site_name: "Names one of the site's own posts or pages"
+  }.freeze
+
+  ROE_BLOCK_LABELS = {
+    "card"       => "Card",
+    "collection" => "Collection",
+    "gallery"    => "Gallery",
+    "form"       => "Form",
+    "button"     => "Button",
+    "search"     => "Search block"
+  }.freeze
+
+  LANGUAGE_LABELS = {
+    "js" => "JavaScript", "javascript" => "JavaScript",
+    "ts" => "TypeScript", "typescript" => "TypeScript",
+    "md" => "Markdown", "markdown" => "Markdown",
+    "rb" => "Ruby", "ruby" => "Ruby",
+    "py" => "Python", "python" => "Python",
+    "sh" => "Shell", "bash" => "Bash", "zsh" => "Zsh", "shell" => "Shell",
+    "yml" => "YAML", "yaml" => "YAML",
+    "json" => "JSON", "html" => "HTML", "css" => "CSS", "scss" => "SCSS",
+    "xml" => "XML", "sql" => "SQL", "toml" => "TOML", "erb" => "ERB",
+    "txt" => "Text", "text" => "Text"
   }.freeze
 
   # Which issues Fix All is allowed to touch.
@@ -105,7 +127,7 @@ class MarkdownDoctor
   LIST_PARTS_RE = /^( *)([-*+]|\d+\.)( +)/
   # Four or more spaces: too far to be a fence, so kramdown reads it as an
   # indented code block instead of opening one.
-  OVER_INDENTED_FENCE_RE = /^( {4,})(`{3,})/
+  OVER_INDENTED_FENCE_RE = /^( {4,})(`{3,})([^`]*)$/
   BLOCKQUOTE_RE = /^>/
   HEADING_RE = /^\s*\#{1,6}(\s|$)/
   SETEXT_UNDERLINE_RE = /^\s*(=+|-+)\s*$/
@@ -329,7 +351,7 @@ class MarkdownDoctor
             @issues << {
               type: :marker_across_lines,
               line: opened,
-              message: "This ==highlight== closes on a later line — a highlight has to open and close on the same line, or both == show on the page"
+              message: "This ==highlight== closes on a later line. Keep both == on the same line, or they'll print as text on the page."
             }
           else
             open[marker] = line_num
@@ -342,7 +364,7 @@ class MarkdownDoctor
       @issues << {
         type: :marker_across_lines,
         line: line_num,
-        message: "This #{marker} (#{MARKERS[marker]}) is never closed in its paragraph, so it shows as #{marker} on the page"
+        message: "This #{marker} (#{MARKERS[marker]}) isn't closed in this paragraph, so it will print as #{marker} on the page."
       }
     end
   end
@@ -360,10 +382,11 @@ class MarkdownDoctor
         anchor = md || html
         next if known.include?(anchor) || known.include?(decode_anchor(anchor))
 
+        suggestion = anchor_suggestion(anchor, known)
         @issues << {
           type: :broken_anchor_link,
           line: line_num,
-          message: "Nothing on this page has the id \"#{anchor}\", so this link goes nowhere#{anchor_suggestion(anchor, known)}"
+          message: "Nothing on this page has the heading or id \"#{anchor}\", so this link goes nowhere#{suggestion.empty? ? '.' : suggestion}"
         }
       end
     end
@@ -415,10 +438,10 @@ class MarkdownDoctor
     found = Array(@name_matches.call(name))
     if found.empty?
       @issues << { type: :broken_internal_link, line: line_num, target: name,
-                   message: "#{name} doesn't match a post, page, product or doc, #{missing}" }
+                   message: "#{name} doesn't match any post, page, product, or doc, #{missing}." }
     elsif found.size > 1
       @issues << { type: :unclear_name, line: line_num, target: name,
-                   message: "#{name} could be #{found.join(' or ')}. Roe uses #{found.first}. Add the folder to clarify which #{name}" }
+                   message: "#{name} could mean #{found.join(' or ')}. Roe uses #{found.first}. Add the folder name to clarify." }
     end
   end
 
@@ -510,7 +533,7 @@ class MarkdownDoctor
         if state == :moved
           replacement = detail + target.delete_prefix(path)
           @issues << { type: :old_address, line: line_num, target: target, replacement: replacement,
-                       message: "#{target} still works, but it's an old url pattern. Change it to #{replacement}" }
+                       message: "#{target} still works, but it uses an older URL. Update it to #{replacement}." }
           next
         end
         issue = internal_link_issue(state, nil, target)
@@ -537,7 +560,7 @@ class MarkdownDoctor
         next if @media_exists.call(media_path(path))
 
         @issues << { type: :missing_media, line: line_num, target: path,
-                     message: "#{path} isn't in the media library" }
+                     message: "#{path} isn't in your media library." }
       end
     end
   end
@@ -582,11 +605,11 @@ class MarkdownDoctor
   def internal_link_issue(state, detail, shown)
     case state
     when :missing
-      { type: :broken_internal_link, message: "#{shown} doesn't match a post, page, product or doc, so it shows as plain text" }
+      { type: :broken_internal_link, message: "#{shown} doesn't match any post, page, product, or doc, so it will show as plain text." }
     when :ambiguous
-      { type: :unclear_internal_link, message: "#{shown} could be #{detail.join(' or ')}. Add the folder to clarify which #{shown}" }
+      { type: :unclear_internal_link, message: "#{shown} matches more than one item (#{detail.join(' or ')}). Add the folder name to clarify." }
     when :draft
-      { type: :draft_link, message: "#{shown} is a draft, so it shows as plain text until it's published" }
+      { type: :draft_link, message: "#{shown} is still a draft, so it will show as plain text until it's published." }
     end
   end
 
@@ -690,7 +713,7 @@ class MarkdownDoctor
             @issues << {
               type: :unindented_footnote_line,
               line: effective_line_number(idx),
-              message: "This line is under a footnote but isn't indented, so it shows in the body — indent 4 spaces to keep it in the note"
+              message: "This line sits under a footnote without indentation, so it will show in the main body. Indent it by 4 spaces to keep it in the footnote."
             }
             note_lines << idx
             note_end_idx = idx
@@ -759,7 +782,7 @@ class MarkdownDoctor
     @issues << {
       type: :content_after_footnotes,
       line: effective_line_number(from),
-      message: "This is below the footnotes in the file, but on the page it shows above them, at the end of the post",
+      message: "This text is written below your footnotes, but on the page it will appear above them at the end of the post.",
       move: { from: from + offset, to: to + offset, before: footnote_run_start(lines, last_def_idx, note_lines) + offset },
       # Moved above the notes, an unclosed fence would swallow them.
       unsafe: inside_code
@@ -832,7 +855,7 @@ class MarkdownDoctor
   end
 
   def check_fences
-    stack = [] # each: { length, line, has_nested_three }
+    stack = [] # each: { length, line, info, has_nested_three }
 
     effective_lines.each_with_index do |line, idx|
       match = line.match(FENCE_RE)
@@ -847,7 +870,7 @@ class MarkdownDoctor
           @issues << {
             type: :invalid_fence_length,
             line: line_num,
-            message: "Single backtick alone on a line (use 3+ backticks for a fence)"
+            message: "A single backtick on its own line doesn't open or close a block. Use 3 backticks (or 4 when wrapping another block)."
           }
         end
         next
@@ -857,7 +880,7 @@ class MarkdownDoctor
         @issues << {
           type: :invalid_fence_length,
           line: line_num,
-          message: "2-backtick fence (minimum is 3)"
+          message: "Two backticks won't open or close a block — use 3 backticks (or 4 when wrapping another block)."
         }
         next
       end
@@ -866,7 +889,7 @@ class MarkdownDoctor
         @issues << {
           type: :invalid_fence_length,
           line: line_num,
-          message: "Fence with #{length} backticks (use 3 or 4)"
+          message: "Blocks use 3 backticks (or 4 when wrapping another block), not #{length}."
         }
         next
       end
@@ -875,10 +898,11 @@ class MarkdownDoctor
 
       if has_info
         if stack.any? && length == stack.last[:length]
+          outer = stack.last
           @issues << {
             type: :nested_same_length_fence,
             line: line_num,
-            message: "Nested #{length}-backtick fence inside #{length}-backtick block; use a longer outer fence"
+            message: "#{describe_block(info, capitalize: true)} uses #{length} backticks inside #{describe_block(outer[:info])} (line #{outer[:line]}), which also uses #{length}. Use 4 backticks on the outer block."
           }
         end
 
@@ -886,24 +910,25 @@ class MarkdownDoctor
           stack.last[:has_nested_three] = true
         end
 
-        stack << { length: length, line: line_num, has_nested_three: false }
+        stack << { length: length, line: line_num, info: info, has_nested_three: false }
       else
         if stack.empty?
-          stack << { length: length, line: line_num, has_nested_three: false }
+          stack << { length: length, line: line_num, info: "", has_nested_three: false }
         elsif length == stack.last[:length]
           popped = stack.pop
           if popped[:length] == 4 && !popped[:has_nested_three]
             @issues << {
               type: :four_fence_without_nesting,
               line: popped[:line],
-              message: "4-backtick block has no nested 3-backtick block; use 3 backticks unless nesting"
+              message: "#{describe_block(popped[:info], capitalize: true)} uses 4 backticks, which is only needed when wrapping a 3-backtick block inside it. Use 3 backticks instead."
             }
           end
         else
+          outer = stack.last
           @issues << {
             type: :mismatched_fence,
             line: line_num,
-            message: "Mismatched closing fence: expected #{stack.last[:length]} backticks to match opener at line #{stack.last[:line]}, found #{length}"
+            message: "Closing line has #{length} backticks, but #{describe_block(outer[:info])} opened at line #{outer[:line]} uses #{outer[:length]}. Both lines need the same number of backticks."
           }
           stack.pop
         end
@@ -914,7 +939,7 @@ class MarkdownDoctor
       @issues << {
         type: :unclosed_fence,
         line: frame[:line],
-        message: "Unclosed #{frame[:length]}-backtick fence"
+        message: "#{describe_block(frame[:info], capitalize: true)} opened here is never closed — add a matching closing line of #{frame[:length]} backticks."
       }
     end
   end
@@ -960,7 +985,7 @@ class MarkdownDoctor
       @issues << {
         type: :list_spacing,
         line: line_num,
-        message: "List item is not preceded by a blank line"
+        message: "Add a blank line above this list so it renders as a list."
       }
     end
   end
@@ -990,10 +1015,11 @@ class MarkdownDoctor
       fence = line.match(FENCE_RE)
 
       if !inside_code_block && in_list && !previous_blank && absorbing_block?(line)
+        what = fence ? describe_block(fence[2]) : "this heading"
         @issues << {
           type: :absorbed_by_list,
           line: effective_line_number(idx),
-          message: "Needs a blank line above it, or the list above swallows it"
+          message: "Add a blank line above #{what}, or it gets pulled into the list above."
         }
       end
 
@@ -1057,7 +1083,7 @@ class MarkdownDoctor
           # and for the same reason — it isn't indented into the item. Only the
           # opener is recorded; the closer is part of the same block.
           if last_list_item_line && line_indent(line).zero?
-            pending_blockquotes << { line: line_num, type: :unindented_fence_in_list, what: "Code fence" }
+            pending_blockquotes << { line: line_num, type: :unindented_fence_in_list, what: describe_block(match[2], capitalize: true) }
           end
           inside_code_block = true
           code_block_fence_len = length
@@ -1069,7 +1095,7 @@ class MarkdownDoctor
       # Blockquote at column 0 between list items likely breaks the list
       if line.match?(BLOCKQUOTE_RE) && line_indent(line) == 0
         if last_list_item_line
-          pending_blockquotes << { line: line_num, type: :unindented_blockquote_in_list, what: "Blockquote" }
+          pending_blockquotes << { line: line_num, type: :unindented_blockquote_in_list, what: "The blockquote" }
         end
         next
       end
@@ -1080,7 +1106,7 @@ class MarkdownDoctor
           @issues << {
             type: bq[:type],
             line: bq[:line],
-            message: "#{bq[:what]} at line #{bq[:line]} breaks out of list that continues at line #{line_num}; indent it by 4 spaces to keep it inside the list item"
+            message: "#{bq[:what]} at line #{bq[:line]} breaks out of the list that continues at line #{line_num}. Indent it by 4 spaces to keep it inside the list item."
           }
         end
         pending_blockquotes = []
@@ -1130,7 +1156,7 @@ class MarkdownDoctor
             @issues << {
               type: :duplicate_footnote,
               line: line_num,
-              message: "Footnote [^#{label}] is defined twice, and this one wins"
+              message: "Footnote [^#{label}] is defined more than once — Roe will use this definition and ignore the earlier one."
             }
           else
             definitions[label] = line_num
@@ -1155,7 +1181,7 @@ class MarkdownDoctor
       @issues << {
         type: :orphaned_footnote,
         line: line,
-        message: "Footnote [^#{label}] has no definition, so it prints as text"
+        message: "Footnote [^#{label}] has no matching definition, so it will print as plain text."
       }
     end
 
@@ -1169,7 +1195,7 @@ class MarkdownDoctor
       @issues << {
         type: :unused_footnote,
         line: line,
-        message: "Footnote [^#{label}] is never referenced, so it won't appear"
+        message: "Footnote [^#{label}] is never referenced in the text, so it won't appear on the page."
       }
     end
   end
@@ -1250,7 +1276,7 @@ class MarkdownDoctor
     @issues << {
       type: :over_indented_fence,
       line: line_num,
-      message: "Fence indented #{match[1].length} spaces — four or more makes a code block instead of opening one"
+      message: "#{describe_block(match[3], capitalize: true)} is indented #{match[1].length} spaces, so Roe treats it as plain code instead of opening a block. Remove the leading spaces."
     }
     length
   end
@@ -1268,7 +1294,7 @@ class MarkdownDoctor
     @issues << {
       type: :under_indented_footnote,
       line: line_num,
-      message: "Indented #{indent} #{indent == 1 ? 'space' : 'spaces'}, so this breaks out of the footnote — indent 4 spaces"
+      message: "Indented #{indent} #{indent == 1 ? 'space' : 'spaces'}, which breaks out of the footnote. Indent by 4 spaces to keep it inside."
     }
   end
 
@@ -1295,7 +1321,7 @@ class MarkdownDoctor
       @issues << {
         type: :list_indent_too_shallow,
         line: line_num,
-        message: "Indented #{indent} past the item above but its text starts at #{previous_item[:content_column]}, so this stays a sibling rather than nesting"
+        message: "Indented #{indent} #{indent == 1 ? 'space' : 'spaces'}, which isn't enough to nest under the item above (needs #{previous_item[:content_column]} spaces)."
       }
       # Compare the next item against the parent, not against this one — its
       # indent didn't establish a level.
@@ -1347,5 +1373,19 @@ class MarkdownDoctor
       idx -= 1
     end
     nil
+  end
+
+  # Plain-language name for a fenced block from its opening info string
+  # (e.g. "card" -> "the Card", "markdown" -> "the Markdown block", "" -> "the code block").
+  def describe_block(info, capitalize: false)
+    token = info.to_s.strip.split(/\s+/).first.to_s.downcase
+    prefix = capitalize ? "The" : "the"
+    if ROE_BLOCK_LABELS.key?(token)
+      "#{prefix} #{ROE_BLOCK_LABELS[token]}"
+    elsif !token.empty?
+      "#{prefix} #{LANGUAGE_LABELS[token] || token.capitalize} block"
+    else
+      "#{prefix} code block"
+    end
   end
 end

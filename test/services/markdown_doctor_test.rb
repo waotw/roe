@@ -689,6 +689,24 @@ class MarkdownDoctorTest < ActiveSupport::TestCase
     assert_not_includes types("[x](#nope)\n"), :broken_anchor_link
   end
 
+  test "block messages name Roe-anji blocks and code block languages plainly" do
+    card_in_list = MarkdownDoctor.diagnose("- one\n\n```card\ntype: aside\n```\n\n- two\n")
+                                 .find { |i| i[:type] == :unindented_fence_in_list }
+    assert_match(/\AThe Card at line 3 breaks out of the list/, card_in_list[:message])
+
+    js_unclosed = MarkdownDoctor.diagnose("```js\nconsole.log(1)\n")
+                                .find { |i| i[:type] == :unclosed_fence }
+    assert_match(/\AThe JavaScript block opened here is never closed/, js_unclosed[:message])
+
+    md_four = MarkdownDoctor.diagnose("````markdown\n# Hi\n````\n")
+                            .find { |i| i[:type] == :four_fence_without_nesting }
+    assert_match(/\AThe Markdown block uses 4 backticks/, md_four[:message])
+
+    bare_unclosed = MarkdownDoctor.diagnose("```\nplain\n")
+                                  .find { |i| i[:type] == :unclosed_fence }
+    assert_match(/\AThe code block opened here is never closed/, bare_unclosed[:message])
+  end
+
   private
 
   def types_with_ids(content, ids)
