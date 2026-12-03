@@ -121,6 +121,7 @@ class Admin::FileImportsController < Admin::BaseController
     # footer.md or footer.imported.md (before the temp dir is cleaned up), with
     # their links pointed at the imported pages' new addresses.
     nav_note = ""
+    imported_layouts = []
     nav_action = params[:nav_action].presence || (params[:nav_target] == "skip" ? "skip" : "replace")
     if %w[replace imported].include?(nav_action) && %w[header sidebar].include?(params[:nav_target]) && (nav = FilesImporter::NavExtractor.extract(dir))
       # Links to skipped pages go to Roe's own (the archive, the feed) or
@@ -136,17 +137,23 @@ class Admin::FileImportsController < Admin::BaseController
       if links.any?
         mode = nav_action.to_sym
         FilesImporter::NavWriter.write(links, target: params[:nav_target], mode: mode)
-        nav_note = if mode == :imported
-          " Saved #{helpers.pluralize(links.size, 'nav link')} to #{params[:nav_target]}.imported.md in Layouts."
+        if mode == :imported
+          imported_layouts << "#{params[:nav_target]}.imported.md"
+          nav_note = " Saved #{helpers.pluralize(links.size, 'nav link')} to #{params[:nav_target]}.imported.md in Layouts."
         else
-          " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
+          nav_note = " Added #{helpers.pluralize(links.size, 'nav link')} to the #{params[:nav_target]}."
         end
       end
     end
     if %w[footer imported].include?(params[:footer_target]) && (footer = FilesImporter::FooterExtractor.extract(dir))
       mode = params[:footer_target] == "imported" ? :imported : :replace
       FilesImporter::NavWriter.write_footer(result.addresses.rewrite_markdown(footer.markdown), mode: mode)
-      nav_note += mode == :imported ? " Saved the footer to footer.imported.md in Layouts." : " Replaced the footer with the imported site's."
+      if mode == :imported
+        imported_layouts << "footer.imported.md"
+        nav_note += " Saved the footer to footer.imported.md in Layouts."
+      else
+        nav_note += " Replaced the footer with the imported site's."
+      end
     end
 
     FileUtils.rm_rf(dir)
@@ -161,7 +168,8 @@ class Admin::FileImportsController < Admin::BaseController
         "assets" => result.assets.uniq.size, "skipped" => result.skipped,
         "warnings" => result.warnings, "skipped_files" => result.skipped_files.first(500),
         "remote_media" => remote.values.sum, "remote_fetching" => fetching,
-        "missing_media" => result.missing_media.first(500), "notes" => result.notes
+        "missing_media" => result.missing_media.first(500), "notes" => result.notes,
+        "imported_layouts" => imported_layouts
       }.merge(Import.address_stats(result.links_rewritten, result.old_addresses))
     )
     LinkCheck.request("import")
@@ -172,25 +180,37 @@ class Admin::FileImportsController < Admin::BaseController
     redirect_to admin_file_import_path(import), notice: notice
   end
 
-  # Delete an import and its DRAFT content; published content is kept for manual
-  # removal (and the import stays listed until it's gone).
+  # Delete an import, its DRAFT content, and any *.imported.md layout files
+  # it created; published content is kept for manual removal.
   def destroy
     import = Import.where(source_type: "files").find(params[:id])
     deleted = import.delete_draft_content!
+    removed_layouts = delete_imported_layouts(import)
     kept = import.ref_published_count
+    layouts_note = removed_layouts.positive? ? " and #{helpers.pluralize(removed_layouts, 'imported layout')}" : ""
 
     if kept.zero?
       import.destroy
-      notice = "Deleted import ##{import.id} and its #{helpers.pluralize(deleted, 'draft')}."
+      notice = "Deleted import ##{import.id} (#{helpers.pluralize(deleted, 'draft')}#{layouts_note})."
     else
       import.update!(status: :rolled_back)
-      notice = "Deleted #{helpers.pluralize(deleted, 'draft')}. " \
+      notice = "Deleted #{helpers.pluralize(deleted, 'draft')}#{layouts_note}. " \
                "Kept #{helpers.pluralize(kept, 'published item')} — delete those manually from Posts/Pages."
     end
     redirect_to admin_file_imports_path, notice: notice
   end
 
   private
+
+  def delete_imported_layouts(import)
+    Array(import.stats&.dig("imported_layouts")).count do |filename|
+      path = LayoutFiles.extra_path(filename)
+      next false unless path && File.exist?(path)
+
+      File.delete(path)
+      true
+    end
+  end
 
   def render_review(dir, empty_alert:)
     runner = FilesImporter::Runner.new(root: dir)

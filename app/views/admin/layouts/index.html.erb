@@ -30,7 +30,7 @@
             <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-500"><%= File.basename(LayoutFiles.path(layout[:file])) %></td>
             <td class="whitespace-nowrap px-4 py-4 text-sm">
               <% if layout[:exists] %>
-                <span class="inline-flex bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">on</span>
+                <span class="inline-flex bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">active</span>
               <% else %>
                 <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">not created</span>
               <% end %>
@@ -180,4 +180,12 @@
              resource_type: 'sidebar',
              delete_path: admin_destroy_layout_sidebar_path,
              delete_message: "This will permanently delete <code class=\"bg-gray-100 px-1\">site/layout/sidebar.md</code>. The sidebar will stop rendering on every page until you recreate it.".html_safe %>
+
+  <% if Array(@extra_layouts).any? %>
+    <%= render 'shared/delete_file_modal',
+               resource: nil,
+               resource_type: 'layout',
+               delete_path: admin_destroy_extra_layout_path(filename: @extra_layouts.first[:filename]),
+               delete_message: "This will permanently delete this inactive layout file from <code class=\"bg-gray-100 px-1\">site/layout/</code>. Your active layouts won't be affected.".html_safe %>
+  <% end %>
 </div>

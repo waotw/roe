@@ -101,4 +101,24 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
     (Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")] - before_posts).each { |f| File.delete(f) }
     (Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")] - before_pages).each { |f| File.delete(f) }
   end
+
+  test "deleting an import removes its *.imported.md layout files without touching active layouts" do
+    Dir.mktmpdir do |dir|
+      LayoutFiles.stubs(:dir).returns(dir)
+      File.write(File.join(dir, "header.md"), "[Active](/)\n")
+      File.write(File.join(dir, "header.imported.md"), "[Imported](/)\n")
+      File.write(File.join(dir, "footer.imported.md"), "Imported footer\n")
+
+      import = Import.create!(
+        source_type: "files", phase: 1, status: :completed,
+        stats: { "imported_layouts" => %w[header.imported.md footer.imported.md header.md] }
+      )
+
+      delete admin_file_import_path(import)
+      assert_redirected_to admin_file_imports_path
+      assert_not File.exist?(File.join(dir, "header.imported.md"))
+      assert_not File.exist?(File.join(dir, "footer.imported.md"))
+      assert File.exist?(File.join(dir, "header.md")), "active layout is never deleted"
+    end
+  end
 end

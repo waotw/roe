@@ -16,6 +16,7 @@ class Admin::LayoutsExtraTest < ActionDispatch::IntegrationTest
       assert_select "[data-test=extra-layout]", 2
       assert_select "[data-test=extra-layout]", text: /header\.imported\.md/
       assert_select "[data-test=extra-layout]", text: /inactive/
+      assert_select "#delete-modal-layout"
 
       get admin_edit_extra_layout_path(filename: "header.imported.md")
       assert_response :success
