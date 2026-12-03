@@ -57,4 +57,13 @@ class BulkContentActionsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", bulk_destroy_admin_posts_path
     assert_select "form[action=?]", bulk_publish_admin_posts_path
   end
+
+  test "a draft with publish warnings gets the amber badge, a clean one doesn't" do
+    make_post("badge-clean", status: "draft")
+    make_post("badge-warn", status: "draft", extra: { "image" => "/media/images/nope.jpg" })
+    get admin_posts_path
+    assert_response :success
+    assert_select "tr:has(input[data-warnings=true]) [data-test=draft-warnings]", minimum: 1
+    assert_select "tr:has(input[data-warnings=false][data-status=draft]) [data-test=draft-warnings]", count: 0
+  end
 end

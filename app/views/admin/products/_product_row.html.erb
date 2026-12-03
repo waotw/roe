@@ -10,6 +10,7 @@
 %>
 <% dimmed = local_assigns.fetch(:dimmed, false) %>
 <% rowpad = dimmed ? "py-1.5" : "py-4" %>
+<% warnings = product.publish_warnings? %>
 <tr>
   <td data-bulk-select-target="selectColumn" class="hidden pl-6 md:pl-4 pr-2 w-8 align-middle">
     <input type="checkbox"
@@ -17,7 +18,7 @@
            data-action="change->bulk-select#update"
            data-id="<%= product.id %>"
            data-status="<%= product.status %>"
-           data-warnings="<%= product.publish_warnings? %>"
+           data-warnings="<%= warnings %>"
            data-newsletter="false"
            data-paid="false"
            data-tags="<%= TagList.clean(product.tags).to_json %>">
@@ -66,6 +67,10 @@
   <td class="whitespace-nowrap px-4 <%= rowpad %> text-sm">
     <% if product.status == 'published' %>
       <span class="inline-flex <%= dimmed ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-800' %> px-2 text-xs font-semibold leading-5">Published</span>
+    <% elsif warnings %>
+      <%# COPY: draft with warnings %>
+      <span class="inline-flex bg-amber-200 px-2 text-xs font-semibold leading-5 text-amber-900" data-test="draft-warnings"
+                            title="Needs attention before it can be published">Draft !</span>
     <% else %>
       <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Draft</span>
     <% end %>

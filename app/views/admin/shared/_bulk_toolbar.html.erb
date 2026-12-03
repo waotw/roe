@@ -57,7 +57,7 @@
     </div>
   <% end %>
   <button type="button" data-action="bulk-select#openPublish" data-bulk-select-target="publishButton"
-          class="hidden uppercase text-xs px-3 py-1 border border-green-400 bg-green-100 text-green-800 hover:bg-green-200 font-mono rounded-xs cursor-pointer">
+          class="uppercase text-xs px-3 py-1 border border-green-400 bg-green-100 text-green-800 hover:bg-green-200 font-mono rounded-xs cursor-pointer">
     PUBLISH SELECTED
   </button>
   <button type="button" data-action="bulk-select#openDelete"
@@ -97,21 +97,23 @@
 <%# Publish confirm — with a consequence summary %>
 <div data-bulk-select-target="publishModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
   <div class="bg-white p-6 shadow-xl max-w-md w-full mx-4">
-    <h3 class="text-lg font-bold text-gray-900 mb-2">Publish <strong data-bulk-select-target="publishCount">0</strong> <%= label.pluralize %>?</h3>
+    <h3 class="text-lg font-bold text-gray-900 mb-2">Publish <strong data-bulk-select-target="publishCount">0</strong>
+      <span data-bulk-select-target="publishNoun" data-singular="<%= label %>" data-plural="<%= label.pluralize %>"><%= label.pluralize %></span>?</h3>
     <p class="text-sm text-gray-600 mb-3">
       Each selected draft goes live with its current settings. Already-published items are left as-is.
     </p>
     <ul class="text-sm text-gray-700 mb-4 space-y-1">
       <li data-bulk-select-target="newsletterSummary" class="hidden font-medium text-amber-700"></li>
       <li data-bulk-select-target="paidSummary" class="hidden text-gray-600"></li>
+      <li data-bulk-select-target="skippedSummary" class="hidden text-gray-600"></li>
     </ul>
     <%= form_with url: publish_path, method: :post, data: { turbo: false } do %>
       <div data-bulk-select-target="publishIds"></div>
       <div class="flex gap-3 justify-end">
         <button type="button" data-action="bulk-select#closeModals"
                 class="px-4 py-2 border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">CANCEL</button>
-        <button type="submit"
-                class="px-4 py-2 border border-transparent text-sm font-medium text-white bg-green-600 hover:bg-green-700">PUBLISH</button>
+        <button type="submit" data-bulk-select-target="publishSubmit"
+                class="px-4 py-2 border border-transparent text-sm font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">PUBLISH</button>
       </div>
     <% end %>
   </div>

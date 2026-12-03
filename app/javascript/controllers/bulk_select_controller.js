@@ -2,15 +2,17 @@ import { Controller } from "@hotwired/stimulus"
 
 // Multi-select for the posts/pages/products index tables. A SELECT toggle
 // reveals a checkbox column; picking rows shows a toolbar with Delete and
-// (when every selected draft is clean) Publish. Delete uses a type-DELETE
-// confirm; Publish shows a consequence summary. Selected ids are injected into
-// the modal forms on open.
+// Publish. Delete uses a type-DELETE confirm. Publish shows what will go live
+// and what's skipped: only drafts without publish warnings are sent, and the
+// server checks again (BulkContentActions#publishable_draft?). Selected ids
+// are injected into the modal forms on open.
 export default class extends Controller {
   static targets = [
     "checkbox", "selectColumn", "toggle", "toolbar", "count",
     "publishButton", "deleteModal", "publishModal",
     "deleteIds", "publishIds", "deleteInput", "deleteSubmit",
-    "publishCount", "newsletterSummary", "paidSummary"
+    "publishCount", "newsletterSummary", "paidSummary",
+    "skippedSummary", "publishSubmit", "publishNoun"
   ]
 
   connect() {
@@ -58,14 +60,6 @@ export default class extends Controller {
     }
     this.toolbarTarget.classList.remove("hidden")
     this.countTarget.textContent = selected.length
-
-    // Publish only applies to selected drafts; hide it if any of them warn.
-    const drafts = selected.filter((cb) => cb.dataset.status === "draft")
-    const anyWarnings = drafts.some((cb) => cb.dataset.warnings === "true")
-    const showPublish = drafts.length > 0 && !anyWarnings
-    if (this.hasPublishButtonTarget) {
-      this.publishButtonTarget.classList.toggle("hidden", !showPublish)
-    }
   }
 
   openDelete(event) {
@@ -98,15 +92,21 @@ export default class extends Controller {
 
   openPublish(event) {
     event.preventDefault()
-    const drafts = this.checkboxTargets.filter(
-      (cb) => cb.checked && this.isVisible(cb) && cb.dataset.status === "draft"
-    )
-    if (drafts.length === 0) return
+    const selected = this.checkboxTargets.filter((cb) => cb.checked && this.isVisible(cb))
+    if (selected.length === 0) return
+    const isDraft = (cb) => cb.dataset.status === "draft"
+    const drafts = selected.filter((cb) => isDraft(cb) && cb.dataset.warnings !== "true")
+    const needAttention = selected.filter((cb) => isDraft(cb) && cb.dataset.warnings === "true").length
+    const notDrafts = selected.length - drafts.length - needAttention
     this.fillIds(this.publishIdsTarget, drafts)
 
     const newsletters = drafts.filter((cb) => cb.dataset.newsletter === "true").length
     const paid = drafts.filter((cb) => cb.dataset.paid === "true").length
     if (this.hasPublishCountTarget) this.publishCountTarget.textContent = drafts.length
+    if (this.hasPublishNounTarget) {
+      const noun = this.publishNounTarget.dataset
+      this.publishNounTarget.textContent = drafts.length === 1 ? noun.singular : noun.plural
+    }
     if (this.hasNewsletterSummaryTarget) {
       this.newsletterSummaryTarget.classList.toggle("hidden", newsletters === 0)
       this.newsletterSummaryTarget.textContent = `${newsletters} newsletter${newsletters === 1 ? "" : "s"} will be sent`
@@ -115,6 +115,15 @@ export default class extends Controller {
       this.paidSummaryTarget.classList.toggle("hidden", paid === 0)
       this.paidSummaryTarget.textContent = `${paid} paid`
     }
+    if (this.hasSkippedSummaryTarget) {
+      // COPY: bulk publish skipped
+      const parts = []
+      if (notDrafts > 0) parts.push(`${notDrafts} already published or unlisted`)
+      if (needAttention > 0) parts.push(`${needAttention} ${needAttention === 1 ? "needs" : "need"} attention first`)
+      this.skippedSummaryTarget.classList.toggle("hidden", parts.length === 0)
+      this.skippedSummaryTarget.textContent = `Skipped: ${parts.join(", ")}`
+    }
+    if (this.hasPublishSubmitTarget) this.publishSubmitTarget.disabled = drafts.length === 0
     this.publishModalTarget.classList.remove("hidden")
   }
 
