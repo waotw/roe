@@ -30,6 +30,8 @@ module HasMetadata
 
   included do
     before_save :ensure_url_name_in_metadata
+    after_save    { PublicRenderCache.bump! }
+    after_destroy { PublicRenderCache.bump! }
 
     # Status scopes — see DRAFT_SQL above for why a missing status is a draft.
     scope :published, -> {
@@ -180,6 +182,18 @@ module HasMetadata
       $1
     else
       ""
+    end
+  end
+
+  class_methods do
+    # Fast lookup by url_name using the SQLite json_extract index, falling back
+    # to the computed url_name scan only for rows without url_name in metadata.
+    def find_by_url_name(slug)
+      return nil if slug.blank?
+
+      value = slug.to_s
+      where("json_extract(metadata, '$.url_name') = ?", value).first ||
+        all.find { |record| record.url_name == value }
     end
   end
 

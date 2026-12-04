@@ -20,6 +20,10 @@ class Current < ActiveSupport::CurrentAttributes
   # posts/pages don't hit Solid Cache (SQLite) on every row.
   attribute :site_configs
 
+  # Per-request memoization of PublicRenderCache.version so public pages check
+  # the version token at most once per request.
+  attribute :public_cache_version
+
   # Admin helpers
   def admin?
     user.present?

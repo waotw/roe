@@ -19,6 +19,21 @@
 # and skipped otherwise. A part the body already has is skipped (BodyCheck).
 # Blocks and rows left with nothing to show are dropped.
 module ContentLayoutHelper
+  def cached_public_content_layout(record, layout: ContentLayout.for(record), **locals)
+    cacheable = PublicRenderCache.cacheable?(
+      record,
+      preview: params[:preview] == "true",
+      authenticated: (respond_to?(:authenticated?) && authenticated?),
+      member: (respond_to?(:current_member) ? current_member : nil),
+      flash_present: flash.any?,
+      page_context: locals[:page_context]
+    )
+    return render_content_layout(record, layout: layout, **locals) unless cacheable
+
+    key = PublicRenderCache.key_for(record, query_string: request.query_string)
+    Rails.cache.fetch(key) { render_content_layout(record, layout: layout, **locals).to_s }.html_safe
+  end
+
   def render_content_layout(record, layout: ContentLayout.for(record), **locals)
     kind = layout_kind(record)
     context = layout_context(record, kind, layout, locals)

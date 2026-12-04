@@ -12,21 +12,24 @@ export default class extends Controller {
     "tabContainer",
     "paidToggle",
   ];
-  static values = { total: Number };
+  static values = { total: Number, serverMode: Boolean };
 
   connect() {
     // Load state from URL params or localStorage
     const params = new URLSearchParams(window.location.search);
-    const type =
-      params.get("type") || localStorage.getItem("posts_filter_type") || "all";
-    const status =
-      params.get("status") ||
-      localStorage.getItem("posts_filter_status") ||
-      "published";
-    const sort =
-      params.get("sort") ||
-      localStorage.getItem("posts_filter_sort") ||
-      "date-desc";
+    const type = this.serverModeValue
+      ? params.get("type") || "all"
+      : params.get("type") || localStorage.getItem("posts_filter_type") || "all";
+    const status = this.serverModeValue
+      ? params.get("status") || "all"
+      : params.get("status") ||
+        localStorage.getItem("posts_filter_status") ||
+        "published";
+    const sort = this.serverModeValue
+      ? params.get("sort") || "date-desc"
+      : params.get("sort") ||
+        localStorage.getItem("posts_filter_sort") ||
+        "date-desc";
     const search = params.get("q") || "";
 
     // Set initial values
@@ -34,17 +37,24 @@ export default class extends Controller {
     this.currentStatus = status;
     this.currentSort = sort;
 
-    // Highlight active status filter
-    this.updateFilterIndicators();
-
     // Update UI to match state
     this.setActiveTab(type);
     this.statusFilterTarget.value = status;
     this.sortFilterTarget.value = sort;
     this.searchTarget.value = search;
+    if (this.hasPaidToggleTarget && this.serverModeValue) {
+      this.paidToggleTarget.checked = params.get("paid") === "1";
+    }
 
-    // Apply filters
-    this.applyFilters();
+    // Highlight active status filter
+    this.updateFilterIndicators();
+
+    if (this.serverModeValue) {
+      this.countTarget.textContent = this.totalValue;
+    } else {
+      // Apply filters
+      this.applyFilters();
+    }
   }
 
   updateFilterIndicators() {
@@ -76,6 +86,7 @@ export default class extends Controller {
   filterByType(event) {
     this.currentType = event.currentTarget.dataset.type;
     this.setActiveTab(this.currentType);
+    if (this.serverModeValue) return this.navigateServer();
     this.saveState();
     this.updateURL();
     this.applyFilters();
@@ -83,6 +94,7 @@ export default class extends Controller {
 
   filterByStatus(event) {
     this.currentStatus = event.target.value;
+    if (this.serverModeValue) return this.navigateServer();
     this.saveState();
     this.updateURL();
     this.applyFilters();
@@ -98,18 +110,34 @@ export default class extends Controller {
 
   sortBy(event) {
     this.currentSort = event.target.value;
+    if (this.serverModeValue) return this.navigateServer();
     this.saveState();
     this.updateURL();
     this.applyFilters();
   }
 
   filterByPaid() {
+    if (this.serverModeValue) return this.navigateServer();
     this.applyFilters();
   }
 
   filterBySearch(event) {
+    if (this.serverModeValue) {
+      clearTimeout(this._searchTimer);
+      this._searchTimer = setTimeout(() => this.navigateServer(), 250);
+      return;
+    }
     this.updateURL();
     this.applyFilters();
+  }
+
+  navigateServer() {
+    const url = this.buildURL();
+    if (window.Turbo && typeof window.Turbo.visit === "function") {
+      window.Turbo.visit(url, { action: "replace" });
+    } else {
+      window.location.href = url;
+    }
   }
 
   applyFilters() {
@@ -214,7 +242,7 @@ export default class extends Controller {
     localStorage.setItem("posts_filter_sort", this.currentSort);
   }
 
-  updateURL() {
+  buildURL() {
     const params = new URLSearchParams();
     // ?tag= is applied by the server; keep it so a reload stays filtered.
     const tag = new URLSearchParams(window.location.search).get("tag");
@@ -223,14 +251,19 @@ export default class extends Controller {
     if (this.currentType !== "all") params.set("type", this.currentType);
     if (this.currentStatus !== "all") params.set("status", this.currentStatus);
     if (this.currentSort !== "date-desc") params.set("sort", this.currentSort);
+    if (this.hasPaidToggleTarget && this.paidToggleTarget.checked) {
+      params.set("paid", "1");
+    }
 
     const query = this.searchTarget.value.trim();
     if (query) params.set("q", query);
 
-    const newURL = params.toString()
+    return params.toString()
       ? `${window.location.pathname}?${params.toString()}`
       : window.location.pathname;
+  }
 
-    window.history.replaceState({}, "", newURL);
+  updateURL() {
+    window.history.replaceState({}, "", this.buildURL());
   }
 }

@@ -11,7 +11,7 @@
   <%# .content wraps the whole layout, as on posts, products and docs. %>
   <div class="content">
     <%# Pass member context if available (for form error display) %>
-    <%= render_content_layout(@page, page_context: (defined?(@member) ? { member: @member } : nil)) %>
+    <%= cached_public_content_layout(@page, page_context: (defined?(@member) ? { member: @member } : nil)) %>
   </div>
 </article>
 <%= render 'shared/preview_auto_refresh' if params[:preview] == 'true' %>

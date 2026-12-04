@@ -100,6 +100,7 @@ class SiteConfig < ApplicationRecord
     @cache_generation = (@cache_generation || 0) + 1
     Current.site_configs = nil
     reset_file_cache!
+    PublicRenderCache.bump!
   end
 
   # Get fonts config

@@ -1,6 +1,7 @@
 <div class="px-4 sm:px-0 font-mono"
      data-controller="posts-filter bulk-select tag-hits"
-     data-posts-filter-total-value="<%= @posts.count %>">
+     data-posts-filter-total-value="<%= @total_count || @posts.size %>"
+     data-posts-filter-server-mode-value="<%= @server_paginated ? 'true' : 'false' %>">
 
   <div class="sm:flex sm:items-center">
     <div class="sm:flex-auto font-sans">
@@ -233,6 +234,34 @@
       </div>
     </div>
   </div>
+
+  <% if @server_paginated %>
+    <%
+      page_params = params.permit(:type, :status, :sort, :q, :tag, :paid).to_h.compact_blank
+      range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
+      range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
+    %>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600 font-mono">
+      <div>
+        Showing <%= range_start %>–<%= range_end %> of <%= @total_count %> posts
+      </div>
+      <div class="flex items-center gap-2">
+        <% if @page > 1 %>
+          <%= link_to "← Previous", admin_posts_path(page_params.merge(page: @page - 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <% if @total_pages > 1 %>
+          <span class="px-1">Page <%= @page %> of <%= @total_pages %></span>
+        <% end %>
+        <% if @page < @total_pages %>
+          <%= link_to "Next →", admin_posts_path(page_params.merge(page: @page + 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <%= link_to "Show all", admin_posts_path(page_params.merge(all: "1")),
+                    class: "px-2 py-1 border border-gray-300 text-gray-600 hover:bg-gray-100 rounded-xs" %>
+      </div>
+    </div>
+  <% end %>
 
   <%# One delete modal for the whole table; delete_modal.js retargets its form
       to the clicked row's post via data-delete-url. %>
