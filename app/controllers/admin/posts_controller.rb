@@ -17,8 +17,10 @@ class Admin::PostsController < Admin::BaseController
   end
   layout -> { action_name == "edit" ? "editor" : "admin" }
 
+  INDEX_COLUMNS = %i[id file_path metadata created_at updated_at].freeze
+
   def index
-    @posts = tagged(Post.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST")))
+    @posts = tagged(Post.select(INDEX_COLUMNS).order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST"))).to_a
 
     # Get all post types that exist in the database
     @existing_types = Post.pluck(Arel.sql("json_extract(metadata, '$.post_type')"))
@@ -30,7 +32,7 @@ class Admin::PostsController < Admin::BaseController
   end
 
   def drafts
-    @posts = tagged(Post.draft.order(created_at: :desc))
+    @posts = tagged(Post.select(INDEX_COLUMNS).draft.order(created_at: :desc)).to_a
 
     # Get distinct post types that exist (ADD THIS!)
     @existing_types = Post.distinct
@@ -42,7 +44,7 @@ class Admin::PostsController < Admin::BaseController
   end
 
   def unlisted
-    @posts = tagged(Post.unlisted.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST")))
+    @posts = tagged(Post.select(INDEX_COLUMNS).unlisted.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST"))).to_a
     @title = "Unlisted Posts"
     @description = "Posts available at URL but not in feed."
     render :index

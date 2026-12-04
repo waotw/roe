@@ -16,6 +16,10 @@ class Current < ActiveSupport::CurrentAttributes
   # [id] so a site with none is remembered too. Cleared when a page is saved.
   attribute :home_page_lookup
 
+  # Per-request cache of SiteConfig.current(type) records so loops over many
+  # posts/pages don't hit Solid Cache (SQLite) on every row.
+  attribute :site_configs
+
   # Admin helpers
   def admin?
     user.present?

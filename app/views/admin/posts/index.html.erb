@@ -130,7 +130,8 @@
             </thead>
             <tbody class="divide-y divide-gray-200 bg-white" data-posts-filter-target="tbody">
               <% @posts.each do |post| %>
-                <% warnings = post.publish_warnings? %>
+                <% warning_reasons = post.publish_warning_reasons %>
+                <% warnings = warning_reasons.any? %>
                 <tr data-posts-filter-target="row"
                     data-post-type="<%= post.metadata['post_type'] || 'article' %>"
                     data-status="<%= post.status %>"
@@ -163,16 +164,8 @@
                       <% if post.metadata['audience'].to_s == 'paid' %>
                         <span class="text-green-700 font-semibold shrink-0" title="Paid — members only">$</span>
                       <% end %>
-                      <% if post.needs_attention? %>
-                        <%
-                          reasons = []
-                          post.missing_type_required_fields.each { |f| reasons << "missing #{f[:name]}" unless f[:name].to_s == 'guid' }
-                          post.missing_site_gated_fields.each { |name| reasons << "missing #{name}" }
-                          post.missing_media_refs.each { |ref| reasons << "file not found: #{ref[:path]}" }
-                          if (orphan = post.invalid_podcast_reference)
-                            reasons << "podcast reference invalid: #{orphan}"
-                          end
-                        %>
+                      <% if post.published? && warnings %>
+                        <% reasons = warning_reasons.reject { |r| r == "missing guid" } %>
                         <%= render layout: "shared/hover_tip", locals: { title: "Published, but needs attention", items: reasons } do %>
                           <span class="shrink-0 inline-block text-base text-amber-600 font-semibold font-sans" data-test="published-warnings">⚠</span>
                         <% end %>
@@ -203,7 +196,7 @@
                     <% else %>
                       <% if warnings %>
                         <%# Amber, not Unlisted's pale yellow: a draft bulk publish skips. COPY: draft with warnings %>
-                        <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: post.publish_warning_reasons } do %>
+                        <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: warning_reasons } do %>
                           <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-700" data-test="draft-warnings">Draft !</span>
                         <% end %>
                       <% else %>
