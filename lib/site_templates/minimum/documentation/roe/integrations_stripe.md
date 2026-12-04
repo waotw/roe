@@ -4,7 +4,10 @@ status: published
 url_name: stripe
 tags: integration
 related:
-  - "payments"
+  - payments
+  - members
+  - settings-members
+  - roe-application-commands
 ---
 
 ##### Related documentation
@@ -18,18 +21,17 @@ template: links
 
 # Setting up Stripe to work with Roe
 
-Stripe has Sandboxes which allows you to test everything before you process real payments. For this reason there are 2 modes in Roe: Test and Live. Here is an article about [Sandboxes on Stripe](https://docs.stripe.com/sandboxes#manage-sandboxes-in-the-dashboard)
+Stripe has Sandboxes that let you test everything before processing real payments. Roe matches this with two modes: Test and Live. See [Sandboxes on Stripe](https://docs.stripe.com/sandboxes#manage-sandboxes-in-the-dashboard).
 
-Stripe has an excellent onboarding that helps you set up what you need to accept payments. This help article assumes you've created an account and gone through basic Stripe setup. 
-[Getting started wtih Stripe](https://support.stripe.com/topics/getting-started)
+Stripe's onboarding walks you through accepting payments. This guide assumes you've created an account and finished basic Stripe setup: [Getting started with Stripe](https://support.stripe.com/topics/getting-started).
 
 #### Before Stripe
 
-Stripe is a paid service; you can see pricing & fees here: [Stripe Pricing & Fees](https://stripe.com/pricing). You'll need to sign up for a plan in order to use Roe's Payments feature.
+Stripe is a paid service; see [Stripe Pricing & Fees](https://stripe.com/pricing). You'll need a Stripe account to use Roe's Payments feature.
 
-You'll need to enable the Members feature, go to: [Admin → Settings](/admin/configs) and click `ENABLE MEMBERS`. You will then set up Members and there you can enable `Payments` which turns on Stripe in Roe.
+Enable Members in [Admin → Settings](/admin/configs) (`ENABLE MEMBERS`), then enable `Payments` in Members setup to turn on Stripe in Roe.
 
-<mark>Note:</mark> Stripe can only be setup on the live/deployed site at this time.
+==Note:== Live Stripe keys are set up on your live/deployed site. To test Stripe payments locally, use [`roe stripe`](/documentation/roe/roe-application-commands#testing-stripe-payments-locally).
 
 ## 1. Create a Restricted API Key on Stripe
 

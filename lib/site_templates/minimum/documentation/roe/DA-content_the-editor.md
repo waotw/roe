@@ -4,6 +4,11 @@ post_type: documentation
 status: published
 url_name: the-editor
 tags: content
+related:
+  - metadata-properties
+  - media
+  - roeanji
+  - settings-content
 ---
 
 ##### Related documentation
@@ -16,6 +21,12 @@ template: links
 ```
 
 # The Editor
+
+You can find settings for the editor at: Settings → Roe → [editor.yml](/admin/configs/editor/edit)
+
+- Choose the editor you prefer: Live (default), Source or Textarea.
+- Choose how posts open: remember cursor, remember position, or open at top
+- Show word count
 
 ## Metadata Section
 
@@ -41,11 +52,11 @@ You can use the `+ Add Field` button to see a list of suggested fields as well a
 | cmd/ctrl–f | Find and replace (Live editor only)                     |
 | cmd/ctrl–e | Switch between Live and Source (Live editor only)       |
 
-### The Live Editor (beta)
+### The Live Editor
 
-Roe has a new editor that formats your writing as you go. **Bold** looks bold, links look like links, and headings are larger, but what you're editing is still plain Markdown from your files.
+Roe has an editor that formats your writing as you go. **Bold** looks bold, links look like links, and headings are larger, but what you're editing is still plain Markdown from your files.
 
-It's off by default while it's being tested. Turn it on in [Settings → Content](/admin/configs/content/edit) under `Writing editor`:
+It's off by default while it's being tested. Turn it on in Settings → Roe → [editor.yml](/admin/configs/editor/edit) under `Writing editor`:
 
 - `Live` — formatted as you write
 - `Source` — the same editor, showing plain Markdown
@@ -57,9 +68,9 @@ It's off by default while it's being tested. Turn it on in [Settings → Content
 
 Single images with no line between them show as a gallery card with a dashed outline. That's how Roe will render them; see [Galleries: Simple Gallery](/documentation/roe/galleries#simple-gallery).
 
-**Live / Source:** the switch sits at the left of the `Table of Contents` row. It tells you which mode you're in and the button switches to the other mode. Roe remembers your choice in this browser.
+**Live / Source:** the switch sits at the right of the `Table of Contents` row. It tells you which mode you're in and the button switches to the other mode. Roe remembers your choice in the browser.
 
-If you have any trouble with the new editor, set `Writing editor` back to `Plain textarea`. Your content is unaffected either way.
+**Word Count:** this will show to the left of the `LIVE`/`SOURCE` buttons if enabled in the editor settings.
 
 ### Saving & Preview
 
@@ -97,7 +108,7 @@ The `H` button highlights the selected text by wrapping it in `==`:
 This is ==the important part== of the sentence.
 ```
 
-It renders as a highlight on your site. Older posts may use `<mark>the important part</mark>` instead; that still works exactly the same.
+It renders as a highlight on your site. Older posts may use `==the important part==` instead; that still works exactly the same.
 
 The `1. LIST` and `• LIST` buttons will start an ordered or unordered list:
 
@@ -106,7 +117,7 @@ The `1. LIST` and `• LIST` buttons will start an ordered or unordered list:
 
 #### Links
 
-The `🔗` button will wrap the selected text in Markdown link syntax and move the cursor between the parenthesis so you're ready to paste the URL. The keyboard shortcut `command-K`(mac) or `ctrl-k`(linux/windows) will do the same.
+The `🔗` button wraps the selected text in Markdown link syntax and places the cursor between the parentheses so you're ready to paste a URL. The keyboard shortcut `command-K` (Mac) or `ctrl-k` (Linux/Windows) does the same.
 
 ##### Linking to an internal page
 
@@ -134,7 +145,7 @@ The `.md` is optional.
 
 **Wikilinks**
 
-To create a wikilink link:
+To create a wikilink:
 
 - Type `[[` anywhere in the editor
 - This will bring up the search list of every possible page or post
@@ -183,7 +194,7 @@ Clicking an option opens a short form for that card and drops the finished synta
 
 You can learn about each of these in detail here: [Cards](/documentation/roe/cards)
 
-`COLLECTION` opens as builder as well. Collections have many options and are very powerful and you can learn all about them here: [Collections](/documentation/roe/collections)
+`COLLECTION` opens a builder as well. Collections have many options — learn all about them in [Collections](/documentation/roe/collections).
 
 `ACTION ▼` opens a menu to insert an interactive element. It appears when the [Store](/documentation/roe/store) or [Members](/documentation/roe/members) feature is on, and each option opens a short form where you pick the type and fill in the fields (all optional — blanks use sensible defaults):
 

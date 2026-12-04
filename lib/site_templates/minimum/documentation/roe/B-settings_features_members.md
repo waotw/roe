@@ -3,8 +3,12 @@ title: "Settings: Members"
 status: published
 url_name: settings-members
 tags: settings
-related: 
+related:
   - members
+  - postmark
+  - stripe
+  - paid-content
+  - newsletters
 ---
 
 ##### Related documentation
@@ -17,6 +21,8 @@ template: links
 ```
 
 # Members, Newsletter & Paid Content Settings
+
+Edit these settings in [Admin → Settings → members.yml](/admin/configs/members/edit).
 
 ## Display
 

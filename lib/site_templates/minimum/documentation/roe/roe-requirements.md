@@ -5,6 +5,8 @@ url_name: roe-requirements
 tags: reference, requirements
 related:
   - guide-installation
+  - image-optimization
+  - video-optimization
 ---
 
 ##### Related documentation
@@ -25,7 +27,7 @@ This page has two parts. The first is for anyone curious about what landed on th
 
 When you install Roe, it sets up the [Ruby](/documentation/roe/glossary#ruby) programming language and a few supporting tools. Roe is written in Ruby, so this is what lets it run. The installer does all of it for you — there's nothing to install by hand.
 
-It also installs a set of Ruby [gems](/documentation/roe/glossary#gems): small add-on libraries Roe depends on, like the web server that serves your pages and the database that holds your content. You don't need to know them by name — the installer handles them, and you can read about each one [below](#for-developers)
+It also installs a set of Ruby [gems](/documentation/roe/glossary#gems): small add-on libraries Roe depends on, like the web server that serves your pages and the database that holds your content. You don't need to know them by name — the installer handles them, and you can read about each one [below](#for-developers).
 
 ### What changes on your computer
 

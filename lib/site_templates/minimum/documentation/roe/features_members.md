@@ -6,6 +6,11 @@ tags: feature
 related:
   - paid-content
   - stripe
+  - postmark
+  - settings-members
+  - newsletters
+  - payments
+  - admin_members
 ---
 
 ##### Related documentation
@@ -30,16 +35,15 @@ Roe includes a complete membership system that allows you to:
 
 The system is designed to be flexible: you can use it for free newsletters only, paid memberships only, or a combination of both. You can even use payments purely for donations/support without gating any content.
 
-<mark>Note:</mark> Static-site generation does not support Members at this time. This is something we would love to add in the future but requires some work. For now, leave static-site-generation disabled if you want to have Members.
+==Note:== Static-site generation does not support Members at this time. This is something we would love to add in the future but requires some work. For now, leave static-site-generation disabled if you want to have Members.
 
 ## Enabling the Members System
 
 1. Go to [Admin → Settings](/admin/configs)
-2. Click `ENABLE MEBMBERS` (if you haven't already)
-3. Enable/disable Paid Memberships
-    - Add your paid membership price
-3. Choose how you'd like paid content to be presented on the site
-4. Finish setup with: `ENABLE MEMBERS`
+2. Click `ENABLE MEMBERS` (if you haven't already)
+3. Enable or disable Paid Memberships (and add your paid membership price if enabled)
+4. Choose how paid content appears on the site
+5. Click `ENABLE MEMBERS` to finish setup
 
 This creates:
 
@@ -178,16 +182,16 @@ Member emails are customizable Markdown files: [Admin → Emails](/admin/emails)
 
 ## Member tokens
 
-Each member has two tokens associtated with their membership.
+Each member has two tokens associated with their membership.
 
 | Token | What it does |
 |-------|--------------|
 | **Access token** | Signs them in. It's what a magic-link email carries — treat it like a password. |
-| **Media token** | Gives them access to `paid` feeds, files and content. |
+| **Media token** | Gives them access to `paid` feeds, files, and content. |
 
-A site owner can see these details for any member here: [Admin → Members](/admin/members).
+A site owner can see these details for any member in [Admin → Members](/admin/members).
 
-A member's private feed addresses are listed on their account page: a paid feed from [feeds.yml](/documentation/roe/feeds-rss-atom), a podcast with paid episodes, or a music release with paid tracks. Each has a Copy button, and **Refresh your private links** issues a fresh set if one gets shared — the old links stop working straight away. The benefit of a media token is that they don't have to sign in to their account to access files. This is what allows them to subsribe in a podcast or RSS reader without being signed in.
+A member's private feed addresses are listed on their account page: a paid feed from [feeds.yml](/documentation/roe/system-feeds), a podcast with paid episodes, or a music release with paid tracks. Each has a Copy button, and **Refresh your private links** issues a fresh set if one gets shared — the old links stop working straight away. Because the media token authorizes access directly, members can subscribe in a podcast or RSS reader without signing in.
 
 Members can edit their name and email, unsubscribe or resubscribe to the newsletter and delete their account.
 

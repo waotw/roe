@@ -2,21 +2,33 @@
 title: "Settings: Custom Fonts"
 status: published
 tags: settings
+related:
+  - themes
+  - global-settings
 ---
 
-# Global Custom Fonts 
+##### Related documentation
 
-In the [Settings → fonts.yml](/admin/configs/fonts/edit) 
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
+
+# Global Custom Fonts
+
+Manage your custom fonts in [Admin → Settings → fonts.yml](/admin/configs/fonts/edit).
 
 ## Themes
 
-Assign which themes should use these fonts:
+Choose which themes should use these fonts:
 
-- leave all unchecked to disable fonts entirely
+- Leave all unchecked to disable custom fonts entirely.
 
 ## Custom Fonts
 
-To add custom fonts, use the "Manage: `FONTS`" button which will open in another tab.
+To upload custom fonts, click `FONTS` (next to **Manage:**) to open the font manager in a new tab.
 
 #### Supported formats:
 
@@ -35,7 +47,8 @@ Paste the filename into the Settings like so:
 
 `SAVE CONFIGURATION` and the fonts should update on the site.
 
-## Fonts roles
+## Font roles
+
 There are 4 font roles in Roe:
 
 | Role      | For                       | CSS variable     |

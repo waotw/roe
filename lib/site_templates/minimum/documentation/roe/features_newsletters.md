@@ -5,15 +5,27 @@ url_name: newsletters
 tags: feature
 related:
   - postmark
+  - members
+  - settings-members
+  - posts
 ---
+
+##### Related documentation
+
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
 
 # Newsletters in Roe
 
-Roe has a full featured newsletter system that supports free and paid members. Members can sign up with just their name/email, no password required. 
+Roe includes a newsletter system for free and paid members. Members can sign up with just their name and email — no password required.
 
 ## Enabling Newsletters in Roe
 
-Before using newsletters, you need to: **Enable Members**: Go to `Admin` → `Settings` and click `ENABLE MEMBERS`.
+Before using newsletters, enable **Members** in [Admin → Settings](/admin/configs) (`ENABLE MEMBERS`).
 
 ## Setting Up Postmark
 
@@ -37,7 +49,7 @@ Postmark has good documentation. Use this article to get your account set up cor
 
 ### 2. Connect Postmark to Roe
 
-1. Go to **Admin → Postmark** (upper right)
+1. Go to [Admin → Settings → Postmark](/admin/configs/newsletters/edit)
 2. Paste your Server API Token
 3. Click **"Save Configuration"**
 4. You'll see a green confirmation if successful
@@ -115,7 +127,7 @@ Successful deliveries are logged but don't change member status.
 
 ## Managing Newsletter Subscribers
 
-Go to **Admin → Members** to manage your list:
+Go to [Admin → Members](/admin/members) to manage your list:
 
 ### View Newsletter Status
 
@@ -191,6 +203,6 @@ Every send is recorded in the database:
 
 ## Best Practices
 
-The newsletter system is designed to be reliable and hands-off - set it up once, and it handles sending, tracking, and list management automatically. When you send a newsletter to your full audience, check: Admin → Members and check the Bounced Newsletter Status to see if you're getting more bounces than expected.
+The newsletter system is designed to be hands-off — set it up once, and it handles sending, tracking, and list management automatically. After sending a newsletter to your full audience, check [Admin → Members](/admin/members) filtered by **Bounced** to catch unexpected delivery issues.
 
-Always a good idea to check Postmark from time to time. You can check on specific email deliveries, make sure your domain is setup correctly, etc.
+Check Postmark from time to time as well to review specific deliveries and confirm your domain is set up correctly.

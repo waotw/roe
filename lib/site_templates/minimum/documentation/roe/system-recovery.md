@@ -5,6 +5,7 @@ tags: system
 related:
   - site-sync
   - guide-deploy
+  - guide-installation
 ---
 
 ##### Related documentation
@@ -16,9 +17,9 @@ limit: all
 template: links
 ```
 
-# Recovery: it's probably note a disaster
+# Recovery: it's probably not a disaster
 
-Roe is built so your work is hard to lose. Everything you write lives as ordinary files, and when you have a live and loca site, Roe keeps more than one copy in more than one place. So if a laptop dies, a page gets deleted, or a sync goes sideways, getting back to normal is usually a few clicks — not a crisis.
+Roe is built so your work is hard to lose. Everything you write lives as ordinary files, and when you have both a live and local site, Roe has a copy in more than one place. If a laptop dies, a page gets deleted, or a sync goes sideways, getting back to normal is usually a few clicks — not a crisis.
 
 This guide shows you where your work is kept and, _should you ever need it_, how to bring your site back.
 
@@ -35,34 +36,34 @@ Roe keeps your site safe in layers, so a single mishap is never the whole story:
 
 You don't need to do much, but two habits make recovery simple:
 
-1. **Set a backup passphrase.** On your live site, open **Admin → Site Sync** and set a backup passphrase. This is what locks — and later unlocks — your encrypted database backups. Keep it somewhere safe; a password manager is ideal.
-2. **Sync now and then.** Each [Sync with Live](/documentation/roe/site-sync) refreshes the copy on your server and captures a fresh database backup. Syncing regularly keeps your safety net current. Roe will let you know with a small orange dot when there are changes that have not been synced.
+1. **Set a backup passphrase.** On your live site, open [Admin → Site Sync](/admin/site_sync) and set a backup passphrase. This locks — and later unlocks — your encrypted database backups. Keep it somewhere safe; a password manager is ideal.
+2. **Sync now and then.** Each [Sync with Live](/documentation/roe/site-sync) refreshes the copy on your server and captures a fresh database backup. Syncing regularly keeps your safety net current. Roe shows a small orange dot when there are changes that haven't been synced.
 
 With those in place, the sections below are simply here if you ever need them.
 
 ## Restore something you deleted or changed
 
-1. Open your Roe folder in your computer
-2. Find your `backups/` folder
-3. Open it and look for the most recent version you have backuped up
-4. Move the file to the same folder under `site/`
+1. Open your Roe folder on your computer.
+2. Find your `backups/` folder.
+3. Open it and look for the most recent backed-up version.
+4. Copy the file back to the same folder under `site/`.
 
-### You can also restore and entire local backup:
+### Restore an entire local backup
 
-1. Open **Admin → Site Sync** and choose the **Backups** tab.
+1. Open [Admin → Site Sync](/admin/site_sync) and choose the **Backups** tab.
 2. Under **Local Backups**, find the snapshot from before the change.
 3. Click **Restore** next to it.
-   Roe snapshots your current `/site` first, as a safety net, then restores the older copy.
+   Roe snapshots your current `/site` first as a safety net, then restores the older copy.
 
-If your live site still has the good version, you can also just **Sync with Live** to pull it back.
+If your live site still has the good version, you can also just `SYNC WITH LIVE` to pull it back.
 
 ## Rebuild on a new computer
 
 Lost the machine Roe was on? Your live site still has everything since your last sync. To set up again:
 
 1. [Install Roe](/documentation/roe/guide-installation) on the new computer.
-2. **Reconnect to your live site.** Open **Admin → Site Sync** and set up the connection: enter your live site's address, then make the sync token match on both ends. Your fresh install already has its own token — copy it into your live site's Site Sync settings so both sides share the same one. See [Site Sync → Setup](/documentation/roe/site-sync#setup) for the walkthrough.
-3. **Sync with Live** to pull your content back down.
+2. **Reconnect to your live site.** Open [Admin → Site Sync](/admin/site_sync) and set up the connection: enter your live site's address, then make the sync token match on both ends. Your fresh install already has its own token — copy it into your live site's Site Sync settings so both sides share the same one. See [Site Sync → Setup](/documentation/roe/site-sync#setup) for the walkthrough.
+3. Click `SYNC WITH LIVE` to pull your content back down.
 
 Your writing and media come home from the live copy, and you're back where you left off.
 
@@ -70,7 +71,7 @@ Your writing and media come home from the live copy, and you're back where you l
 
 If your live site's database is ever damaged or lost — important data (members, payments, newsletter history) lives there — restore it from one of the encrypted backups:
 
-1. On your **local** Roe, open **Admin → Site Sync → Backups** and choose the **Public/Live Site Backups** tab.
+1. On your **local** Roe, open [Admin → Site Sync](/admin/site_sync) → **Backups** and choose the **Public/Live Site Backups** tab.
 2. Find the backup you want and click **Download .enc**.
 3. Open **Site Sync** on your **live** site, click **RESTORE DATABASE…**, and upload the file you downloaded.
 

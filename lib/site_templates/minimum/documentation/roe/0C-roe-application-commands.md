@@ -3,6 +3,10 @@ title: Roe App Commands
 status: published
 tags: guide
 url_name: roe-application-commands
+related:
+  - guide-installation
+  - roe-requirements
+  - stripe
 ---
 
 ##### Related documentation
@@ -17,7 +21,7 @@ template: links
 
 ## Global Roe Commands
 
-Type `roe` and hit `return` in any terminal window and you'll see a list of roe commands. Here is the pattern:
+Type `roe` and press `return` in any Terminal window to see the full list of commands. Every command follows this pattern:
 
 ```bash
 roe <command> [name | --all]
@@ -65,7 +69,7 @@ roe start --all
 - Site names come from your folder name: "The Briefcase" becomes `the-briefcase`.
 - Tab completion for commands and site names is set up when you register a site. To check whether it's working or set it up by hand, run `roe completion --zsh` (or `--bash`) — Roe tells you if it's already set up, or offers to install it and shows you exactly where.
 
-<mark>Note:</mark> If you see `command not found`, do the following:
+==Note:== If you see `command not found`, do the following:
 
 - Open your Roe folder in the terminal: [instructions](/documentation/roe/0-how-to-start-the-roe-app#start-roe)
 - Type this command: `./roe.sh register` and hit `return` to register this Roe site and install the global `roe` command.
@@ -88,7 +92,7 @@ Then it starts forwarding Stripe's test events to your running site. Leave it ru
 
 ### Adding your test key
 
-For local testing, `roe stripe` asks for a **test key** in the Terminal. Create a restricted key in a test sandbox on (Stripe → Developers → API keys → Create restricted key), copy it, and paste it when `roe stripe` prompts. `roe stripe` uses the Stripe CLI's `listen` command, so your local  site (which is not on the public internet) can recieve updates from Stripe
+For local testing, `roe stripe` asks for a **test key** in the Terminal. Create a restricted key in a test sandbox (Stripe → Developers → API keys → Create restricted key), copy it, and paste it when `roe stripe` prompts. `roe stripe` uses the Stripe CLI's `listen` command so your local site — which isn't on the public internet — can receive updates from Stripe.
 
 Your key only needs to be entered once; it's kept with the site and reused next time.
 

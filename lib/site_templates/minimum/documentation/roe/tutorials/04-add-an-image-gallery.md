@@ -29,8 +29,8 @@ You created a simple gallery in the last tutorial by adding this:
 
 1. In the editor, select the 3 images you added and click the `GALLERY` button.
 2. Select `Display as carousel?`
-3. Click `INSERT` this
-4. This will wrap the simple gallery in a code block like this:
+3. Click `INSERT`.
+4. This wraps the simple gallery in a code block like this:
     ````markdown
     ```gallery
     ![The Apartment Pixel Art](/media/images/apt-pixel-art.png)

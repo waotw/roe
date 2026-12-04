@@ -3,6 +3,11 @@ title: Cards
 status: published
 url_name: cards
 tags: roe-anji
+related:
+  - roeanji
+  - settings-cards
+  - the-editor
+  - collections
 ---
 
 ##### Related documentation
@@ -22,7 +27,7 @@ text: This is an aside which is adding some helpful info about this paragraph.
 
 Cards use a similar syntax to [Collections](/documentation/roe/collections) and allow you to embed styled elements directly in a Markdown file: [pullquote ↓](#pull-quote), [post link ↓](#post-link), [aside ↓](#aside), [product link ↓](#product-link), [player ↓](#player).
 
-To make things a bit easier, each card `type` has it's own defaults. The card defaults can be edited in [Admin/Settings](/admin/configs/cards/edit).
+To make things easier, each card `type` has its own defaults. Edit them in [Admin → Settings → Cards](/admin/configs/cards/edit).
 
 Use the `CARD ▼` button in The Editor to add a card without writing the block by hand. Choose a card type and its fields appear — fill in the ones you want (blanks are left out) and it drops the finished `card` block at your cursor. It won't insert until the required fields are filled, helps avoid broken cards. For `post-link` and `product-link` cards, the `post`/`product` field is a search box: start typing, pick the item, and the card pulls in its title, image, and other details automatically; shown as the placeholders which can be overwritten.
 
@@ -77,7 +82,7 @@ attribution: great philosopher
 ### position
 (default: `center`)
 
-You can also use `position` parameter: `left`, `right`. This allows the pullquote to be amoung the text and have the text flow around it. Like this: (try resizing the window to see how it flows.)
+You can also set `position` to `left` or `right` so the pullquote sits among the text and body text wraps around it (resize the window to see how it flows):
 
 ---
 
@@ -147,7 +152,7 @@ post: welcome
 
 ### Options
 
-<mark>Note:</mark> Most of these are not required. You can just use: `type:`, `post:`, these are here if you want to customize. As long as you add a `post:` option, it will pull all the info from the post. But you can override that if you like.
+==Note:== Most of these are not required. You can just use: `type:`, `post:`, these are here if you want to customize. As long as you add a `post:` option, it will pull all the info from the post. But you can override that if you like.
 
 | Option | Required | Description |
 |--------|----------|-------------|
@@ -227,17 +232,17 @@ excerpt: Example of full collection
 link_text: Read more…
 ```
 
-<mark>Note:</mark> when you add `style: small`, `style: mediuam` or `style: large` this adds a CSS class to the element so that you can style it however you like. You could use `style: featured` if you like and use CSS to style the `post-link-featured` card.
+==Note:== Setting `style: small`, `style: medium`, or `style: large` adds a CSS class to the card so you can style it however you like. You can also use a custom name such as `style: featured` and style `.post-link-featured` in your CSS.
 
 ## Aside
 
-Asides allow you to add notes "next to" the content of the text. The syntax is similar to other cards. You can create an Aside with: just [text](#just-text), [image](#just-image), [both](#both). You can also add [links](#and-an-aside-can-use-links)
+Asides place notes next to your body text. You can build an Aside with [just text](#just-text-example), [just an image](#just-image-example), or [both](#image-text-example), and you can add [links](#asides-can-use-links-example).
 
 ### Options
 
-Add an image, some text, or both, and point the whole card somewhere with `link_url:` if you'd like to.
+Add an image, some text, or both, and point the whole card somewhere with `link_url:` if you'd like.
 
-`text:` had full markdown support. It will grab everything between: `text:` and the next option such as `image:` or the closing backticks. See examples below.
+`text:` has full Markdown support. It reads everything between `text:` and the next option (such as `image:`) or the closing backticks. See the examples below.
 
 | Option | Required | Description |
 |--------|----------|-------------|
@@ -248,7 +253,7 @@ Add an image, some text, or both, and point the whole card somewhere with `link_
 
 ### Just Text (example)
 
-<mark>Note: the aside will be next to the paragraph immediately below it:</mark>
+==Note: the aside will be next to the paragraph immediately below it:==
 
 ````markdown
 ```card
@@ -270,7 +275,7 @@ You wait and see, Mr. Caruthers, I will be mayor and I'll be the most powerful m
 
 ---
 
-↑ <mark>Try different browser widths to see how it interacts</mark>
+↑ ==Try different browser widths to see how it interacts==
 
 ### Just Image (example)
 
@@ -364,7 +369,7 @@ You wait and see, Mr. Caruthers, I will be mayor and I'll be the most powerful m
 
 ## Product Link
 
-<mark>Store only:</mark> Product Link cards need the **Store** feature turned on. If you haven't enabled it yet, go to [Admin → Settings](/admin/configs) and click **Enable Store** — until then, `product-link` won't show up in the `CARD ▼` menu.
+==Store only:== Product Link cards need the **Store** feature turned on. If you haven't enabled it yet, go to [Admin → Settings](/admin/configs) and click **Enable Store** — until then, `product-link` won't show up in the `CARD ▼` menu.
 
 A Product Link works just like a [Post Link](#post-link), but points at a product in your store. Add a `product` and the card pulls in its title, price, image, and description automatically — you only fill in what you want to override.
 
@@ -463,4 +468,4 @@ A playlist with no player links each row to its post. The post opens and starts 
 
 ### On older themes
 
-The player's look comes from your theme. A theme without the player styles gets the browser's own audio controls instead, so the audio still plays. Update the theme in [Admin → Updates](/admin/updates) to get the full player.
+The player's look comes from your theme. A theme without the player styles gets the browser's own audio controls instead, so the audio still plays. Update the theme in [Admin → Themes](/admin/themes) to get the full player.

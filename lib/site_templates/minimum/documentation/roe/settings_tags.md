@@ -5,6 +5,8 @@ status: published
 tags: settings
 related:
   - posts
+  - pages
+  - collections
 ---
 
 ##### Related documentation
@@ -18,11 +20,15 @@ template: links
 
 # Edit your Tags
 
-You can see all the tags you've used across Roe on this page.
+Manage every tag used across your site in [Admin → Settings → Tags](/admin/tags).
 
-- Clicking on the count will show you all the posts, pages, products or docs using that tag.
-- You can rename a tag here and it will be renamed across all your files.
-- Renaming one tag to another tag that already exists will merge them. If there are 2 posts with the tag `all-music` and 5 posts with the tag `music` and you rename `all-music` to `music`, there will now be 7 posts with the tag `music`.
-- You can delete a tag here and it will be removed from all your files.
-- You can create tags here, any unused tags will show a 0 count and there will be a mention of all unused tags under the table
-- If you use the tag `music` on one post and then use `Music` on another post, these will be listed as individual tags. You can solve this by renaming `Music` to `music` which will make all posts using `Music` now use `music`.
+- **See where a tag is used:** click its count to list every post, page, product, or doc carrying that tag.
+- **Rename a tag:** renaming updates the tag across every file that uses it.
+- **Merge tags:** rename one tag to an existing tag's name. For example, renaming `all-music` (2 posts) to `music` (5 posts) merges them into 7 posts tagged `music`.
+- **Delete a tag:** removing a tag strips it from every file.
+- **Create a tag:** new or unused tags show a `0` count and appear in the unused tags list below the table.
+- **Fix case differences:** `music` and `Music` are listed as separate tags. Rename `Music` to `music` to unify them across your files.
+
+## Styling by tag
+
+Every post, page, product, and doc carries a `tag-<name>` CSS class on its outer element for each of its tags (lowercased and hyphenated, so `Sound Journal` becomes `.tag-sound-journal`). You can target these classes in your [theme CSS](/documentation/roe/themes) to style tagged items differently.

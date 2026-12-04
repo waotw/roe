@@ -5,6 +5,8 @@ url_name: postmark
 tags: integration
 related:
   - members
+  - newsletters
+  - settings-members
 ---
 
 ##### Related documentation
@@ -20,17 +22,17 @@ template: links
 
 Postmark is how Roe sends email. That covers two different things:
 
-- **Sign-in links and confirmations**, used by the Members feature if emails is enabled (the default).
+- **Sign-in links and confirmations**, used by the Members feature when email is enabled (the default).
 - **Newsletters**, if you turn them on.
 
-<mark>Note:</mark> Email is optional for Members. If you've turned email off and your members sign in with a password instead, Roe sends no sign-in mail and you only need Postmark if you want to send Newsletters. See [Members → How Members Sign In](/documentation/roe/members#how-members-sign-in).
+==Note:== Email is optional for Members. If you've turned email off and your members sign in with a password instead, Roe sends no sign-in mail and you only need Postmark if you want to send Newsletters. See [Members → How Members Sign In](/documentation/roe/members#how-members-sign-in).
 
 #### Before Postmark
 
 Postmark is a paid service; you can see pricing here: [Postmark Pricing](https://postmarkapp.com/pricing). Using Postmark is only recommended if you want to run your Newsletter from Roe. Roe's Member feature allows [sign-in with or without email](/documentation/roe/members#how-members-sign-in).
 
-1. You'll need to enale the Members feature, go to: [Settings](/admin/configs) and click `ENABLE MEMBERS`. Postmark appears in your settings as soon as Members is on — you don't need Newsletters for it. Turn Newsletters on separately if you want to send posts to your list.
-2. You'll want to make sure that you've added Author Email to: [Settings → site.yml](/admin/configs/site/edit). This is the email address that will be used by Postmark.
+1. Enable Members in [Admin → Settings](/admin/configs) by clicking `ENABLE MEMBERS`. Postmark appears in Settings as soon as Members is on — you only need to turn on Newsletters if you also plan to send posts to your list.
+2. Set **Author Email** in [Admin → Settings → site.yml](/admin/configs/site/edit). Postmark sends from this address.
 
 ## 1. Setting up your Postmark account
 

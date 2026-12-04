@@ -5,6 +5,9 @@ url_name: galleries
 tags: roe-anji
 related:
   - roeanji
+  - media
+  - image-optimization
+  - the-editor
 ---
 
 ##### Related documentation
@@ -18,27 +21,27 @@ template: links
 
 # Images & Image Galleries
 
-Roe makes it really easy to create image galleries in Posts or Pages with Markdown. All gallery images have a light-box feature automatically (click to enlarge) with a [carousel/slideshow](#carousel-slideshow) options as well.
+Roe makes it easy to create image galleries in Posts or Pages with Markdown. Every gallery image opens in a lightbox when clicked, and you can switch any gallery to a [carousel/slideshow](#carousel-slideshow).
 
 ## Uploading Images
 
-In order to add images to your Post/Pages, you'll need to upload them. There are 2 ways to do this:
+To add images to your Posts or Pages, upload them in either of two ways:
 
 ### `MEDIA ▼` button in The Editor
 
-Opens a media browser in the editor and you can insert media directly at your cursor.
+Opens a media browser in the editor so you can insert media directly at your cursor.
 
 ### [Admin → Media](/admin/medium/browse)
 
 On this page, you can:
 
-- rename the file (double click on the name)
-- `COPY URL` - this is gives you the `path` you need to use images in Cards and Settings.
-- `MARKDOWN LINK` - this is the exact syntax you need to add that image to a Post/Page.
+- Rename a file (double-click the name).
+- `COPY URL` — copies the `path` you need for images in Cards and Settings.
+- `MARKDOWN LINK` — copies the exact Markdown syntax to paste into a Post or Page.
 
-## Just one image, on it's lonesome
+## Just one image, on its lonesome
 
-If you want an image on it's own, just use a standard Markdown image:
+For a single image on its own, use standard Markdown:
 
 ```markdown
 ![Image 1](/media/images/photo1.jpg)
@@ -62,7 +65,7 @@ When you place 2 or more images consecutively (without blank lines between them)
 ![house on ilkley moore](/media/images/old_plane.jpg)
 ![house on ilkley moore](/media/images/old_plane.jpg)
 
-<mark>Note:</mark> This won't work inside of a footnote. If you're inside a footnote, use the Fancy Gallery syntax by wrapping the images in a `gallery` block ↓
+==Note:== This won't work inside of a footnote. If you're inside a footnote, use the Fancy Gallery syntax by wrapping the images in a `gallery` block ↓
 
 ````markdown
 ```gallery
@@ -107,7 +110,7 @@ This allows you to do some fancy things such as…
 
 ## Featured/Hero Image
 
-If you want an image to be full-width, just put it on it's own line like so ↓
+To make an image full-width, put it on its own line with a blank line below it:
 
 ````markdown
 ```gallery
@@ -130,11 +133,11 @@ If you want an image to be full-width, just put it on it's own line like so ↓
 ```
 
 - Row 1: 1 image (full width)
-- Row 3: 3 images (33% width each)
+- Row 2: 3 images (33% width each)
 
 ## Carousel (slideshow)
 
-Instead of a grid, add `slideshow: true` at the bottom of the gallery to make it carousel/slideshow like so ↓
+Instead of a grid, add `slideshow: true` at the bottom of the gallery to make it a carousel/slideshow:
 
 ````markdown
 ```gallery
@@ -162,7 +165,7 @@ Add captions to any image using this syntax `(*caption-here*)` immediately after
 
 ````markdown
 ```gallery
-![house on ilkley moore](/old_plane.jpg)(*House on Ilkley Moore*)
+![house on ilkley moore](/media/images/old_plane.jpg)(*House on Ilkley Moore*)
 ```
 ````
 
@@ -235,7 +238,7 @@ Let's create a Gallery with 3 rows and captions. We'll have:
 - 2 on the bottom
 - all with captions
 
-Here is to the code to achieve that:
+Here is the code to achieve that:
 
 ````markdown
 ```gallery

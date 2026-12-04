@@ -5,6 +5,9 @@ url_name: guide-installation
 tags: guide, getting-started
 related:
   - getting-started-with-roe
+  - how-roe-works
+  - roe-requirements
+  - roe-application-commands
 ---
 
 ##### Related documentation
@@ -26,7 +29,7 @@ Roe will install the tools it needs to run. It only does this once. After that, 
 
 ### Mac and Linux
 
- open Terminal and run:
+Open Terminal and run:
 
 ```bash
 cd ~ && curl -fsSL https://go-roe.com/install | bash
@@ -42,7 +45,7 @@ irm https://go-roe.com/install.ps1 | iex
 
 Then follow the prompts. Details for each operating system below: [macOS](#macos), [Linux](#linux) and [Windows](#windows).
 
-==Note:== If you stop partway through the installation, don't run the one-line command again: it downloads a new Roe folder. Instead, open the Roe folder in your Terminal, [instructions below](#install-roe-manually), and run `./roe.sh install`. This will pick up the installation and skip what was already done.
+==Note:== If you stop partway through the installation, don't run the one-line command again — it downloads a new Roe folder. Instead, open the Roe folder in Terminal (see [Install Roe manually](#install-roe-manually)) and run `./roe.sh install`. It picks up where you left off and skips what's already done.
 
 ### What the installer does
 
@@ -71,7 +74,7 @@ Roe runs on Windows inside **WSL**, a Linux system built into Windows 10 and 11.
 
 - **Opening PowerShell as Administrator:** press the `Windows` key, type `powershell`, right-click **Windows PowerShell**, choose `Run as administrator`, then click `Yes`.
 - **Restart:** if WSL isn't installed yet, Windows needs a restart. Restart, then run the same command again.
-- **Linux username:** the first time Linux starts, it asks for a username and password. They're only used inside Linux. <mark>Write the password down.</mark> The installer asks for it when installing tools.
+- **Linux username:** the first time Linux starts, it asks for a username and password. They're only used inside Linux. ==Write the password down.== The installer asks for it when installing tools.
 - **Your site's address:** Roe shows a line to add to your Windows hosts file (`C:\Windows\System32\drivers\etc\hosts`, opened as Administrator). Until you add it, use `http://localhost:3000`.
 
 #### Where your files are

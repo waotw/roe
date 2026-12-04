@@ -38,7 +38,7 @@ A very simple website often consists of a few pages with some text and images. W
     - This Collection shows your `posts` under the heading `All posts`.
 4. Check the preview and you'll see a list of all the posts you have. Right now it's probably just the welcome post, unless you created your own.
 5. In the collection, change `template: list` to `template: compact` and check the preview to see how it changes what the collection renders.
-6. Let's create a new post in the next tutorial and you'll see it show up in this Collection.
+6. Create a new post in the next tutorial to see it show up in this Collection. For all collection options, see [Collections](/documentation/roe/collections).
 
 ##### Next tutorial
 ```collection

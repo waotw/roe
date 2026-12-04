@@ -5,6 +5,8 @@ url_name: roe-search
 tags: roe-anji
 related:
   - roeanji
+  - settings-content
+  - collections
 ---
 
 ##### Related documentation
@@ -28,13 +30,13 @@ You *do not* have to configure any of these. Search works out of the box. These 
 
 ### Site-wide settings
 
-Set these in [Admin → Settings → Search](/admin/configs/site/edit) (or directly in `site.yml`).
+Set these in [Admin → Settings → Content](/admin/configs/content/edit) (or directly in `content.yml`).
 
 | Option | Description |
 |--------|-------------|
 | Include all pages in search | `unchecked = false` (default) only pages linked in your header/footer.<br>`checked = true` every published page. |
-| Roe's documentation |`local` (default) excludes Roe's documentation from from your live site and search.<br>`published` include it in your live site.<br>`searchable` include it in your site and search |
-| Show results before typing | `unchecked = false` (default) no results when search is opened<br>`checked = true` see results first, then filter as you type. |
+| Roe's documentation | `local` (default) excludes Roe's documentation from your live site and search.<br>`published` includes it in your live site.<br>`searchable` includes it in your site and search. |
+| Show results before typing | `unchecked = false` (default) no results when search is opened.<br>`checked = true` shows results first, then filters as you type. |
 
 ### What is in search results
 
@@ -78,7 +80,7 @@ A scope is any combination of:
 |------|--------|
 | Sources | `posts`, `pages`, `documentation`, `products` |
 | Post types | `article`, `audio`, `video`, `podcast` (and any custom types) |
-| Tags | include `tags: music`, or exclude`tags: -music` |
+| Tags | include `tags: music`, or exclude `tags: -music` |
 
 ### Page-level scope
 

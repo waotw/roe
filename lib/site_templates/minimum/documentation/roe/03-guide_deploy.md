@@ -5,6 +5,9 @@ url_name: guide-deploy
 tags: guide, deploy
 related:
   - site-sync
+  - settings-deployment
+  - troubleshoot-deployment
+  - how-to-publish-your-roe-site
 ---
 
 ##### Related documentation
@@ -29,11 +32,11 @@ Roe supports two deployment options: **[Fly.io](https://fly.io)** (recommended f
 
 Both routes use Docker images under the hood, but Fly removes most of the server-side setup work — no SSH keys, no Docker Hub account, no provisioning. If you're not sure which to pick, start with Fly.
 
-This document covers Fly.io first, then Kamal + DigitalOcean (for a specific host walk-through)
+This guide covers Fly.io first, then Kamal + DigitalOcean (as a step-by-step example).
 
-### For any deploy target:
+### Before you deploy
 
-- Good idea to add your **site URL** set in [Settings → site.yml](/admin/configs/site/edit) (e.g. `https://yoursite.com`).
+- Set your **Site URL** in [Admin → Settings → site.yml](/admin/configs/site/edit) (for example, `https://yoursite.com`).
 
 ## Fly.io
 
@@ -127,10 +130,10 @@ The first deploy ships the Rails app but not your `/site` folder (your content).
 
 1. On your local admin, go to [Admin → Site Sync](/admin/site_sync).
 2. The Live Site URL field will be pre-filled with your `https://site-name-roe.fly.dev` address. If not, paste it in and click `SAVE SETTINGS`.
-3. Come back to Roe and click `REFRESH SYNC STATUS` at the top. You should see "Last contact with Live site: less than a minute ago" — that confirms the API connection works.
-4. Type `LIVE` to confirm and click `PUSH TO LIVE`.
+3. Click `REFRESH SYNC STATUS` at the top. You should see "Last contact with Live site: less than a minute ago" — that confirms the connection works.
+4. Click `SYNC WITH LIVE`.
 
-The first time you do this, it might take a little bit but future syncs will be much faster as there will be less to sync. The page will auto-refresh as your site syncs and let you know when it's finished. Reload your live site to see everything.
+The first sync can take a few minutes, depending on how much media you have. Later syncs are much faster because Roe only transfers changed files. The page refreshes as it runs and lets you know when it finishes. Reload your live site to see everything.
 
 ### Custom Domain and SSL
 
@@ -224,17 +227,17 @@ Sign in at `http://<your-droplet-ip>/admin` using the same email and password yo
 The first deploy ships the Rails app but not your `/site` folder (your content). Send your local content to the live site via Site Sync:
 
 1. On your local admin, go to [Admin → Site Sync](/admin/site_sync).
-2. The Live Site URL field will be pre-filled with your Site URL. If you haven't setup a custom domain for DigitalOcean yet, use `<your-droplet-ip>` address for now and paste it here.
-3. Come back to Roe and click `REFRESH SYNC STATUS` at the top. You should see "Last contact with Live site: less than a minute ago" — that confirms the API connection works.
-4. Type `LIVE` to confirm and click `PUSH TO LIVE`.
+2. The Live Site URL field will be pre-filled with your Site URL. If you haven't set up a custom domain for DigitalOcean yet, paste `http://<your-droplet-ip>` here for now.
+3. Click `REFRESH SYNC STATUS` at the top. You should see "Last contact with Live site: less than a minute ago" — that confirms the connection works.
+4. Click `SYNC WITH LIVE`.
 
-The first time you do this, it might take a little bit but future syncs will be much faster as there will be less to sync. The page will auto-refresh as your site syncs and let you know when it's finished. Reload your live site to see everything.
+The first sync can take a few minutes, depending on how much media you have. Later syncs are much faster because Roe only transfers changed files. The page refreshes as it runs and lets you know when it finishes. Reload your live site to see everything.
 
 ### Custom Domain and SSL (when ready)
 
-For your first deploy you can run on the droplet's IP over plain HTTP. When you have a domain ready: follow these DigitalOcean's (or your host's) instructions for setting up a custom domain: [How to add Custom Domains](https://docs.digitalocean.com/products/networking/dns/how-to/add-domains/)
+For your first deploy you can run on the droplet's IP over plain HTTP. When you have a domain ready, follow DigitalOcean's (or your host's) instructions for setting up a custom domain: [How to add Custom Domains](https://docs.digitalocean.com/products/networking/dns/how-to/add-domains/).
 
-Once you have your custom domain pointed at your Droplet, you should add this to your Kamal → Custom domain at [Settings → deploy.yml](/admin/configs/deploy/edit)
+Once your custom domain points at your Droplet, add it under **Kamal → Custom domain** in [Admin → Settings → deploy.yml](/admin/configs/deploy/edit).
 
 ### Going Forward: Routine Deploys
 

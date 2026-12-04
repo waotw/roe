@@ -2,6 +2,12 @@
 title: Products
 status: published
 tags: content
+related:
+  - store
+  - snipcart
+  - metadata-properties
+  - collections
+  - cards
 ---
 
 ##### Related documentation
@@ -15,7 +21,7 @@ template: links
 
 # Products in Roe
 
-Products are items you sell through your site using the [Store](/documentation/roe/store) feature. Each Products is a [Markdown](/documentation/roe/glossary/#markdown) file (like Pages and Posts) with metadata for price, SKU, and more.
+Products are items you sell through your site using the [Store](/documentation/roe/store) feature. Each Product is a [Markdown](/documentation/roe/glossary#markdown) file (like Pages and Posts) with metadata for price, SKU, and more.
 
 ##### Before Products
 
@@ -73,11 +79,7 @@ You can copy this into your custom page, replace `<category-name>` with your cat
 
 ## Apply tags to multiple products
 
-On the Products page, there is a `SELECT` button:
-
-- Select multiple products
-- Click `TAGS ▼`
-- Add or remove tags from all selected products.
+On the [Products](/admin/products) page, click `SELECT` to select multiple products and use `TAGS ▼` to add or remove tags, or `PUBLISH SELECTED` to publish ready drafts. The Products list shows the same `Draft !` and published `⚠` warnings as Posts — see [Managing the Posts list](/documentation/roe/posts#managing-the-posts-list).
 
 ## Digital goods
 
@@ -108,7 +110,7 @@ In [Collections](/documentation/roe/collections#products) with `groups: enabled`
 
 ## SKUs
 
-Every product needs a SKU (Stock Keeping Unit) — a unique code that Snipcart uses to identify the item at checkout. <mark>Once a product is live and someone has bought it, don't change its SKU:</mark> doing so breaks the link to past orders.
+Every product needs a SKU (Stock Keeping Unit) — a unique code that Snipcart uses to identify the item at checkout. ==Once a product is live and someone has bought it, don't change its SKU:== doing so breaks the link to past orders.
 
 Roe includes a SKU generator to help you create standardized SKUs.
 

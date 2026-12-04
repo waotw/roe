@@ -6,6 +6,9 @@ url_name: media
 tags: content
 related:
   - the-editor
+  - image-optimization
+  - video-optimization
+  - paid-content
 ---
 
 ##### Related documentation
@@ -54,9 +57,9 @@ Roe keeps track of where each media file is used. The **Used in** list on each f
 
 ### Audiences
 
-When a post or page has `audience: paid`, the files referenced in that post/page are private: only `paid` members or site owners that are signed in can access the files — see [Paid content](/documentation/roe/paid-content#files-behind-paid-content) for more information. 
+When a post or page has `audience: paid`, the files referenced in that post or page are private: only `paid` members or signed-in site owners can access them — see [Paid Content](/documentation/roe/paid-content#media-files-and-paid-content) for more information.
 
-<mark>Note:</mark> If a file is referenced in a post/page that has `audience: everyone` and that same file shows up in a post/page that has `audience: paid`, that file will be visible publically.
+==Note:== If a file is referenced in a post or page with `audience: everyone` and also in one with `audience: paid`, that file stays visible publicly.
 
 The media browser has two toggles to show paid and free files:
 

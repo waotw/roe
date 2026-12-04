@@ -2,19 +2,33 @@
 title: Themes
 status: published
 tags: admin
+related:
+  - settings-custom-fonts
+  - custom-code
+  - layouts
+  - global-settings
 ---
+
+##### Related documentation
+
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
 
 # Themes
 
 A theme controls how your site looks — its colors, fonts, spacing, and layout. Each theme is a single CSS file with a set of variables at the top for the changes you'll make most often. Adjust those variables to restyle your site in seconds, or edit the CSS directly when you want full control.
 
-<mark>Note: custom fonts are handled separately, under Settings → Fonts.</mark>
+==Note:== Custom fonts are handled separately, under [Settings → Fonts](/admin/configs/fonts/edit).
 
 ## How themes work
 
-**Built-in themes.** Roe ships with a curated set of themes. Preview any of them before you activate. When you activate a theme, Roe makes it live and copies its file into your site's theme folder, where you can edit it. Change your active theme anytime under Settings → Site → Theme.
+**Built-in themes.** Roe ships with a curated set of themes. Preview any of them before you activate. When you activate a theme in [Admin → Themes](/admin/themes), Roe makes it live and copies its file into your site's `theme/` folder. You can also change your active theme anytime under [Settings → Site → Theme](/admin/configs/site/edit).
 
-**Editing.** Every theme is just a CSS file. Edit it live in Roe (Admin → Themes → `EDIT CSS`), or open the file in any text editor and save. Your edits stick when you switch between themes.
+**Editing.** Every theme is just a CSS file. Edit it live in Roe ([Admin → Themes](/admin/themes) → `EDIT CSS`), or open the file in any text editor and save. Your edits stick when you switch between themes.
 
 **Reverting.** Changed a built-in theme and want the original back? Open `EDIT CSS` and click `RESET TO ORIGINAL`. Roe restores the bundled version. You'll have the option to save any edits you made to the previous version.
 
@@ -26,16 +40,16 @@ Admin → Themes → `EDIT CSS` opens the editor: the sections of the theme on t
 
 **Preview.** The preview shows your changes as you type, before you save. It opens on the page you last looked at, or the first reference page. The width menu sets the preview's width: the whole pane, a laptop, tablet or phone, or one of the breakpoint widths in the theme, read from its `@media` rules. A width wider than the pane is shown smaller, laid out at the full width. In a narrow window the preview is hidden until you click `PREVIEW`.
 
-**Sections.** The sidebar on the left is a table of contents (see [Sections](#sections)). Click a heading or subheading and it will take you to that part of the file. `HIDE ‹` hides the list into a small bar on the left edge; hover the bar to see open it.
+**Sections.** The sidebar on the left is a table of contents (see [Sections](#sections)). Click a heading or subheading to jump to that part of the file. `HIDE ‹` collapses the list into a thin bar on the left edge; hover over the bar to open it.
 
 **INSPECT.** In the Preview, click `INSPECT`, then click anything in the preview. The editor lists every rule in the theme that affects that element, in the order they appear in the file, and highlights them in the CSS. `PREV` and `NEXT` step through them.
 
 - A rule that applies only on hover or focus, or to `::before` and `::after`, is labelled.
-- Rules inside an `@media` block that aren't currently affecting the element will be greyed out. This could be a rule for phone widths but the preview is desktop.
+- Rules inside an `@media` block that aren't currently affecting the element will be greyed out. This could be a rule for phone widths while the preview is set to desktop.
 - Rules for the same element in another state, such as the play button while playing or a playlist while open, are listed in purple with the condition, for example `when [data-playing="true"]`.
 - Click a variable, such as `--font-mono → THEME VARIABLES, line 38`, to go to where it's set. Change it there to change it everywhere it's used.
 - **Inherited from** lists the text settings, such as color and font, that the element takes from the elements around it.
-- The breadcrumbs at the top shows where the element sits on the page. Clicking them will highlight that element.
+- The breadcrumbs at the top show where the element sits on the page. Clicking one highlights that element.
 
 Shift-click in the preview to use the page as normal while you inspect: press play, open a playlist. The list follows the element's new state.
 
@@ -65,9 +79,9 @@ The fastest way to restyle your site is through the **CSS variables** at the top
 
 `--container-width` = The maximum width of the overall site container.
 
-`--sidebar-width` = Width of the optional site [sidebar](layouts#sidebar) (left or right). <mark>Note: add a sidebar in Layouts → Sidebar and create the file.</mark>
+`--sidebar-width` = Width of the optional site [sidebar](/documentation/roe/layouts#sidebar) (left or right). ==Note:== Add a sidebar in [Admin → Layouts](/admin/layouts) → Sidebar.
 
-`--aside-width` = When an [aside](cards#aside) is present, the main content shifts right by this amount and the aside sits in the space that opens up.
+`--aside-width` = When an [aside](/documentation/roe/cards#aside) is present, the main content shifts right by this amount and the aside sits in the space that opens up.
 
 #### Fine-tuning asides
 
@@ -122,7 +136,7 @@ A single scale for the margins, padding, and gaps used throughout the theme.
 --space-16: 4rem;
 ```
 
-`--space-gallery` = The gap between images in a [gallery](galleries). Lower it for tighter photos, raise it for more breathing room.
+`--space-gallery` = The gap between images in a [gallery](/documentation/roe/galleries). Lower it for tighter photos, raise it for more breathing room.
 
 ### Colors
 
@@ -146,7 +160,7 @@ A single scale for the margins, padding, and gaps used throughout the theme.
 Most of these explain themselves. A few worth calling out:
 
 - `--color-link` sets normal link color and `--color-visited` sets visited links. Give them the same value if you don't want visited links to look different.
-- `--color-link-collection` colors links inside [collections](collections) (posts, pages, products), so you can style them apart from regular text links.
+- `--color-link-collection` colors links inside [collections](/documentation/roe/collections) (posts, pages, products), so you can style them apart from regular text links.
 - `--color-bg-dim` shades subtle areas like alternating table rows and form fields.
 - `--color-highlight-text` sets the background behind highlighted text.
 
@@ -163,7 +177,7 @@ Colors for the player's times and a podcast's subscribe buttons. The rest of the
 
 ## Going further
 
-When the variables aren't enough, edit the full CSS file for a completely custom theme. The class names are semantic, and many are documented in the CSS itself. If a change goes sideways, revert to the original at any time from Admin → Themes → `EDIT CSS`.
+When the variables aren't enough, edit the full CSS file for a completely custom theme. The class names are semantic, and many are documented in the CSS itself. Posts, pages, products, and docs also carry a `tag-<name>` class for each of their tags (see [Styling by tag](/documentation/roe/tags#styling-by-tag)). If a change goes sideways, revert to the original at any time from Admin → Themes → `EDIT CSS`.
 
 ### Sections
 

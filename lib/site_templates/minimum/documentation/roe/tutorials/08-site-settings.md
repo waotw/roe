@@ -19,7 +19,7 @@ template: links
 Your Site Settings hold the basics about your site — its name, its address, and who's behind it. You set them in the Admin; there are no files to edit.
 
 1. Open Roe's [Admin](/admin).
-2. Select `Settings`.
+2. Select [Settings](/admin/configs) → [site.yml](/admin/configs/site/edit).
 3. Fill in your site's details:
     - **Site Title** — the name of your site.
     - **Site URL** — your site's web address, for example `https://example.com`.
@@ -35,5 +35,3 @@ See [Site Settings](/documentation/roe/global-settings) for a description of all
 Now that you have a basic idea of how Roe works, continue building your site. And when you're ready to dive deeper, check out the [full documentation page](/documentation-all).
 
 If you need any help, don't hesitate to reach out: [roe@weareontheweb.com](mailto:roe@weareontheweb.com)
-
-this-that-no-way-zed-party

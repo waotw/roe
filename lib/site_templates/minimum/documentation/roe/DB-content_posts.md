@@ -2,6 +2,14 @@
 title: Posts
 status: published
 tags: content
+related:
+  - pages
+  - metadata-properties
+  - the-editor
+  - collections
+  - tags
+  - podcasts
+  - settings-music
 ---
 
 ##### Related documentation
@@ -15,7 +23,7 @@ template: links
 
 # Posts
 
-At it's core, a Roe website is just a bunch of text files. There are 4 sources of content in Roe: [Pages](/documentation/roe/pages), Posts, [Products](/documentation/roe/products) (if you've enabled the Store) and Documentation.
+At its core, a Roe website is a folder of plain text files. There are 4 sources of content in Roe: [Pages](/documentation/roe/pages), Posts, [Products](/documentation/roe/products) (when the Store is enabled), and Documentation.
 
 Your Post files are in the `/site/posts` folder in your `Roe` folder (where you've installed Roe).
 
@@ -88,7 +96,7 @@ When [Members](/documentation/roe/members) are enabled, posts get an `audience` 
 | `everyone` | Visible to all visitors (default) |
 | `paid` | Only visible to paid members |
 
-<mark>Note:</mark> You can decide if you want paid content to show up in feeds and Collections. You can turn on paid content for everyone here: [Admin → Settings → Members](/admin/configs/members/edit) and they'll see a paid-lock-icon next to paid posts.
+==Note:== You can decide if you want paid content to show up in feeds and Collections. You can turn on paid content for everyone here: [Admin → Settings → Members](/admin/configs/members/edit) and they'll see a paid-lock-icon next to paid posts.
 
 ## Post URLs
 
@@ -107,7 +115,7 @@ url_name: my-very-first-post
 
 ## Collections
 
-Posts are the default source for [Collections](/documentation/roe/collections). You can change the default here: [Settings → Collections](/admin/configs/collections/edit) You can filter collections by:
+Posts are the default source for [Collections](/documentation/roe/collections). You can change the default in [Settings → Collections](/admin/configs/collections/edit). You can filter collections by:
 
 - `post_type` — show only podcasts, articles, etc.
 - `tags` — filter by tags
@@ -135,6 +143,15 @@ You can also manage tags for multiple posts from the [Posts](/admin/posts) page:
 1. Click `SELECT` in the Posts table
 2. Select the posts you want to edit
 3. Click `TAGS ▼` to add or remove tags for the selected items
+
+## Managing the Posts list
+
+The [Posts](/admin/posts) index shows the status of every post and lets you act on several at once:
+
+- **`Draft !` (amber badge)** — this draft is missing required metadata or references a missing media file. Hover the badge to see the exact list of what needs attention.
+- **`⚠` next to `Published`** — the item is live, but something needs attention (such as a missing image or invalid podcast reference). Hover the `⚠` to see why.
+- **`PUBLISH SELECTED`** — after clicking `SELECT` and choosing items, `PUBLISH SELECTED` is always available. It publishes every ready draft in your selection and skips any `Draft !` items that still need attention.
+- **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, sorting, and search still run across all of your posts.
 
 ### Audience on a new post
 

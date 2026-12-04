@@ -6,8 +6,8 @@ tags: about
 
 # File-first approach
 
-This system operates on a file-first architecture. Your content exists as Markdown files in the `content/` directory. The database serves as a cache layer for performance, but the Markdown files are the canonical source of truth.
+Roe stores your content as Markdown files in the `site/` folder. The database acts as a cache for speed, while the Markdown files remain the source of truth.
 
-The admin interface is an editor for these files. You can edit files directly in a text editor or through the admin—both methods work identically. When you save through the admin, it writes to the Markdown file. When you edit the files directly, the system watches for changes and syncs them to the database automatically.
+The admin interface edits those files directly. You can write in a text editor or in the Admin — both work the same way. Saving in the Admin writes to the Markdown file; editing the file directly triggers Roe to sync your changes into the database automatically.
 
-This architecture ensures portability: your content is never locked into a proprietary format.
+Because everything lives in plain files, your content stays portable and is never locked into a proprietary format.

@@ -5,6 +5,10 @@ url_name: payments
 tags: feature
 related:
   - members
+  - stripe
+  - paid-content
+  - settings-members
+  - admin_members
 ---
 
 #### Related documentation
@@ -78,7 +82,7 @@ Donations are a separate flow from paid memberships. Donors don't need an accoun
 
 ### Enabling Donations
 
-1. Go to <mark>Admin → Settings → members.yml</mark>
+1. Go to [Admin → Settings → members.yml](/admin/configs/members/edit)
 2. In the `payments:` section, set `mode: donations` (donations only) or `mode: both` (donations alongside memberships)
 3. Set `donation_amounts:` to the preset buttons you want to offer (default: `[5, 10, 20, 50]`)
 4. Save

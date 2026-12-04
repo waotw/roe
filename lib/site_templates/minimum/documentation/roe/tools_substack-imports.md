@@ -16,7 +16,7 @@ To begin: Go to `Admin → 🛠️ → Substack Imports` & click `NEW IMPORT`
 
 Upload your Substack export ZIP file. You can request an export from your Substack publication's Settings page.
 
-<mark>(note: we don't import any open history into Roe)</mark>
+==(note: we don't import any open history into Roe)==
 
 1. Click `Choose File` and select your ZIP export file.
 2. Click `UPLOAD & CONTINUE`

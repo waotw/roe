@@ -4,7 +4,9 @@ status: published
 tags: deploy, publish, system
 related:
   - guide-deploy
+  - guide-publish
   - site-sync
+  - settings-deployment
 ---
 
 ##### Related documentation

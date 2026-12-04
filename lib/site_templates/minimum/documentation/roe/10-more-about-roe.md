@@ -29,7 +29,7 @@ With Roe you can:
 
 ## Why Should you Use Roe?
 
-It's really fun to use. Most site builders, like Wordpress, Drupal and Substack, are complex, expensive, bloated or they lock you into rigid and restrictive architectures. As you've learned, Roe doesn't do this.
+It's fun to use. Most site builders — like WordPress, Drupal, and Substack — are complex, expensive, bloated, or lock you into rigid architectures. Roe doesn't.
 
 ## How Roe works
 
@@ -77,7 +77,7 @@ You can place a collection almost anywhere — inside a page, a post, or a produ
 
 ### Cards
 
-A card inserts a ready-made content block into a page, such as a pull quote, a highlighted note, or a link to another post. [Learn more about Cards →](cards.md)
+A card inserts a ready-made content block into a page, such as a pull quote, a highlighted note, or a link to another post. [Learn more about Cards →](/documentation/roe/cards)
 
 ### Image galleries
 
@@ -91,7 +91,7 @@ Roe can power much more than a simple website. It also supports:
 - an online store
 - paid memberships
 - podcasts
-- online payments, through Stripe, Snipcart, and Postmark
+- online payments and email through [Stripe](/documentation/roe/stripe), [Snipcart](/documentation/roe/snipcart), and [Postmark](/documentation/roe/postmark)
 
 You can start with a simple website and add these features later, as your needs grow.
 
