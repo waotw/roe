@@ -17,8 +17,15 @@ import { Controller } from "@hotwired/stimulus";
 // saving — a closed tab, a crash — the next visit offers it back.
 export default class extends Controller {
   static targets = [
-    "textarea", "unsavedIndicator", "editorContainer", "saveStatus",
-    "saveAsDialog", "saveAsName", "saveAsFile", "saveAsError", "draftBanner",
+    "textarea",
+    "unsavedIndicator",
+    "editorContainer",
+    "saveStatus",
+    "saveAsDialog",
+    "saveAsName",
+    "saveAsFile",
+    "saveAsError",
+    "draftBanner",
   ];
   static values = { themeName: String, highlight: String, saveAsUrl: String };
 
@@ -39,7 +46,10 @@ export default class extends Controller {
     try {
       editor = await import("theme_editor/editor");
     } catch (error) {
-      console.error("The theme editor couldn't load; using the plain text box.", error);
+      console.error(
+        "The theme editor couldn't load; using the plain text box.",
+        error,
+      );
       return;
     }
     if (!this.element.isConnected) return;
@@ -57,8 +67,10 @@ export default class extends Controller {
     this.element.cssEditor = {
       view: this.view,
       text: () => this.view.state.doc.toString(),
-      reveal: (from, to, options) => editor.revealRange(this.view, from, to, options),
-      setInspectRanges: (ranges) => this.view.dispatch({ effects: editor.setInspectRanges.of(ranges) }),
+      reveal: (from, to, options) =>
+        editor.revealRange(this.view, from, to, options),
+      setInspectRanges: (ranges) =>
+        this.view.dispatch({ effects: editor.setInspectRanges.of(ranges) }),
     };
     this.dispatch("ready", { detail: { view: this.view } });
     this.offerDraft();
@@ -78,7 +90,9 @@ export default class extends Controller {
   }
 
   text() {
-    return this.view ? this.view.state.doc.toString() : this.textareaTarget.value;
+    return this.view
+      ? this.view.state.doc.toString()
+      : this.textareaTarget.value;
   }
 
   // Arriving from a media file's "Used in" link (?highlight=/media/...):
@@ -86,11 +100,15 @@ export default class extends Controller {
   // comment is skipped — the Media page doesn't count those as uses.
   highlightReference(path) {
     const text = this.text();
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => " ".repeat(comment.length));
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+      " ".repeat(comment.length),
+    );
     let at = code.indexOf(path);
     if (at === -1) at = text.indexOf(path);
     if (at === -1) return;
-    this.editorModule.revealRange(this.view, at, at + path.length, { select: true });
+    this.editorModule.revealRange(this.view, at, at + path.length, {
+      select: true,
+    });
     this.view.focus();
   }
 
@@ -122,11 +140,12 @@ export default class extends Controller {
         headers: { Accept: "application/json" },
         credentials: "same-origin",
       });
-      const result = response.headers.get("Content-Type")?.includes("application/json")
+      const result = response.headers
+        .get("Content-Type")
+        ?.includes("application/json")
         ? await response.json()
         : null;
 
-      // COPY: save messages
       if (response.ok && result?.saved) {
         this.originalContent = content;
         this.draftBaseline = fingerprint(content);
@@ -139,10 +158,16 @@ export default class extends Controller {
         this.showSaveStatus(`Not saved: ${result.error}`, "text-red-700");
       } else {
         // Not JSON back: usually the sign-in page, after the session ran out.
-        this.showSaveStatus("Not saved — you may have been signed out. Sign in in another tab, then save again.", "text-red-700");
+        this.showSaveStatus(
+          "Not saved — you may have been signed out. Sign in in another tab, then save again.",
+          "text-red-700",
+        );
       }
     } catch {
-      this.showSaveStatus("Not saved — Roe couldn't be reached. Your changes are still here; save again.", "text-red-700");
+      this.showSaveStatus(
+        "Not saved — Roe couldn't be reached. Your changes are still here; save again.",
+        "text-red-700",
+      );
     } finally {
       this.saving = false;
     }
@@ -169,8 +194,11 @@ export default class extends Controller {
   // Shows the file name the typed name becomes, the way the server makes it.
   saveAsNameChanged() {
     const slug = this.saveAsNameTarget.value
-      .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
     this.saveAsFileTarget.textContent = slug ? `site/theme/${slug}.css` : "";
   }
 
@@ -185,30 +213,38 @@ export default class extends Controller {
         body,
         headers: {
           Accept: "application/json",
-          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content,
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')
+            ?.content,
         },
         credentials: "same-origin",
       });
-      const result = response.headers.get("Content-Type")?.includes("application/json") ? await response.json() : null;
+      const result = response.headers
+        .get("Content-Type")
+        ?.includes("application/json")
+        ? await response.json()
+        : null;
       if (response.ok && result?.saved) {
         // The text went into the new file; leaving this one isn't losing it.
         this.hasUnsavedChanges = false;
         this.clearDraft();
         window.location.href = result.url;
       } else {
-        // COPY: SAVE AS… failed
-        this.saveAsErrorTarget.textContent = result?.error || "Not saved — you may have been signed out.";
+        this.saveAsErrorTarget.textContent =
+          result?.error || "Not saved — you may have been signed out.";
       }
     } catch {
-      this.saveAsErrorTarget.textContent = "Not saved — Roe couldn't be reached.";
+      this.saveAsErrorTarget.textContent =
+        "Not saved — Roe couldn't be reached.";
     }
   }
 
   // ── Leaving ─────────────────────────────────────────────────────────────
 
   confirmLeave(e) {
-    // COPY: leaving with unsaved changes
-    if (this.hasUnsavedChanges && !confirm("You have unsaved changes. Leave without saving?")) {
+    if (
+      this.hasUnsavedChanges &&
+      !confirm("You have unsaved changes. Leave without saving?")
+    ) {
       e.preventDefault();
     } else {
       // Leaving on purpose: the unsaved text isn't wanted.
@@ -228,11 +264,14 @@ export default class extends Controller {
     clearTimeout(this.draftTimer);
     if (!this.hasUnsavedChanges) return this.clearDraft();
     try {
-      localStorage.setItem(this.draftKey, JSON.stringify({
-        content: this.text(),
-        baseline: this.draftBaseline,
-        savedAt: Date.now(),
-      }));
+      localStorage.setItem(
+        this.draftKey,
+        JSON.stringify({
+          content: this.text(),
+          baseline: this.draftBaseline,
+          savedAt: Date.now(),
+        }),
+      );
     } catch {
       // Full or private storage: the draft is a safety net, never an error.
     }
@@ -272,7 +311,13 @@ export default class extends Controller {
     banner.hidden = false;
     banner.querySelector("[data-restore]").onclick = () => {
       // One change, so a single undo goes back to the saved file.
-      this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: draft.content } });
+      this.view.dispatch({
+        changes: {
+          from: 0,
+          to: this.view.state.doc.length,
+          insert: draft.content,
+        },
+      });
       banner.hidden = true;
     };
     banner.querySelector("[data-discard]").onclick = () => {
@@ -283,7 +328,10 @@ export default class extends Controller {
 
   refreshUnsavedIndicator() {
     this.hasUnsavedChanges = this.text() !== this.originalContent;
-    this.unsavedIndicatorTarget.classList.toggle("hidden", !this.hasUnsavedChanges);
+    this.unsavedIndicatorTarget.classList.toggle(
+      "hidden",
+      !this.hasUnsavedChanges,
+    );
   }
 
   showSaveStatus(text, colorClass, hideAfterMs = null) {
@@ -292,7 +340,11 @@ export default class extends Controller {
     clearTimeout(this.saveStatusTimer);
     el.textContent = text;
     el.className = colorClass;
-    if (hideAfterMs) this.saveStatusTimer = setTimeout(() => (el.textContent = ""), hideAfterMs);
+    if (hideAfterMs)
+      this.saveStatusTimer = setTimeout(
+        () => (el.textContent = ""),
+        hideAfterMs,
+      );
   }
 }
 

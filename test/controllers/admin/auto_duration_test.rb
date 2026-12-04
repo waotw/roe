@@ -116,14 +116,12 @@ class Admin::AutoDurationTest < ActionDispatch::IntegrationTest
     assert_nil saved["duration"]
   end
 
-  test "the setting sits under Content → Global, above Writing editor, ticked when unset" do
+  test "the setting sits under Content → Global, ticked when unset" do
     get admin_edit_content_config_path
     assert_response :success
 
     body = response.body
-    label = body.index("Automatically add audio and video duration")
-    assert label, "setting missing"
-    assert_operator label, :<, body.index("Writing editor")
+    assert_includes body, "Automatically add audio and video duration"
     assert_includes body, "Let Roe handle the duration settings for audio and video files"
     assert_select "input[type=checkbox][data-config-field=auto_duration][checked]"
   end

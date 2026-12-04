@@ -434,6 +434,9 @@ Rails.application.routes.draw do
     get "configs/content/edit", to: "configs#edit_content", as: "edit_content_config"
     patch "configs/content", to: "configs#update_content", as: "content_config"
 
+    get "configs/editor/edit", to: "configs#edit_editor", as: "edit_editor_config"
+    patch "configs/editor", to: "configs#update_editor", as: "update_editor_config"
+
     # Tags: the list in content.yml, opened from Settings → Content.
     get    "tags",        to: "tags#index",   as: "tags"
     post   "tags",        to: "tags#create"

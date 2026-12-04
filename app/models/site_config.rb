@@ -14,6 +14,7 @@ class SiteConfig < ApplicationRecord
   DEPLOY_FILE = File.join(SITE_PATH, "deploy.yml")
   CONTENT_FILE = File.join(SITE_PATH, "content.yml")
   SECURITY_FILE = File.join(SITE_PATH, "security.yml")
+  EDITOR_FILE = File.join(SITE_PATH, "editor.yml")
   REDIRECTS_FILE = File.join(SITE_PATH, "redirects.yml")
 
   # content.yml keys that used to live flat in site.yml. Lets `content`
@@ -165,6 +166,33 @@ class SiteConfig < ApplicationRecord
     nil
   end
 
+  # Writing-editor settings (Settings → Editor), read from editor.yml. They
+  # started out as content.yml's `editor:` block; a key editor.yml doesn't
+  # have yet is read from there, so a site that never saved the Editor page
+  # keeps the editor it had. Nothing moves the old block — a live site still
+  # on the release before this one reads it — so editor.yml simply wins once
+  # it's been saved.
+  def self.editor(key = nil)
+    config_data = cached_yaml(EDITOR_FILE) || {}
+    legacy = content("editor")
+    legacy = {} unless legacy.is_a?(Hash)
+    return legacy.merge(config_data) unless key
+
+    value = config_data.dig(*key.to_s.split("."))
+    return value unless value.nil?
+
+    legacy.dig(*key.to_s.split("."))
+  rescue => e
+    Rails.logger.error "SiteConfig.editor error: #{e.message}"
+    nil
+  end
+
+  # editor.yml `word_count`: the live word count in the editor's tab strip.
+  # Unset means on.
+  def self.word_count?
+    editor("word_count").to_s.strip.downcase != "false"
+  end
+
   # content.yml `auto_duration` (Content → Global, "Automatically add audio
   # and video duration"). Unset means on. On, Roe sets a post's duration to
   # its file's length on every save; off, the field is the writer's, with
@@ -286,6 +314,7 @@ class SiteConfig < ApplicationRecord
     types << "fonts"    if File.exist?(FONTS_FILE)
     types << "deploy"   if File.exist?(DEPLOY_FILE)
     types << "security" if File.exist?(SECURITY_FILE)
+    types << "editor"   if File.exist?(EDITOR_FILE)
 
     types + Dir.glob(DEFAULTS_PATH.join("*.yml")).map { |f| "defaults/#{File.basename(f, '.yml')}" }.sort +
             Dir.glob(FEATURES_PATH.join("*.yml")).map { |f| "features/#{File.basename(f, '.yml')}" }.sort
@@ -330,6 +359,8 @@ class SiteConfig < ApplicationRecord
       CONTENT_FILE
     when "security"
       SECURITY_FILE
+    when "editor"
+      EDITOR_FILE
     when "deploy"
       DEPLOY_FILE
     when /^features\//

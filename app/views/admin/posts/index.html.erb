@@ -196,7 +196,6 @@
                       <span class="inline-flex bg-yellow-100 px-2 text-xs font-semibold leading-5 text-yellow-800">Unlisted</span>
                     <% else %>
                       <% if warnings %>
-                        <%# Amber, not Unlisted's pale yellow: a draft bulk publish skips. COPY: draft with warnings %>
                         <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: warning_reasons } do %>
                           <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-700" data-test="draft-warnings">Draft !</span>
                         <% end %>
