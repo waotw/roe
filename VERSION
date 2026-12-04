@@ -1,5 +1,5 @@
 ---
-version: 0.5.2
-release_date: '2026-11-29'
+version: 0.6.0
+release_date: '2026-12-04'
 channel: beta
 repository: https://github.com/waotw/roe
