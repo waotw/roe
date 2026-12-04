@@ -1,0 +1,18 @@
+<%# Shown on Posts and Import pages while MediaImportJob is downloading media
+    in the background. Reuses media-import-status to poll progress and reload
+    automatically once the files and durations are written. %>
+<% media_status = MediaImportJob.status %>
+<% media_status = media_status.respond_to?(:with_indifferent_access) ? media_status.with_indifferent_access : {} %>
+<% if media_status[:state] == "running" %>
+  <div class="mt-4 mb-4 bg-blue-50 border border-blue-200 px-4 py-3 font-sans flex items-center justify-between gap-4"
+       data-test="media-import-banner"
+       data-controller="media-import-status"
+       data-media-import-status-url-value="<%= status_admin_media_imports_path %>">
+    <div class="text-sm">
+      <span class="font-medium text-blue-900" data-media-import-status-target="state">Downloading media…</span>
+      <span class="text-blue-700 ml-2 text-xs" data-media-import-status-target="detail"></span>
+      <p class="text-xs text-blue-700 mt-0.5">This page will refresh automatically once audio, video, and durations are saved.</p>
+    </div>
+    <%= link_to "Media Imports →", admin_media_imports_path, class: "text-xs text-blue-800 underline shrink-0" %>
+  </div>
+<% end %>

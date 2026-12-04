@@ -1,5 +1,6 @@
 require "test_helper"
 require "tmpdir"
+require_relative "../controllers/admin/auto_duration_test"
 
 class MediaImporterTest < ActiveSupport::TestCase
   setup { @created = [] }
