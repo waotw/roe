@@ -689,8 +689,46 @@ class MarkdownDoctorTest < ActiveSupport::TestCase
     assert_not_includes types("[x](#nope)\n"), :broken_anchor_link
   end
 
+  test "aside and pullquote cards between list items are not flagged" do
+    aside = <<~MD
+      - ▶ masquerades as ‘I’
+
+      ```card
+      type: aside
+      text: blah blah
+      ```
+
+      - ▶ A world made and maintained by ego
+    MD
+
+    pullquote = <<~MD
+      - first
+
+      ```card
+      type: pullquote
+      text: A quote
+      ```
+
+      - second
+    MD
+
+    implicit_pullquote = <<~MD
+      - first
+
+      ```card
+      text: Defaults to pullquote
+      ```
+
+      - second
+    MD
+
+    assert_empty MarkdownDoctor.diagnose(aside)
+    assert_empty MarkdownDoctor.diagnose(pullquote)
+    assert_empty MarkdownDoctor.diagnose(implicit_pullquote)
+  end
+
   test "block messages name Roe-anji blocks and code block languages plainly" do
-    card_in_list = MarkdownDoctor.diagnose("- one\n\n```card\ntype: aside\n```\n\n- two\n")
+    card_in_list = MarkdownDoctor.diagnose("- one\n\n```card\ntype: post-link\n```\n\n- two\n")
                                  .find { |i| i[:type] == :unindented_fence_in_list }
     assert_match(/\AThe Card at line 3 breaks out of the list/, card_in_list[:message])
 

@@ -1082,7 +1082,12 @@ class MarkdownDoctor
           # A fence at column 0 leaves the list the same way a blockquote does,
           # and for the same reason — it isn't indented into the item. Only the
           # opener is recorded; the closer is part of the same block.
-          if last_list_item_line && line_indent(line).zero?
+          #
+          # Exception: aside and pullquote cards float alongside the block that
+          # follows them, so sitting at column 0 before the next list item is
+          # how they're meant to be written — indenting them would attach them
+          # to the previous item instead.
+          if last_list_item_line && line_indent(line).zero? && !floated_card_at?(idx, match[2], length)
             pending_blockquotes << { line: line_num, type: :unindented_fence_in_list, what: describe_block(match[2], capitalize: true) }
           end
           inside_code_block = true
@@ -1132,6 +1137,23 @@ class MarkdownDoctor
         end
       end
     end
+  end
+
+  def floated_card_at?(open_idx, info, fence_len)
+    return false unless info.to_s.strip.downcase == "card"
+
+    type = nil
+    effective_lines[(open_idx + 1)..].each do |body_line|
+      if (close = body_line.match(FENCE_RE)) && close[1].length >= fence_len
+        break
+      end
+      if (m = body_line.match(/\A[ \t]*type[ \t]*:[ \t]*(\S+)/i))
+        type = m[1].downcase
+        break
+      end
+    end
+    # A card with no `type:` defaults to pullquote (see HasMarkdownExtensions#render_card).
+    type.nil? || type == "aside" || type == "pullquote"
   end
 
   # Footnotes fail quietly, which is what makes them worth checking. A reference
