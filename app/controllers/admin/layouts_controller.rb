@@ -29,6 +29,7 @@ class Admin::LayoutsController < Admin::BaseController
   def edit_header
     @layout_name = "Header"
     @file_key = "header"
+    @form_url = admin_layout_header_path
     @content = File.read(LayoutFiles.path("header"))
     render :edit
   end
@@ -36,6 +37,7 @@ class Admin::LayoutsController < Admin::BaseController
   def edit_footer
     @layout_name = "Footer"
     @file_key = "footer"
+    @form_url = admin_layout_footer_path
     @content = File.read(LayoutFiles.path("footer"))
     render :edit
   end
@@ -43,6 +45,7 @@ class Admin::LayoutsController < Admin::BaseController
   def edit_sidebar
     @layout_name = "Sidebar"
     @file_key = "sidebar"
+    @form_url = admin_layout_sidebar_path
     @content = File.read(LayoutFiles.path("sidebar"))
     render :edit
   end
@@ -83,12 +86,12 @@ class Admin::LayoutsController < Admin::BaseController
   end
 
   def edit_extra
-    path = LayoutFiles.extra_path(params[:filename])
+    path = extra_layout_path
     unless path && File.exist?(path)
       redirect_to admin_layouts_path, alert: "Layout file not found" and return
     end
 
-    @filename = params[:filename]
+    @filename = File.basename(path)
     @layout_name = extra_layout_label(@filename)
     @file_key = @filename.split(".").first
     @form_url = admin_extra_layout_path(filename: @filename)
@@ -98,21 +101,21 @@ class Admin::LayoutsController < Admin::BaseController
   end
 
   def update_extra
-    path = LayoutFiles.extra_path(params[:filename])
+    path = extra_layout_path
     unless path && File.exist?(path)
       redirect_to admin_layouts_path, alert: "Layout file not found" and return
     end
 
     File.write(path, params[:content].gsub(/\r\n/, "\n"))
-    flash[:notice] = "#{params[:filename]} updated"
-    redirect_to admin_edit_extra_layout_path(filename: params[:filename])
+    flash[:notice] = "#{File.basename(path)} updated"
+    redirect_to admin_edit_extra_layout_path(filename: File.basename(path))
   end
 
   def destroy_extra
-    path = LayoutFiles.extra_path(params[:filename])
+    path = extra_layout_path
     if path && File.exist?(path)
       File.delete(path)
-      flash[:notice] = "#{params[:filename]} deleted"
+      flash[:notice] = "#{File.basename(path)} deleted"
     else
       flash[:alert] = "Layout file was already gone"
     end
@@ -158,6 +161,14 @@ class Admin::LayoutsController < Admin::BaseController
   end
 
   private
+
+  # The inactive layout file the request names, or nil. The name is matched
+  # against the folder's own listing and the path built from the listed name,
+  # so nothing typed into the URL ever becomes part of a path.
+  def extra_layout_path
+    name = LayoutFiles.extra_files.find { |f| f == params[:filename].to_s }
+    name && File.join(LayoutFiles.dir, name)
+  end
 
   def extra_layout_label(filename)
     stem = filename.delete_suffix(".md")

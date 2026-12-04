@@ -147,7 +147,7 @@
   </div>
 </div>
 
-<%= form_with url: @form_url || send("admin_layout_#{@file_key}_path"), method: :patch, id: "layout-form" do |f| %>
+<%= form_with url: @form_url, method: :patch, id: "layout-form" do |f| %>
   <%= f.text_area :content, value: @content,
       class: "w-full bg-white font-mono text-sm p-1 border border-gray-300 box-border h-[500px]" %>
 <% end %>

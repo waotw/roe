@@ -48,13 +48,16 @@ module LayoutFiles
   end
 
   # Safe absolute path for an inactive layout filename, or nil if invalid.
+  # The path of an inactive layout file, for a name that came from a request.
+  # Only ever a file already listed in the folder (extra_files), so the name
+  # can't reach anywhere else — the path is built from the listing, never from
+  # what was asked for.
   def extra_path(filename)
     name = filename.to_s
-    return nil unless name.match?(EXTRA_NAME_RE) && !ACTIVE_FILES.include?(name)
+    return nil unless name.match?(EXTRA_NAME_RE)
 
-    candidate = File.expand_path(File.join(dir, name))
-    root = File.expand_path(dir)
-    candidate.start_with?(root + File::SEPARATOR) ? candidate : nil
+    found = extra_files.find { |f| f == name }
+    found && File.join(dir, found)
   end
 
   # True when the active layout file is missing, blank (ignoring frontmatter),
