@@ -267,7 +267,7 @@ class Admin::ConfigsController < Admin::BaseController
           options: [ [ "Live (formatted as you write)", "live" ], [ "Source (plain markdown)", "source" ], [ "Plain textarea (the old editor)", "textarea" ] ],
           # Matches the editor partial's fallback, so an unset setting shows
           # the editor you actually get rather than an empty "Select...".
-          default: "textarea",
+          default: "live",
           hint: "Live editor with improved formatting. Use \"Plain textarea\" for the original editor."
         },
         "remember_position" => {

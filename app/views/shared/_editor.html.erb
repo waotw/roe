@@ -15,7 +15,7 @@
   <%# markdown-editor swaps the textarea below for the live editor
       (app/javascript/markdown_editor). `mode: textarea` in editor.yml
       (Settings → Editor) turns it off and leaves the plain textarea. %>
-  <% editor_mode = SiteConfig.editor("mode").to_s.presence_in(%w[live source textarea]) || "textarea" %>
+  <% editor_mode = SiteConfig.editor("mode").to_s.presence_in(%w[live source textarea]) || "live" %>
   <% remember_position = SiteConfig.editor("remember_position").to_s.presence_in(%w[cursor scroll off]) || "cursor" %>
   <div data-controller="markdown-editor editor-position"
        data-action="markdown-editor:ready->editor-position#onEditorReady"

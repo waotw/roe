@@ -222,9 +222,8 @@ class Admin::MarkdownControllerTest < ActionDispatch::IntegrationTest
     page = Nokogiri::HTML(response.body)
     host = page.at_css('[data-controller~="markdown-editor"]')
     assert host, "markdown-editor controller is mounted"
-    # Off by default while it's in beta: an unset `editor.mode` means the
-    # plain textarea. Live is opted into from Settings → Content.
-    assert_equal "textarea", host["data-markdown-editor-mode-value"]
+    # Live editor is the default when `mode` is unset in editor.yml.
+    assert_equal "live", host["data-markdown-editor-mode-value"]
     assert_equal admin_markdown_blocks_path, host["data-markdown-editor-blocks-url-value"]
     assert host.at_css('#content-textarea[data-markdown-editor-target="textarea"]'),
       "the textarea stays, inside the controller, so the form still submits it"
