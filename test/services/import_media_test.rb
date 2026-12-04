@@ -97,8 +97,8 @@ class ImportMediaTest < ActiveSupport::TestCase
     helper = Object.new.extend(ActionView::Helpers::TextHelper, ImportMediaHelper)
 
     assert_equal "12 images and 1 audio file", helper.media_count_phrase({ audio: 1, images: 12 })
-    assert_match(/Fetching 13 media files from the old site/, helper.remote_media_notice({ images: 12, audio: 1 }, fetching: true))
-    assert_match(/1 media file is still on the old site/, helper.remote_media_notice({ images: 1 }, fetching: false))
+    assert_match(/Downloading 13 external media files in the background/, helper.remote_media_notice({ images: 12, audio: 1 }, fetching: true))
+    assert_match(/1 external media file is still hosted elsewhere — download it/, helper.remote_media_notice({ images: 1 }, fetching: false))
     assert_equal "", helper.remote_media_notice({}, fetching: true)
   end
 end
