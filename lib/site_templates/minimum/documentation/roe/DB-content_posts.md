@@ -144,12 +144,12 @@ You can also manage tags for multiple posts from the [Posts](/admin/posts) page:
 2. Select the posts you want to edit
 3. Click `TAGS ▼` to add or remove tags for the selected items
 
-## Managing the Posts list
+## Managing Posts
 
 The [Posts](/admin/posts) index shows the status of every post and lets you act on several at once:
 
 - **`Draft !` (amber badge)** — this draft is missing required metadata or references a missing media file. Hover the badge to see the exact list of what needs attention.
-- **`⚠` next to `Published`** — the item is live, but something needs attention (such as a missing image or invalid podcast reference). Hover the `⚠` to see why.
+- **`⚠` next to `Published`** — the item is visible on the site, but something needs attention (such as a missing image or invalid podcast reference). Hover the `⚠` to see why.
 - **`PUBLISH SELECTED`** — after clicking `SELECT` and choosing items, `PUBLISH SELECTED` is always available. It publishes every ready draft in your selection and skips any `Draft !` items that still need attention.
 - **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, sorting, and search still run across all of your posts.
 

@@ -79,7 +79,7 @@ You can copy this into your custom page, replace `<category-name>` with your cat
 
 ## Apply tags to multiple products
 
-On the [Products](/admin/products) page, click `SELECT` to select multiple products and use `TAGS ▼` to add or remove tags, or `PUBLISH SELECTED` to publish ready drafts. The Products list shows the same `Draft !` and published `⚠` warnings as Posts — see [Managing the Posts list](/documentation/roe/posts#managing-the-posts-list).
+On the [Products](/admin/products) page, click `SELECT` to select multiple products and use `TAGS ▼` to add or remove tags, or `PUBLISH SELECTED` to publish ready drafts. The Products list shows the same `Draft !` and published `⚠` warnings as Posts — see [Managing Posts](/documentation/roe/posts#managing-posts).
 
 ## Digital goods
 

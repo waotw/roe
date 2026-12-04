@@ -119,7 +119,7 @@ The details come from [Settings → Music](/admin/configs/music/edit) or [Settin
 
 ## Editing Pages
 
-Use [The Editor](/documentation/roe/the-editor) to write and format page content. The [Pages](/admin/pages) list shows the same `Draft !` and published `⚠` warnings and supports `PUBLISH SELECTED` — see [Managing the Posts list](/documentation/roe/posts#managing-the-posts-list).
+Use [The Editor](/documentation/roe/the-editor) to write and format page content. The [Pages](/admin/pages) list shows the same `Draft !` and published `⚠` warnings and supports `PUBLISH SELECTED` — see [Managing Posts](/documentation/roe/posts#managing-posts).
 
 ## Navigation
 

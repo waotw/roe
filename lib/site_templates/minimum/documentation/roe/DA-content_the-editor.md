@@ -56,7 +56,7 @@ You can use the `+ Add Field` button to see a list of suggested fields as well a
 
 Roe has an editor that formats your writing as you go. **Bold** looks bold, links look like links, and headings are larger, but what you're editing is still plain Markdown from your files.
 
-It's off by default while it's being tested. Turn it on in Settings → Roe → [editor.yml](/admin/configs/editor/edit) under `Writing editor`:
+Change the editor settings at: Settings → Roe → [editor.yml](/admin/configs/editor/edit) under `Writing editor`:
 
 - `Live` — formatted as you write
 - `Source` — the same editor, showing plain Markdown
