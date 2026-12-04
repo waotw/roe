@@ -43,7 +43,7 @@ class FilesImporter::Review
                          note: "Template files (in a templates folder, or full of {{ }} and {% %}) from the imported site's design. Roe doesn't use a templating language, so these are set to Skip unless you choose otherwise.",
                          default: "skip", docs: templates, unsure: false, folder_tags: []) if templates.any?
       found << Group.new(key: "lists", label: "Pages that list other pages or posts",
-                         note: "Archive or home pages that list other posts. Roe builds these lists automatically, so these are set to Skip unless you choose otherwise.",
+                         note: "Archive or home pages that list other posts. Roe uses Collections on its own pages for these instead of importing static list pages, so these are set to Skip unless you choose otherwise.",
                          default: "skip", docs: lists, unsure: false, folder_tags: []) if lists.any?
       found << Group.new(key: "episodes", label: "These look like podcast episodes",
                          note: "These files contain audio. Use Feed Imports to bring podcast episodes in with their duration, GUID, and artwork — these are set to Skip unless you choose otherwise.",
