@@ -882,7 +882,7 @@ class Post < ApplicationRecord
     reasons += missing_site_gated_fields.map { |name| "missing #{name}" }
     reasons += missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }
     orphan = invalid_podcast_reference
-    reasons << "podcast #{orphan} isn't in podcast.yml" if orphan
+    reasons << "podcast \"#{orphan}\" isn't defined in podcast.yml" if orphan
     reasons
   end
 

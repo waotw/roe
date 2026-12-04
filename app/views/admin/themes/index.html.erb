@@ -159,9 +159,8 @@
   <div class="mt-8">
     <h2 class="text-sm font-semibold text-gray-900 mb-1 uppercase">Site Scripts</h2>
     <p class="text-xs text-gray-500 mb-4">
-      Roe copies these JavaScript files to your <code class="bg-gray-200 rounded-xs px-0.5">site/</code> folder — search, galleries, checkout, footnotes.
-      These live in <code class="bg-gray-100 px-1">site/javascript/</code> and are yours to edit.
-      When a new version is shippped, you'll see it here.
+      JavaScript files for search, galleries, checkout, and footnotes live in <code class="bg-gray-100 px-1">site/javascript/</code> and are yours to edit.
+      When Roe ships an update to any of them, you'll see it here.
     </p>
 
     <%# UPDATE ALL: every outdated script in one click. Edited copies are
@@ -173,8 +172,8 @@
       <%
         confirm = "Update #{outdated_scripts.size} #{'script'.pluralize(outdated_scripts.size)}: #{outdated_scripts.map { |s| s[:name] }.to_sentence}?"
         if edited_scripts.any?
-          confirm += " You've changed #{edited_scripts.map { |s| s[:name] }.to_sentence}; Roe will save your " \
-                     "#{edited_scripts.one? ? 'version' : 'versions'} beside the new one first."
+          confirm += " You've edited #{edited_scripts.map { |s| s[:name] }.to_sentence}; Roe will back up your " \
+                     "#{edited_scripts.one? ? 'copy' : 'copies'} beside the new one first."
         end
       %>
       <div class="flex justify-end mb-2">
@@ -209,21 +208,21 @@
                 <div class="flex gap-1 flex-wrap">
                   <% case s[:status] %>
                   <% when :not_installed %>
-                    <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-500" title="Roe's copy is served until the site has its own">Not installed</span>
+                    <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-500" title="Using Roe's built-in copy until your site has its own">Not installed</span>
                   <% when :tracked_current %>
                     <span class="inline-flex bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">Up to date</span>
                     <% if s[:edited] %>
-                      <span class="inline-flex bg-blue-100 px-2 text-xs font-semibold leading-5 text-blue-800" title="Changed since it was installed">Edited</span>
+                      <span class="inline-flex bg-blue-100 px-2 text-xs font-semibold leading-5 text-blue-800" title="Edited since it was installed">Edited</span>
                     <% end %>
                   <% when :tracked_outdated %>
                     <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-800">Update to v<%= s[:bundled_version] %></span>
                     <% if s[:edited] %>
-                      <span class="inline-flex bg-blue-100 px-2 text-xs font-semibold leading-5 text-blue-800" title="Changed since it was installed — updating replaces your changes">Edited</span>
+                      <span class="inline-flex bg-blue-100 px-2 text-xs font-semibold leading-5 text-blue-800" title="Edited since it was installed — updating saves a backup of your copy">Edited</span>
                     <% end %>
                   <% when :tracked_ahead %>
-                    <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-600" title="Installed version is ahead of bundled — usually means Roe was downgraded">Newer than bundled</span>
+                    <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-600" title="Newer than the version bundled with this release of Roe">Newer than bundled</span>
                   <% when :custom %>
-                    <span class="inline-flex bg-purple-100 px-2 text-xs font-semibold leading-5 text-purple-800" title="Header missing or name changed — Roe leaves this file alone">Custom</span>
+                    <span class="inline-flex bg-purple-100 px-2 text-xs font-semibold leading-5 text-purple-800" title="Custom script — Roe won't overwrite this file">Custom</span>
                   <% end %>
                 </div>
               </td>
@@ -234,7 +233,7 @@
                       <%= button_to "Update & keep my copy",
                             update_script_admin_themes_path(s[:name].delete_suffix(".js")),
                             method: :post, params: { keep_copy: "1" },
-                            form: { data: { turbo_confirm: "You've changed #{s[:name]} since it was installed. Roe will save your version beside the new one as #{s[:name].delete_suffix('.js')}-v#{s[:installed_version]}.js, then install v#{s[:bundled_version]}. Continue?" } },
+                            form: { data: { turbo_confirm: "You've edited #{s[:name]}. Roe will back up your copy as #{s[:name].delete_suffix('.js')}-v#{s[:installed_version]}.js, then install v#{s[:bundled_version]}. Continue?" } },
                             class: "uppercase text-xs px-2 py-1 border border-amber-700 bg-amber-100 hover:bg-amber-200 text-amber-900 font-mono rounded-xs" %>
                       <%= link_to "Download mine",
                             download_script_admin_themes_path(s[:name].delete_suffix(".js")),

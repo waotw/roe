@@ -40,7 +40,7 @@
                         optimize_videos_admin_medium_index_path,
                         method: :post,
                         form: { data: { turbo: false },
-                                onsubmit: "return confirm('Optimize #{@videos_to_optimize} #{'video'.pluralize(@videos_to_optimize)}? This runs in the background, one at a time, and can take a while for long videos.');" },
+                                onsubmit: "return confirm('Optimize #{@videos_to_optimize} #{'video'.pluralize(@videos_to_optimize)}? Videos process one at a time in the background; longer files may take a few minutes.');" },
                         class: "uppercase text-[.65rem] text-amber-700 px-1.5 py-0.5 border border-amber-800 bg-amber-200 hover:bg-amber-300 font-mono rounded-xs" %>
         <% end %>
         <%= link_to "About variants ↗", "https://go-roe.com/documentation/roe/image-optimization", target: "_blank", class: "text-xs text-gray-400 hover:text-gray-600 underline" %>

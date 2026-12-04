@@ -179,7 +179,7 @@ export default class extends Controller {
     this.useImageTarget.disabled = false;
     const name = this.picked.split("/").pop();
     // COPY: picked image note
-    this.pickedNoteTarget.textContent = `${name} is copied in as the poster.`;
+    this.pickedNoteTarget.textContent = `Roe will copy ${name} as the poster image.`;
   }
 
   useImage() {

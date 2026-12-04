@@ -289,7 +289,7 @@ export default class extends Controller {
     this.panelTarget.replaceChildren(
       h("p", { class: "te-inspect-hint" },
         h("span", { class: "te-inspect-label" }, "Inspecting"),
-        " Click anything in the preview to see the rules that style it. Shift-click to use the page as normal — press play, open a playlist — without leaving INSPECT. Escape or INSPECTING to stop."),
+        " Click any element in the preview to see the CSS rules styling it. Hold Shift while clicking to use the page normally. Press Escape or click INSPECTING to exit."),
     );
   }
 
@@ -327,11 +327,11 @@ export default class extends Controller {
       nav.append(
         h("strong", {}, `${this.index + 1} of ${count} ${count === 1 ? "rule" : "rules"}`), prev, next,
         h("span", { class: "te-inspect-note" },
-          "in file order · grey: inside an @media block this preview doesn't meet" +
-          (states ? ` · purple: ${states} for another state — shift-click the page to change it` : "")),
+          "in file order · grey: @media condition doesn't match this preview" +
+          (states ? ` · purple: ${states} for another state (Shift-click the page to trigger it)` : "")),
       );
     } else {
-      nav.append(h("span", { class: "te-inspect-note" }, `No rule in this theme styles ${describe(el)} itself. What it inherits is below.`));
+      nav.append(h("span", { class: "te-inspect-note" }, `No rule in this theme targets ${describe(el)} directly. Inherited styles are below.`));
     }
 
     const list = h("ol", { class: "te-inspect-rules" });

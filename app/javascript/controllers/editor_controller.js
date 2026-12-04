@@ -624,12 +624,11 @@ export default class extends Controller {
     const message = document.createElement("div");
     // COPY: draft recovery banner
     message.innerHTML = stale
-      ? `<strong>Unsaved changes (${when}).</strong><br>` +
-        `Heads up — this file was changed multiple times. (editing the file directly, site sync). ` +
-        `Restoring will replace what you have below with your unsaved changes. ` +
-        `Discarding will keep what you have below right now.`
-      : `<strong>Unsaved changes (${when}).</strong><br>` +
-        `Restore unsaved changes or discard to keep the saved version.`;
+      ? `<strong>Unsaved changes from ${when}.</strong><br>` +
+        `This file has changed on disk since then (from a direct edit or Site Sync). ` +
+        `Restore to replace the editor below with your unsaved changes, or discard to keep the saved file.`
+      : `<strong>Unsaved changes from ${when}.</strong><br>` +
+        `Restore your unsaved changes, or discard them to keep the saved file.`;
 
     const actions = document.createElement("div");
     actions.className = "flex shrink-0 gap-2";

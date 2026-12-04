@@ -303,10 +303,10 @@ export default class extends Controller {
     const banner = this.draftBannerTarget;
     // COPY: unsaved theme draft banner
     banner.querySelector("[data-message]").innerHTML = stale
-      ? `<strong>Unsaved changes (${draftAge(draft.savedAt)}).</strong> ` +
-        "This theme's file has changed since then. Restoring replaces what's in the editor with your unsaved changes; " +
-        "discarding keeps the file as it is now."
-      : `<strong>Unsaved changes (${draftAge(draft.savedAt)}).</strong> Restore them, or discard them and keep the saved theme.`;
+      ? `<strong>Unsaved changes from ${draftAge(draft.savedAt)}.</strong> ` +
+        "This theme file has changed on disk since then. Restore to replace the editor with your unsaved changes, " +
+        "or discard to keep the saved file."
+      : `<strong>Unsaved changes from ${draftAge(draft.savedAt)}.</strong> Restore your unsaved changes, or discard them to keep the saved theme.`;
     banner.classList.toggle("te-draft-stale", !!stale);
     banner.hidden = false;
     banner.querySelector("[data-restore]").onclick = () => {

@@ -422,7 +422,7 @@ class Product < ApplicationRecord
   def publish_warning_reasons
     reasons = missing_required_fields.map { |name| "missing #{name}" }
     reasons += missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }
-    reasons << "no download file set for this digital product" if SiteFeature.snipcart_enabled? && !deliverable?
+    reasons << "missing download file for this digital product" if SiteFeature.snipcart_enabled? && !deliverable?
     reasons
   end
 

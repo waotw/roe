@@ -63,7 +63,7 @@ export default class extends Controller {
     this.stopSpinner();
     // COPY: modal upload-failed line
     this.rowsTarget.textContent = "✗ upload failed";
-    this.summaryTarget.textContent = message || "Upload failed — please try again.";
+    this.summaryTarget.textContent = message || "Upload failed. Try again.";
     this.footerTarget.hidden = true;
   }
 
@@ -169,16 +169,16 @@ export default class extends Controller {
     // COPY: modal status lines
     if (status.state === "done") {
       this.summaryTarget.textContent = status.served_as_original
-        ? "✓ Done — this video was already web-ready, so the original is served as it is."
+        ? "✓ Done — already web-ready. Roe will serve the original file."
         : `✓ Done — ${this.size(status.source && status.source.size)} → ${(status.outputs || [])
             .map((o) => `${o.name} ${this.size(o.size)}`)
             .join(" · ")}`;
       this.footerTarget.hidden = true;
     } else if (status.state === "failed") {
-      this.summaryTarget.textContent = `✗ ${status.error || "Couldn't optimize this video."} The original will be served.`;
+      this.summaryTarget.textContent = `✗ ${status.error || "Couldn't optimize this video."} Roe will serve the original file instead.`;
       this.footerTarget.hidden = true;
     } else if (status.state === "none") {
-      this.summaryTarget.textContent = "This video isn't being optimized, so the original is served as it is.";
+      this.summaryTarget.textContent = "Optimization is off for this video. Roe will serve the original file.";
       this.footerTarget.hidden = true;
     } else {
       this.summaryTarget.textContent = `  overall ${String(status.percent).padStart(3)}%`;

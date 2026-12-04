@@ -1250,11 +1250,11 @@ export default class extends Controller {
       const summary = value.__yaml !== undefined
         ? "Nested values"
         : Array.isArray(value)
-          ? `A list of ${count} ${count === 1 ? "entry" : "entries"}`
-          : `A group of ${count} ${count === 1 ? "value" : "values"}`;
+          ? `${count} ${count === 1 ? "item" : "items"}`
+          : `${count} nested ${count === 1 ? "value" : "values"}`;
       row.innerHTML = `
         <span class="font-mono text-xs px-2 py-1 border border-transparent metadata-label">${this.escapeHtml(key)}</span>
-        <span class="flex-1 text-xs text-gray-500 py-1">${summary}. Edit it in RAW.</span>
+        <span class="flex-1 text-xs text-gray-500 py-1">${summary} — edit in RAW mode.</span>
         <input type="hidden" data-nested-field="${this.escapeHtml(key)}" value="${this.escapeHtml(JSON.stringify(value))}">
         ${this.removeButtonHtml()}
       `;

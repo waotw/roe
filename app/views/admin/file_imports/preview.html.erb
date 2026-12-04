@@ -135,8 +135,8 @@
            data-nav-defaults="<%= nav_defaults.to_json %>">
         <h2 class="text-lg font-medium mb-1">Navigation</h2>
         <p class="text-sm text-gray-500 mb-3">
-          <%= pluralize(@nav.links.size, "link") %> from the imported site's <%= @nav.place %>, on <%= pluralize(@nav.sources.size, "page") %>.
-          Links to imported pages will point to their addresses in Roe; links to list pages that are skipped above go to Roe's archive page, and links to feeds go to Roe's main feed.
+          Found <%= pluralize(@nav.links.size, "link") %> in the imported site's <%= @nav.place %> (across <%= pluralize(@nav.sources.size, "page") %>).
+          Links to imported pages will point to their new URLs in Roe, skipped list pages will point to your archive, and feed links will point to your main feed.
         </p>
         <ul class="text-xs text-gray-500 mb-4 flex flex-wrap gap-x-3 gap-y-1" data-test="nav-links">
           <% @nav.links.first(12).each do |l| %>
@@ -183,7 +183,7 @@
            data-import-review-target="footerBox"
            data-footer-is-default="<%= footer_is_default %>">
         <h2 class="text-lg font-medium mb-1">Footer</h2>
-        <p class="text-sm text-gray-500 mb-3">The footer is on <%= pluralize(@footer.sources.size, "page") %> of the imported site:</p>
+        <p class="text-sm text-gray-500 mb-3">Found this footer on <%= pluralize(@footer.sources.size, "page") %> of the imported site:</p>
         <pre class="text-xs text-gray-600 bg-gray-50 p-3 mb-4 whitespace-pre-wrap"><%= @footer.markdown.truncate(600) %></pre>
         <div class="space-y-1.5 text-sm">
           <label class="flex items-center gap-2">
