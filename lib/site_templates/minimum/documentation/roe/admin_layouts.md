@@ -65,7 +65,7 @@ Use the `ADD NAVIGATION` button to open the navigation builder:
 3. Give the Collection a name, it defaults to `nav`.
 4. Choose the style (vertical or horizontal)
 
-==Note: == you can add `show_active: true/false` or toggle it on in the builder and this will add styling to the link when you're on that page. Often this is called `active`. This is on by default in the `header` and off by default in `sidebar` and `footer`.
+==Note:== you can add `show_active: true/false` or toggle it on in the builder and this will add styling to the link when you're on that page. Often this is called `active`. This is on by default in the `header` and off by default in `sidebar` and `footer`.
 
 Here's an example of the block that this will insert:
 
