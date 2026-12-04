@@ -292,7 +292,7 @@ export default class extends Controller {
       });
       menu.append(b);
     };
-    item("Full width", "full", "the whole pane");
+    item("Full width", "full", "fills the preview");
     heading("Common");
     for (const c of this.constructor.COMMON)
       item(`${c.label}  ${c.width}px`, c.width);
@@ -300,7 +300,7 @@ export default class extends Controller {
     heading(
       points.length
         ? "Breakpoints in this theme"
-        : "This theme has no width breakpoints",
+        : "No width breakpoints in this theme",
     );
     for (const p of points)
       item(`${p.width}px`, p.width, `${p.queries} @media`);

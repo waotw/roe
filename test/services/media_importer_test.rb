@@ -1,5 +1,6 @@
 require "test_helper"
 require "tmpdir"
+require_relative "../controllers/admin/auto_duration_test"
 
 class MediaImporterTest < ActiveSupport::TestCase
   setup { @created = [] }
@@ -111,5 +112,26 @@ class MediaImporterTest < ActiveSupport::TestCase
   ensure
     (Dir[File.join(RoeSitePaths::SITE_PATH, "media", "**", "*")] - media_before)
       .select { |f| File.file?(f) }.each { |f| File.delete(f) }
+  end
+
+  test "an episode with no duration gets its downloaded audio's length; one with a duration keeps it" do
+    audio_dir = File.join(RoeSitePaths::SITE_PATH, "media", "audio", "media_importer_test")
+    FileUtils.mkdir_p(audio_dir)
+    File.binwrite(File.join(audio_dir, "ep.wav"), Admin::AutoDurationTest.wav(65))
+    url = "https://cdn.example.com/ep.wav"
+    local = "/media/audio/media_importer_test/ep.wav"
+
+    blank = make_post("dur-blank", { "post_type" => "podcast", "status" => "draft", "audio" => url }, "Notes")
+    kept  = make_post("dur-kept", { "post_type" => "podcast", "status" => "draft", "audio" => url, "duration" => "00:09:09" }, "Notes")
+
+    assert MediaImporter.rewrite_file(blank, { url => local })
+    assert MediaImporter.rewrite_file(kept, { url => local })
+
+    assert_equal "00:01:05", blank.reload.metadata["duration"]
+    assert_not_includes blank.publish_warning_reasons, "missing duration"
+    assert_equal "00:09:09", kept.reload.metadata["duration"], "a duration already there is never replaced"
+    assert_equal 1, File.read(blank.file_path).scan(/^duration:/).size
+  ensure
+    FileUtils.rm_rf(audio_dir) if audio_dir
   end
 end

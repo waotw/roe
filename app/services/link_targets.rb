@@ -58,8 +58,18 @@ module LinkTargets
 
     params = route_params(path)
     record = params ? record_for(params) : :unchecked
-    return [ :ok, nil ] if record == :unchecked
-    return [ :missing, nil ] unless record
+    if record == :unchecked
+      if params.nil? || params[:controller] == "errors"
+        target = RedirectFrom.target_for(path)
+        return [ :moved, target ] if target
+      end
+      return [ :ok, nil ]
+    end
+    unless record
+      # An item's own old address (redirect_from:) still arrives there.
+      target = RedirectFrom.target_for(path)
+      return target ? [ :moved, target ] : [ :missing, nil ]
+    end
 
     [ record.published? ? :ok : :draft, record ]
   end

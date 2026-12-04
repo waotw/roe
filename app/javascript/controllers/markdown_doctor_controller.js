@@ -170,13 +170,13 @@ export default class extends Controller {
     this.dotTarget.classList.toggle("bg-green-500", total === 0);
 
     if (total === 0) {
-      this.setSummary("markdown looks good");
+      this.setSummary("Markdown looks good");
       return;
     }
 
     const parts = [];
     if (fixableCount) parts.push(`${fixableCount} fixable`);
-    if (manualCount) parts.push(`${manualCount} to look at`);
+    if (manualCount) parts.push(`${manualCount} to review`);
     this.setSummary(parts.join(", "));
   }
 
@@ -203,7 +203,7 @@ export default class extends Controller {
         this.revertButtonTarget.classList.remove("hidden");
         this.render(data.remaining);
       })
-      .catch(() => this.setSummary("fix failed"));
+      .catch(() => this.setSummary("Fix failed"));
   }
 
   revert() {

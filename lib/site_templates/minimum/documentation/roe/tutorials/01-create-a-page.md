@@ -17,9 +17,9 @@ template: links
 
 # How to Create a Page
 
-1. Open Roe's [Admin](/admin)
-2. Select Pages
-3. Click `NEW PAGE` (link on the right)
+1. Open Roe's [Admin](/admin).
+2. Select [Pages](/admin/pages).
+3. Click `NEW PAGE` (on the right).
 4. Click `PREVIEW` → Roe opens a live preview in a new browser tab.
 5. Arrange your windows so you can see both the editor and the preview at the same time.
 6. Open the `Metadata [▶︎]` by clicking `▶︎`

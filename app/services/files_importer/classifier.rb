@@ -8,7 +8,7 @@
 #   6. a top-level file with no date → lean page (about, contact, …)
 #   7. otherwise ambiguous
 class FilesImporter::Classifier
-  POST_DIRS = %w[_posts posts post blog articles article news writing].freeze
+  POST_DIRS = %w[_posts posts post blog articles article news writing drafts _drafts].freeze
   PAGE_DIRS = %w[_pages pages page].freeze
   JEKYLL_DATED = /\A\d{4}-\d{2}-\d{2}-/
 

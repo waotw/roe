@@ -5,6 +5,8 @@ url_name: settings-deployment
 tags: settings
 related:
   - guide-deploy
+  - troubleshoot-deployment
+  - site-sync
 ---
 
 ##### Related documentation
@@ -24,7 +26,7 @@ In your local Roe admin: [Settings → deploy.yml](/admin/configs/deploy/edit)
 1. **Target**: select **Fly.io**.
 2. **App name**: paste the name you just created (e.g. `site-name-roe`).
 3. **Region**: choose a region close to you or your audience. `iad` (US East), `lhr` (London), `syd` (Sydney) are common choices. Run `fly platform regions` in your terminal for the full list.
-4. **VM memory**: `1gb` is right for most sites. If your site has hundreds-thousands of posts, consider bumping to `2gb`.
+4. **VM memory**: `1gb` is right for most sites. If your site has lots of images or hundreds of posts, consider bumping to `2gb`.
 5. **Volume size (GB)**: how much disk to allocate for your `/site` folder, databases, and logs. Roe shows your current `/site` size and a suggested target — use the suggested value as a starting point.
 
 Click **Save**. Roe writes `fly.toml` (Fly's config file) with your settings.
@@ -47,4 +49,4 @@ Click **Save**. Roe generates two files behind the scenes:
 - `/current/config/deploy.yml` — Kamal's main configuration
 - `/current/.kamal/secrets` — holds your Docker Hub access token
 
-<mark>Note: Both files are written to the right place and given the right permissions. You don't need to open or edit either one directly.</mark>
+==Note: Both files are written to the right place and given the right permissions. You don't need to open or edit either one directly.==

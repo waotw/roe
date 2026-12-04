@@ -30,6 +30,8 @@ module HasMetadata
 
   included do
     before_save :ensure_url_name_in_metadata
+    after_save    { PublicRenderCache.bump! }
+    after_destroy { PublicRenderCache.bump! }
 
     # Status scopes — see DRAFT_SQL above for why a missing status is a draft.
     scope :published, -> {
@@ -93,7 +95,7 @@ module HasMetadata
       yaml_lines = []
 
       metadata.each do |key, value|
-        yaml_lines << "#{key}: #{format_yaml_scalar(value)}"
+        yaml_lines << (nested_yaml_value?(value) ? nested_yaml(key, value) : "#{key}: #{format_yaml_scalar(value)}")
       end
 
       # Add GUID at the end (if present)
@@ -102,6 +104,29 @@ module HasMetadata
       end
 
       yaml_lines.join("\n")
+    end
+
+    # A value holding other values (a list of slides, each with a caption
+    # and image; a group of settings), as opposed to a plain list of words.
+    def nested_yaml_value?(value)
+      value.is_a?(Hash) || (value.is_a?(Array) && value.any? { |item| item.is_a?(Hash) || item.is_a?(Array) })
+    end
+
+    # Written as YAML blocks, so it reads back as the same structure. It
+    # used to be written as a quoted Ruby string ("{"Caption" => …}"), which
+    # lost the structure on every save.
+    def nested_yaml(key, value)
+      { key.to_s => plain_yaml_data(value) }.to_yaml(line_width: -1).delete_prefix("---\n").chomp
+    end
+
+    def plain_yaml_data(value)
+      case value
+      when Hash then value.to_h { |k, v| [ k.to_s, plain_yaml_data(v) ] }
+      when Array then value.map { |item| plain_yaml_data(item) }
+      when ActiveSupport::TimeWithZone, DateTime then value.to_time.utc.iso8601
+      when Symbol then value.to_s
+      else value
+      end
     end
 
     def format_yaml_scalar(value)
@@ -160,6 +185,18 @@ module HasMetadata
     end
   end
 
+  class_methods do
+    # Fast lookup by url_name using the SQLite json_extract index, falling back
+    # to the computed url_name scan only for rows without url_name in metadata.
+    def find_by_url_name(slug)
+      return nil if slug.blank?
+
+      value = slug.to_s
+      where("json_extract(metadata, '$.url_name') = ?", value).first ||
+        all.find { |record| record.url_name == value }
+    end
+  end
+
   def url_name
     metadata["url_name"] || calculate_url_name
   end
@@ -185,6 +222,17 @@ module HasMetadata
   end
 
   # Tags accessor - handle both string and array formats
+  # A class per tag for the item's wrapper, so a theme can style everything
+  # with a tag: `tag-apocalypedia`. Prefixed because tags are free text: a
+  # bare `gallery` or `menu` would pick up Roe's own styling for those.
+  # Written the way tag addresses are ("Sound Journal" → tag-sound-journal);
+  # a tag with nothing usable left gives no class.
+  def tag_classes
+    list = tags
+    list = list.split(",") if list.is_a?(String)
+    Array(list).filter_map { |tag| tag.to_s.parameterize.presence&.then { |slug| "tag-#{slug}" } }.uniq
+  end
+
   def tags
     tags_value = metadata["tags"]
 

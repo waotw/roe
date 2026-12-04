@@ -108,7 +108,7 @@ class Admin::ThemesScriptsTest < ActionDispatch::IntegrationTest
     File.write(custom, "// my own footnotes, no header\n")
 
     get admin_themes_path
-    assert_includes response.body, "You&#39;ve changed gallery.js", "the confirm names the edited file"
+    assert_includes response.body, "You&#39;ve edited gallery.js", "the confirm names the edited file"
 
     post update_all_scripts_admin_themes_path
     assert_redirected_to admin_themes_path

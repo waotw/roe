@@ -1,4 +1,6 @@
 class SiteConfig < ApplicationRecord
+  after_save    { self.class.clear_request_cache! }
+  after_destroy { self.class.clear_request_cache! }
   SYSTEM_PATH = File.join(RoeSitePaths::SITE_PATH, "system")
   SITE_PATH = File.join(SYSTEM_PATH, "global")
   FEATURES_PATH = Pathname.new(File.join(SYSTEM_PATH, "features"))
@@ -12,6 +14,7 @@ class SiteConfig < ApplicationRecord
   DEPLOY_FILE = File.join(SITE_PATH, "deploy.yml")
   CONTENT_FILE = File.join(SITE_PATH, "content.yml")
   SECURITY_FILE = File.join(SITE_PATH, "security.yml")
+  EDITOR_FILE = File.join(SITE_PATH, "editor.yml")
   REDIRECTS_FILE = File.join(SITE_PATH, "redirects.yml")
 
   # content.yml keys that used to live flat in site.yml. Lets `content`
@@ -52,21 +55,27 @@ class SiteConfig < ApplicationRecord
   # one-second mtime granularity can't distinguish two writes in the same
   # second, and reload! clears this outright for the cases that matter.
   def self.file_config
-    return nil unless File.exist?(SITE_FILE)
-
-    stat  = File.stat(SITE_FILE)
-    stamp = [ stat.mtime, stat.size ]
-    return @file_config if @file_config_stamp == stamp
-
-    parsed = parse_yaml(SITE_FILE)
-    # Stamped only after a successful parse, so a broken file is retried
-    # rather than remembered as nil.
-    @file_config       = parsed
-    @file_config_stamp = stamp
-    parsed
+    cached_yaml(SITE_FILE)
   rescue => e
     Rails.logger.error "SiteConfig.get error: #{e.message}"
     nil
+  end
+
+  # Read a YAML config file with an in-memory (mtime, size) cache so repeated
+  # reads within a request or across requests don't re-parse the same file.
+  def self.cached_yaml(path)
+    return nil unless File.exist?(path)
+
+    key   = path.to_s
+    stat  = File.stat(path)
+    stamp = [ stat.mtime, stat.size ]
+    @yaml_cache ||= {}
+    cached = @yaml_cache[key]
+    return cached[:data] if cached && cached[:stamp] == stamp
+
+    parsed = parse_yaml(path)
+    @yaml_cache[key] = { stamp: stamp, data: parsed }
+    parsed
   end
 
   # Parse a config file.
@@ -85,14 +94,20 @@ class SiteConfig < ApplicationRecord
   end
 
   def self.reset_file_cache!
-    @file_config = nil
-    @file_config_stamp = nil
+    @yaml_cache = {}
+  end
+
+  def self.clear_request_cache!
+    @cache_generation = (@cache_generation || 0) + 1
+    Current.site_configs = nil
+    reset_file_cache!
+    PublicRenderCache.bump!
   end
 
   # Get fonts config
   def self.fonts(key = nil)
-    return nil unless File.exist?(FONTS_FILE)
-    config_data = parse_yaml(FONTS_FILE)
+    config_data = cached_yaml(FONTS_FILE)
+    return nil unless config_data
 
     return config_data unless key
 
@@ -108,8 +123,8 @@ class SiteConfig < ApplicationRecord
   # renderer treats nil as "nothing to inject", so brand-new installs
   # never error on the missing file.
   def self.custom_code(key = nil)
-    return nil unless File.exist?(CUSTOM_CODE_FILE)
-    config_data = parse_yaml(CUSTOM_CODE_FILE)
+    config_data = cached_yaml(CUSTOM_CODE_FILE)
+    return nil unless config_data
 
     return config_data unless key
 
@@ -122,8 +137,8 @@ class SiteConfig < ApplicationRecord
 
   # Get development config (advanced settings, hidden by default)
   def self.development(key = nil)
-    return nil unless File.exist?(DEVELOPMENT_FILE)
-    config_data = parse_yaml(DEVELOPMENT_FILE)
+    config_data = cached_yaml(DEVELOPMENT_FILE)
+    return nil unless config_data
 
     return config_data unless key
 
@@ -138,7 +153,7 @@ class SiteConfig < ApplicationRecord
   # content.yml; if the key isn't there yet, falls back to the pre-split flat
   # key in site.yml so an un-migrated install keeps working.
   def self.content(key = nil)
-    config_data = File.exist?(CONTENT_FILE) ? (parse_yaml(CONTENT_FILE) || {}) : {}
+    config_data = cached_yaml(CONTENT_FILE) || {}
     return config_data unless key
 
     value = config_data.dig(*key.to_s.split("."))
@@ -149,6 +164,33 @@ class SiteConfig < ApplicationRecord
   rescue => e
     Rails.logger.error "SiteConfig.content error: #{e.message}"
     nil
+  end
+
+  # Writing-editor settings (Settings → Editor), read from editor.yml. They
+  # started out as content.yml's `editor:` block; a key editor.yml doesn't
+  # have yet is read from there, so a site that never saved the Editor page
+  # keeps the editor it had. Nothing moves the old block — a live site still
+  # on the release before this one reads it — so editor.yml simply wins once
+  # it's been saved.
+  def self.editor(key = nil)
+    config_data = cached_yaml(EDITOR_FILE) || {}
+    legacy = content("editor")
+    legacy = {} unless legacy.is_a?(Hash)
+    return legacy.merge(config_data) unless key
+
+    value = config_data.dig(*key.to_s.split("."))
+    return value unless value.nil?
+
+    legacy.dig(*key.to_s.split("."))
+  rescue => e
+    Rails.logger.error "SiteConfig.editor error: #{e.message}"
+    nil
+  end
+
+  # editor.yml `word_count`: the live word count in the editor's tab strip.
+  # Unset means on.
+  def self.word_count?
+    editor("word_count").to_s.strip.downcase != "false"
   end
 
   # content.yml `auto_duration` (Content → Global, "Automatically add audio
@@ -203,13 +245,23 @@ class SiteConfig < ApplicationRecord
     file_path = file_path_for(type)
     return unmanaged(type) if file_path.nil?
 
-    Rails.cache.fetch("#{CACHE_KEY_PREFIX}_#{type}") do
+    gen = (@cache_generation ||= 0)
+    entry = Current.site_configs
+    if entry.nil? || entry[0] != gen
+      entry = [ gen, {} ]
+      Current.site_configs = entry
+    end
+    cache = entry[1]
+    key = type.to_s
+    return cache[key] if cache.key?(key)
+
+    cache[key] = Rails.cache.fetch("#{CACHE_KEY_PREFIX}_#{key}") do
       find_by(file_path: file_path.to_s) || create_from_file(type)
     end
   end
 
   def self.reload!(type = nil)
-    reset_file_cache! if type.nil? || type.to_s == "site"
+    clear_request_cache!
 
     if type
       Rails.cache.delete("#{CACHE_KEY_PREFIX}_#{type}")
@@ -234,7 +286,7 @@ class SiteConfig < ApplicationRecord
     site_config.save!
 
     Rails.cache.delete("#{CACHE_KEY_PREFIX}_#{type}")
-    reset_file_cache! if type.to_s == "site"
+    clear_request_cache!
 
     # A show or release audience cascades to its episodes' and tracks' files.
     # Editing podcast.yml saves no post, so without this the media index keeps
@@ -262,6 +314,7 @@ class SiteConfig < ApplicationRecord
     types << "fonts"    if File.exist?(FONTS_FILE)
     types << "deploy"   if File.exist?(DEPLOY_FILE)
     types << "security" if File.exist?(SECURITY_FILE)
+    types << "editor"   if File.exist?(EDITOR_FILE)
 
     types + Dir.glob(DEFAULTS_PATH.join("*.yml")).map { |f| "defaults/#{File.basename(f, '.yml')}" }.sort +
             Dir.glob(FEATURES_PATH.join("*.yml")).map { |f| "features/#{File.basename(f, '.yml')}" }.sort
@@ -306,6 +359,8 @@ class SiteConfig < ApplicationRecord
       CONTENT_FILE
     when "security"
       SECURITY_FILE
+    when "editor"
+      EDITOR_FILE
     when "deploy"
       DEPLOY_FILE
     when /^features\//

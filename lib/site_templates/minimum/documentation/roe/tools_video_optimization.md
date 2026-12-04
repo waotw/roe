@@ -2,7 +2,10 @@
 title: Video Optimization
 status: published
 tags: tool
-related: media
+related:
+  - media
+  - image-optimization
+  - site-sync
 ---
 
 ##### Related documentation
@@ -21,7 +24,7 @@ Without `ffmpeg`, videos still work. They're just served at their original size.
 
 ## Enable automatic video optimization
 
-Install `ffmpeg` on the same computer you're using Roe, with `roe install ffmpeg` in your terminal or to go [Admin → 🛠️ → Images & Video ↗](/admin/dependencies), and follow the instructions there.
+Install `ffmpeg` on the computer where you run Roe with `roe install ffmpeg` in your terminal, or go to [Admin → 🛠️ → Images & Video ↗](/admin/dependencies) and follow the instructions there.
 
 Roe makes the web variants on your computer, and [Site Sync](/documentation/roe/site-sync) sends them to your live site. Your live site doesn't need `ffmpeg`.
 
@@ -101,7 +104,7 @@ site/
 
 ### The `-video.json` file
 
-This tells Roe which variants exist and how big they are. Roe only uses the variants listed in it. In this example, the orignal file is `clip.mov`. So the `json` file is named: `clip-video.json`.
+This tells Roe which variants exist and how big they are. Roe only uses the variants listed in it. In this example, the original file is `clip.mov`, so the JSON file is named `clip-video.json`.
 
 ```json
 {

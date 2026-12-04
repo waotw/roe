@@ -128,4 +128,44 @@ class FilesImporterRunnerTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "the site name every <title> shares comes off titles taken from <title>" do
+    Dir.mktmpdir do |root|
+      %w[About Contact Links].each do |name|
+        File.write(File.join(root, "#{name.downcase}.html"), "<html><head><title>The Briefcase: #{name}</title></head><body><p>#{name} text.</p></body></html>")
+      end
+      File.write(File.join(root, "index.html"), "<html><head><title>The Briefcase</title></head><body><p>Home.</p></body></html>")
+
+      titles = FilesImporter::Runner.new(root: root).documents.to_h { |d| [ d.source_path, d.title ] }
+
+      assert_equal({ "about.html" => "About", "contact.html" => "Contact", "index.html" => "The Briefcase", "links.html" => "Links" }, titles)
+    end
+  end
+
+  test "parse errors during import are reported in warnings" do
+    Dir.mktmpdir do |root|
+      File.write(File.join(root, "good.md"), "---\ntitle: Good\n---\nHello.")
+      File.write(File.join(root, "bad.md"), "---\ntitle: Bad\n---\nBroken.")
+
+      Dir.mktmpdir do |posts|
+        Dir.mktmpdir do |pages|
+          Dir.mktmpdir do |media|
+            runner = FilesImporter::Runner.new(root: root, posts_dir: posts, pages_dir: pages, media_root: media)
+            parser = runner.instance_variable_get(:@parser)
+            original_parse = parser.method(:parse)
+            parser.define_singleton_method(:parse) do |abs, rel|
+              raise "boom" if rel == "bad.md"
+              original_parse.call(abs, rel)
+            end
+
+            result = runner.import
+
+            assert_equal 1, result.pages
+            assert_equal 1, result.warnings.size
+            assert_includes result.warnings.first, "bad.md: RuntimeError boom"
+          end
+        end
+      end
+    end
+  end
 end

@@ -62,11 +62,58 @@ module MediaImporter
     end
   end
 
-  # Image references in a markdown body — ![alt](url) and <img src>. Always
-  # images regardless of extension (it's image markup).
+  # Image references in a markdown body — ![alt](url), <img src> and a
+  # video's poster. Always images regardless of extension (it's image markup).
   def image_urls(body)
     (body.to_s.scan(/!\[[^\]]*\]\(\s*<?([^)>\s]+)>?[^)]*\)/).flatten +
-     body.to_s.scan(/<img\b[^>]*?\ssrc=["']([^"']+)["']/i).flatten)
+     body.to_s.scan(/<img\b[^>]*?\ssrc=["']([^"']+)["']/i).flatten +
+     body.to_s.scan(/<video\b[^>]*?\sposter=["']([^"']+)["']/i).flatten)
+  end
+
+  # External media in one item: [[url, type, location], ...], from its
+  # metadata (lists included) and its body. Shared by the Scanner (content
+  # already in Roe) and the importers' previews (content about to come in).
+  def external_media(metadata, body)
+    found = []
+    (metadata || {}).each do |field, value|
+      Array(value).flatten.each do |v|
+        next unless external?(v)
+        type = media_type(v, field: field)
+        found << [ v, type, field.to_s ] if type
+      end
+    end
+    image_urls(body).each do |url|
+      next unless external?(url)
+      # ![title](link) is also how Roe embeds a YouTube video, and
+      # ![](file.mp3) a player: a hosted video isn't a file to fetch, and an
+      # audio or video file goes in its own folder, not images.
+      next if VideoEmbed.for(url)
+      found << [ url, media_type(url).presence_in(%i[audio video]) || :images, :body ]
+    end
+    link_urls(body).each do |url|
+      next unless external?(url)
+      type = media_type(url)
+      found << [ url, type, :body ] if type
+    end
+    found
+  end
+
+  # After a File or Feed import: count the remote media its items point at
+  # and, when the person chose to, hand them to MediaImportJob, limited to
+  # this import. Returns the counts ({ images: 3, audio: 2 }).
+  def queue_for_import(import_ref, fetch:)
+    refs = MediaImporter::Scanner.scan(import_ref: import_ref)
+    counts = count_by_type(refs.map { |ref| [ ref.url, ref.type, ref.location ] })
+    if fetch && counts.any?
+      MediaImportJob.write_status(state: "running", step: "queued", total: 0, downloaded: 0, failed: 0, rewritten: 0)
+      MediaImportJob.perform_later(counts.keys.map(&:to_s), import_ref)
+    end
+    counts
+  end
+
+  # { images: 3, audio: 2 } — unique external media URLs per type.
+  def count_by_type(found)
+    found.uniq { |url, type, _| [ url, type ] }.group_by { |_, type, _| type }.transform_values(&:size)
   end
 
   # Non-image media references — plain [text](url) links and <audio>/<video>/
@@ -91,10 +138,41 @@ module MediaImporter
     end
     return false if updated == original
 
+    updated = fill_duration(updated) if record.is_a?(Post)
     File.write(path, updated)
     # Config targets (podcast.yml) re-sync themselves; content files go through
     # ContentSync.
     record.respond_to?(:resync) ? record.resync : ContentSync.sync_file(path)
     true
+  end
+
+  # A post whose audio (or video) has just arrived gets its length, when its
+  # duration is blank — a feed without <itunes:duration> leaves every episode
+  # without one, and a podcast can't be published without it. The same rule
+  # and setting as a save (Admin::PostsController#apply_auto_duration!): only
+  # a length Roe could read, never over one already there. Edits the one line
+  # so the rest of the front matter is left exactly as it was.
+  def fill_duration(content)
+    return content unless SiteConfig.auto_duration?
+
+    metadata, = split_frontmatter(content)
+    return content if metadata["duration"].to_s.strip.present?
+    fields = Post::POST_TYPES.dig(metadata["post_type"].to_s.to_sym, :metadata_fields) || []
+    return content unless metadata.key?("duration") || fields.any? { |f| f[:name] == "duration" }
+
+    source = metadata["audio"].to_s.strip.presence || metadata["video"].to_s.strip.presence
+    found = source && MediaDurationExtractor.for_media(source)
+    return content unless found
+
+    head, sep, body = content.partition(/\n---\s*\n/)
+    line = %(duration: "#{found}")
+    head = if head.match?(/^duration:.*$/)
+      head.sub(/^duration:.*$/, line)
+    elsif head.match?(/^(audio|video):.*$/)
+      head.sub(/^(audio|video):.*$/) { |match| "#{match}\n#{line}" }
+    else
+      "#{head}\n#{line}"
+    end
+    head + sep + body
   end
 end

@@ -1,0 +1,5 @@
+<turbo-frame id="site-sync-nav-dot">
+  <% if conclusion&.configured && !conclusion.in_sync? && !conclusion.undecided? %>
+    <span class="absolute -top-0.5 -right-1.5 w-1.5 h-1.5 bg-amber-500 rounded-full" title="<%= conclusion.peer_reachable ? 'Local content differs from live' : 'Live site unreachable' %>"></span>
+  <% end %>
+</turbo-frame>

@@ -2,17 +2,38 @@
 title: "Settings: Content"
 status: published
 tags: settings
+related:
+  - global-settings
+  - the-editor
+  - roe-search
 ---
+
+##### Related documentation
+
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
 
 # Edit your Global Content Settings
 
-Your Global Content Settings has options for content and search. Edit them in the Admin at [Settings → Content](/admin/configs/content/edit). Click `SAVE` when you're done.
+Your Global Content Settings cover content formatting and search. Edit them in [Admin → Settings → Content](/admin/configs/content/edit) and click `SAVE` when you're done.
 
 ## Global
 
 - `Respect single line breaks` — Markdown normally needs two trailing spaces or a blank line to start a new line. Turn this on to treat every single line break as a line break.
 - `Heading links` — Show a copy-link icon when hovering a heading on your public site (desktop only). Click it to copy a link straight to that section.
-- `Writing editor` — Set the editor style you prefer. `Live` formats your writing as you go, `Source` is the same editor showing plain Markdown, and `Plain textarea` is the original editor. The Live editor is in beta, so `Plain textarea` is the default for now. More here: [The Editor](/documentation/roe/the-editor)
+
+## Players
+
+- `Show a player on video posts` — Puts a video player at the top of every video post.
+- `Show a player on audio, music and podcast posts` — Puts a player at the top of every audio, music and podcast post.
+
+## Content Layouts
+
+- `Enable content layouts` — Customize the structure for posts, pages and products, in Admin → Layouts.
 
 ## Search
 

@@ -2,6 +2,12 @@
 title: Podcasts
 tags: feature
 status: published
+related:
+  - podcast-feed-tags
+  - posts
+  - pages
+  - paid-content
+  - settings-music
 ---
 
 ##### Related documentation
@@ -9,6 +15,7 @@ status: published
 ```collection
 source: documentation/roe
 related: true
+limit: all
 template: links
 ```
 
@@ -16,21 +23,21 @@ template: links
 
 ## Global Settings
 
-To create a podcast, go to the Settings page and click the `ADD PODCAST` button. This will generate the settings file (`podcast.yml`) and edit it.
+To create a podcast, go to [Admin → Settings](/admin/configs) and click `ADD PODCAST`. Roe generates `podcast.yml` and opens it for editing.
 
-These are the global settings for your podcast and all should be filled in. A breakdown of these settings and what they represent can be found here: [Podcast Feed & Tags](/documentation/roe/podcast-feed-tags).
+Fill in all the global settings for your podcast — see [Podcast Feed & Tags](/documentation/roe/podcast-feed-tags) for what each one controls.
 
-<mark>Note:</mark> A Podcast can be set to `audience: paid` globally. Any episode connected to that Podcast will also be `paid` unless the post itself sets that episode to `audience: everyone`. This allows you to have some `paid` and some free episodes in your Podcast feed. See [Paid podcasts and releases](/documentation/roe/paid-content#paid-podcasts-and-releases).
+==Note:== A podcast can be set to `audience: paid` globally. Every episode in that podcast is then `paid` unless an individual episode sets `audience: everyone`, letting you mix free and paid episodes in one feed. See [Paid podcasts and releases](/documentation/roe/paid-content#paid-podcasts-and-releases).
 
 ## Episode
 
 To create a podcast episode:
 
-1. create a new post
-2. change the `post_type` to `podcast`
-3. fill in all the required fields.
+1. Create a new post in [Admin → Posts](/admin/posts).
+2. Change `post_type` to `podcast`.
+3. Fill in the required fields.
 
-<mark>Note: Podcasts must have a:</mark> `GUID`. This is a global unique identifier for each episode. This is what allows you to change info about an episode after it's been published and not cause mayhem. All the podcast directories and apps look for this `GUID` to identify the episode. Roe will do it's very best to not allow you to delete or change the `GUID`. It is added to the post metadata automatically when you publish an episode and will be re-added if it is ever deleted or changed.
+==Note:== Every podcast episode needs a `GUID` (globally unique identifier), which lets podcast apps recognize an episode even if you edit its title or description later. Roe generates and locks `guid` automatically when you publish an episode, and restores it if it's ever edited or removed.
 
 ## Podcast Properties (fields)
 
@@ -116,7 +123,7 @@ Use the `Share → Copy Link` flow for each platform to get your podcast's URL. 
 
 ### RSS Feeds
 
-Roe automatically adds RSS feeds for all podcasts to their pages/episodes. More deails here: [Podcast Feeds & Tags](/documentation/roe/podcast-feed-tags)
+Roe automatically adds RSS feeds for all podcasts to their pages and episodes. More details here: [Podcast Feeds & Tags](/documentation/roe/podcast-feed-tags).
 
 ### Display: all links, or a Subscribe button
 

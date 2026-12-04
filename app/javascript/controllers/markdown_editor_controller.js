@@ -73,6 +73,7 @@ export default class extends Controller {
     this.showModeToggle();
     this.connectFindButton();
     this.connectFindShortcut();
+    this.dispatch("ready");
   }
 
   // ⌘F (Ctrl+F off the Mac) opens the editor's find and replace from anywhere

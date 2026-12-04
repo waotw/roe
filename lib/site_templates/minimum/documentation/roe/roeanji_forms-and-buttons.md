@@ -3,6 +3,12 @@ title: Forms & Buttons
 status: published
 url_name: forms-and-buttons
 tags: roe-anji
+related:
+  - roeanji
+  - members
+  - payments
+  - paid-content
+  - store
 ---
 
 ##### Related documentation
@@ -10,6 +16,7 @@ tags: roe-anji
 ```collection
 source: documentation/roe
 related: true
+limit: all
 template: links
 ```
 
@@ -17,7 +24,7 @@ template: links
 
 ##### Before Forms
 
-You'll need to enable the Members feature, go to: [Admin → Settings](/admin/configs) and click `ENABLE MEMBERS`. You will see see `members.yml` in the `Features` section.
+Enable the Members feature in [Admin → Settings](/admin/configs) by clicking `ENABLE MEMBERS`. You'll then see `members.yml` in the `Features` section.
 
 Two Roe-anji blocks add interactive elements to your content: `form` (membership, payment, and newsletter flows) and `button` (store "add-to-cart" buttons, plus share and subscribe actions).
 

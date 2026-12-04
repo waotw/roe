@@ -3,6 +3,13 @@ title: "Paid Content"
 status: published
 url_name: paid-content
 tags: content
+related:
+  - members
+  - payments
+  - settings-members
+  - media
+  - podcasts
+  - settings-music
 ---
 
 ##### Related documentation
@@ -16,19 +23,19 @@ template: links
 
 # Paid Content
 
-In order to add Paid Content, you'll need to enable `MEMBERS` and turn on `Payments` in the Members settings. You can enable here: [Admin → Settings](/admin/configs), click `ENABLE MEMBERS`, then enable `Payments` for `Members`.
+To publish Paid Content, enable **Members** in [Admin → Settings](/admin/configs) (`ENABLE MEMBERS`), then turn on **Payments** in [Settings → Members](/admin/configs/members/edit).
 
-You can also choose whether or not to show paid content to everyone or just paid members. Public visitors and free members will see previews of the paid content.
+You can choose whether to show paid posts to everyone (with a lock icon and preview) or hide them from non-paid visitors.
 
 ## Creating Paid Content
 
-Once you enable `Payments`, a **Paywall** option appears in the `ACTION ▼` menu of [The Editor](/documentation/roe/the-editor) — a quick way to drop in a paywall form.
+Once **Payments** is on, a **Paywall** option appears in the `ACTION ▼` menu of [The Editor](/documentation/roe/the-editor) — a quick way to drop in a paywall form.
 
-To make a post or page premium/paid-only:
+To make a post or page paid-only:
 
 ### 1. Set the Audience
 
-Add this to your post/page frontmatter:
+Add this to your post or page frontmatter:
 
 ```yaml
 ---
@@ -39,7 +46,7 @@ audience: paid
 
 ### 2. Add a Paywall (Optional)
 
-You can control where the paywall appears in your content using a `paid_content` form block. The editor helps you write these with the `ACTION ▼` → `P [The Editor](/documentation/roe/the-editor) — a quick way to drop in a paywall form.
+Control where the paywall appears with a `paid_content` form block. In [The Editor](/documentation/roe/the-editor), open `ACTION ▼ → Paywall` to insert one with your message and button text:
 
 ````markdown
 This is the free preview that everyone can read. It gives them a taste of what's inside...
@@ -73,7 +80,7 @@ Adding `audience: paid` to a post or page's metadata will protect any media file
 
 - Roe allows you to give previews of paid content. Any media files in the content above the paywall will be public.
 - Posts and pages can have an `image` in their metadata. These images will always remain public.
-- <mark>A media file that is referenced in both paid and free content stays public.</mark>
+- ==A media file that is referenced in both paid and free content stays public.==
 
 #### How to know if media is public or protected
 
@@ -83,7 +90,7 @@ Adding `audience: paid` to a post or page's metadata will protect any media file
 
 ### Podcasts and music
 
-Paid members are given private feeds for podcasts and music. If a user cancels their account, thier private links will no longer work. See [Podcast feeds](/documentation/roe/podcast-feed-tags#feed-urls).
+Paid members get private feeds for podcasts and music. If a member cancels their account, their private links stop working. See [Podcast feeds](/documentation/roe/podcast-feed-tags#feed-urls).
 
 ## Paid podcasts and releases
 

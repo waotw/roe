@@ -1,17 +1,49 @@
 # Writes an extracted nav into a layout file — the header (inline links with
-# `**|**` separators) or the sidebar (a bullet list). If the target already has
-# content, it's backed up to <name>.replaced.md first so nothing is lost.
-# Returns the path written.
+# `**|**` separators) or the sidebar (a bullet list) — and an extracted
+# footer into footer.md. If the target already has content, it's backed up
+# to <name>.replaced.md first so nothing is lost. Returns the path written.
 class FilesImporter::NavWriter
-  def self.write(links, target:)
-    dir = LayoutFiles.dir
-    FileUtils.mkdir_p(dir)
+  def self.write(links, target:, mode: :replace)
+    slot = target.to_s == "sidebar" ? "sidebar" : "header"
+    markdown = slot == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
+    if mode.to_sym == :imported
+      write_imported(slot, markdown)
+    else
+      path = slot == "sidebar" ? File.join(LayoutFiles.dir, "sidebar.md") : LayoutFiles.path("header")
+      replace(path, markdown)
+    end
+  end
 
-    path = target.to_s == "sidebar" ? File.join(dir, "sidebar.md") : LayoutFiles.path("header")
-    markdown = target.to_s == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
+  def self.write_footer(markdown, mode: :replace)
+    content = "#{markdown.strip}\n"
+    if mode.to_sym == :imported
+      write_imported("footer", content)
+    else
+      replace(LayoutFiles.path("footer"), content)
+    end
+  end
 
+  def self.write_imported(slot, markdown)
+    path = File.join(LayoutFiles.dir, "#{slot}.imported.md")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, markdown)
+    path
+  end
+
+  # True when the layout file is missing, blank, or still Roe's shipped
+  # default — so replacing it directly is safe to recommend.
+  def self.default_or_empty?(name)
+    LayoutFiles.default_or_empty?(name)
+  end
+
+  def self.empty?(name)
+    default_or_empty?(name)
+  end
+
+  def self.replace(path, markdown)
+    FileUtils.mkdir_p(File.dirname(path))
     if File.exist?(path) && File.read(path).strip.present?
-      backup = File.join(dir, "#{File.basename(path, '.md')}.replaced.md")
+      backup = File.join(File.dirname(path), "#{File.basename(path, '.md')}.replaced.md")
       FileUtils.cp(path, backup)
     end
 

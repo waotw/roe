@@ -5,7 +5,10 @@ tags: system
 url_name: system-feeds
 related:
   - podcasts
+  - podcast-feed-tags
+  - settings-music
   - posts
+  - members
 ---
 
 ##### Related documentation
@@ -115,7 +118,7 @@ See [Podcast Feeds & Tags](/documentation/roe/podcast-feed-tags) for full detail
 
 ## Music Release Feeds
 
-Music releases can be published as podcast feeds so people can add them to their podcast players. They can be paid/private just like the Podcasts feature so only paying members can access the release.
+[Music releases](/documentation/roe/settings-music#releasing-music-as-a-podcast-feed) can be published as podcast feeds so people can add them to their podcast players. They can be paid/private just like Podcasts so only paying members can access the release.
 
 ## Auto-Discovery
 
@@ -125,4 +128,4 @@ Roe injects `<link rel="alternate">` tags into every public page’s `<head>` so
 
 - The RSS feed uses `pubDate` (RFC 822 format); the Atom feed uses `updated` (ISO 8601).
 - Card blocks and collection blocks are stripped from post content before generating feed descriptions.
-- Paid posts (audience: paid) are not included in the public blog feed. They appear in podcast feeds only when a member accesses their private feed URL.
+- Paid posts (`audience: paid`) are not included in the public feed. They appear in podcast feeds only when a member accesses their private feed URL.

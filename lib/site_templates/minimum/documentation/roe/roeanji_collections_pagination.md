@@ -5,6 +5,9 @@ url_name: collections_pagination
 tags: roe-anji
 related:
   - roeanji
+  - collections
+  - collections_templates
+  - settings-collections
 ---
 
 ##### Related documentation
@@ -42,9 +45,9 @@ You can edit the settings for pagination at [Settings → Defaults → collectio
 - `Items per page` - sets the number of items for pagination (default = `20`)
 - `Pagination template` - sets the Collection template specifically for pagination (default = `list`)
 
-## How pagination works?
+## How pagination works
 
-Roe automatically creates the extra pages for you based on the Collection settings. 
+Roe creates the extra pages automatically based on the Collection settings.
 
 ### Page Heading
 

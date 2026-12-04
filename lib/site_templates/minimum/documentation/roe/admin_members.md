@@ -5,7 +5,11 @@ url_name: admin_members
 tags:
 - admin
 related:
-- members
+  - members
+  - settings-members
+  - postmark
+  - stripe
+  - paid-content
 ---
 
 ##### Related documentation
@@ -39,16 +43,16 @@ You can click on any email address or `View/Edit` to see the full details of eac
 
 Roe supports email through Postmark and if you have email enabled and configured, Roe will send sign-in links to your members so they can sign in. Roe also supports password sign-in if email is disabled.
 
-When your site uses password sign-in (email off), existing members need a password before they can get back in. From the Members page you can **invite** a member — Roe sends them a temporary password to sign in with. You compose the email before it's sent. <mark>Note:</mark> Email must be on and configured to send invites.
+When your site uses password sign-in (email off), existing members need a password before they can get back in. From the Members page you can **invite** a member — Roe sends them a temporary password to sign in with. You compose the email before it's sent. ==Note:== Email must be on and configured to send invites.
 
-This matters most right before you turn email off: invite everyone that needs to sign-in before you turn off email. New members who sign up after email is off create their own password, no invite needed.
+This matters most right before you turn email off: invite everyone who needs to sign in before disabling email. New members who sign up after email is off create their own password — no invite needed.
 
 ### Deleting members
 
-What happens when an account is deleted (by the site owner or by the member themselves) depends on the state of the account:
+What happens when an account is deleted (by the site owner or by the member) depends on its history:
 
-- If the account has no payment, delivery or order history, it is completely removed from the database.
-- If an account has payment, delivery or order history, the email and name of the member is deleted but the history is kept for your records.
+- If the account has no payment, delivery, or order history, it is removed from the database completely.
+- If the account has payment, delivery, or order history, the member's name and email are deleted while the history stays for your records.
 
 Either option removes all user identifiable information from the account.
 

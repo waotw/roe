@@ -5,6 +5,8 @@ status: published
 tags: settings
 related:
   - guide-publish
+  - metadata-properties
+  - site-sync
 ---
 
 ##### Related documentation
@@ -55,9 +57,9 @@ redirects:
   /old-about: /new-about
 ```
 
-If someone visits your site and goes to `/old-about`, Roe will give them `/new-about`. You can also send them to a different URL entirely: `/old-about: https://my-new-about-page-website.com`
+When someone visits `/old-about`, Roe sends them to `/new-about`. You can also redirect to another site: `/old-about: https://my-new-about-page-website.com`.
 
-If two rules match a previous path, the first match in the file will be used. Best practice is to put specific rules above wildcard rules. For example:
+If two rules match the same path, the first match in the file wins. Put specific rules above wildcard rules:
 
 ```yaml
 redirects:
@@ -76,7 +78,15 @@ redirects:
   /p/*: /posts
 ```
 
-In the above example `/p/welcome` goes to `/posts/welcome`, `/p/2024/summer` goes to `/posts/2024/summer`, and `/p` on its own goes to `/posts`. ==Note:== Write the destination without a trailing `/` as above.
+In this example, `/p/welcome` goes to `/posts/welcome`, `/p/2024/summer` goes to `/posts/2024/summer`, and `/p` on its own goes to `/posts`. ==Note:== Write the destination without a trailing `/` as shown above.
+
+## Per-item redirects (`redirect_from`)
+
+For an individual post, page, product, or doc that moved from an old address, you can also list its old URLs in the item's `redirect_from:` [metadata field](/documentation/roe/metadata-properties) instead of adding a rule to `redirects.yml`. A live item at that address always wins over `redirect_from:`, and rules in `redirects.yml` take precedence too. You can also see recent 404s and turn them into redirects from [Admin → 404s](/admin/404s).
+
+## Static sites
+
+Rules in `redirects.yml`, `/*` wildcard rules, and per-item `redirect_from:` entries all become static redirect pages when you [build a static site](/documentation/roe/guide-publish), so old links keep forwarding on static hosts too.
 
 ## Choosing the response
 

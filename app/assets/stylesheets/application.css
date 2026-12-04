@@ -114,6 +114,15 @@ body {
   border-color: #d1d5db; /* gray-300 — the panel's border */
 }
 
+/* The word count and the Live/Source switch share the strip's right end. The
+   line between them belongs to the switch, so it shows only when both do:
+   the switch stays hidden in the plain textarea, and the count can be turned
+   off in Settings → Editor. */
+.editor-word-count + .editor-mode-toggle {
+  border-left: 1px solid #d1d5db; /* gray-300 */
+  padding-left: 0.625rem;
+}
+
 /* Metadata editor label column.
 
    Sized to the longest label the current resource type actually has, set as

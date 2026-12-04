@@ -4,6 +4,8 @@ status: published
 url_name: troubleshoot-deployment
 related:
   - guide-deploy
+  - settings-deployment
+  - site-sync
 ---
 
 ##### Related documentation
@@ -51,7 +53,7 @@ Error: Post "https://api.fly.io/api/v1/cli_sessions": EOF
 Work through these in order:
 
 1. **Try again in a minute**. This is often momentary, and a retry works.
-2. **Confirm it isn't an issue with Roe**. Run fly auth whoami directly in a terminal. This should return the email address used to sign into Fly.
+2. **Confirm it isn't an issue with Roe**. Run `fly auth whoami` directly in a terminal. This should return the email address used to sign into Fly.
 3. **Check status.fly.io**. If Fly is having an incident we know it's not on Roe's side.
 4. **Turn off any VPN, then retry**. VPNs can block or intercept API traffic.
 5. **Try a different network**. Work and school networks may filter outbound connections. Tethering to your phone is a quick way to route around that issue.

@@ -54,4 +54,39 @@ class FilesImporterNavTest < ActiveSupport::TestCase
     assert_includes sidebar, "- [Home](/)"
     assert_includes sidebar, "- [About](/about.html)"
   end
+
+  test "default_or_empty? recognizes missing, blank, and shipped defaults, but not customized layouts" do
+    Dir.mktmpdir do |dir|
+      LayoutFiles.stubs(:dir).returns(dir)
+
+      assert LayoutFiles.default_or_empty?("header"), "missing counts as default/empty"
+
+      File.write(File.join(dir, "header.md"), SiteTemplates::Loader.render(folder: "minimum", template: "layout/header.md"))
+      assert LayoutFiles.default_or_empty?("header"), "shipped header counts as default"
+
+      File.write(File.join(dir, "footer.md"), "---\n\nBuilt with [Roe](https://go-roe.com) • © 2025 • [Docs](/documentation/roe)\n")
+      assert LayoutFiles.default_or_empty?("footer"), "shipped footer with any year counts as default"
+
+      File.write(File.join(dir, "header.md"), "[My Custom Nav](/about)\n")
+      assert_not LayoutFiles.default_or_empty?("header"), "customized header is not default"
+    end
+  end
+
+  test "imported mode writes *.imported.md without touching active layouts" do
+    Dir.mktmpdir do |dir|
+      LayoutFiles.stubs(:dir).returns(dir)
+      File.write(File.join(dir, "header.md"), "My Active Header\n")
+      File.write(File.join(dir, "footer.md"), "My Active Footer\n")
+
+      links = [ { text: "Home", href: "/" }, { text: "About", href: "/about" } ]
+      FilesImporter::NavWriter.write(links, target: "header", mode: :imported)
+      FilesImporter::NavWriter.write_footer("Imported footer text", mode: :imported)
+
+      assert_equal "My Active Header\n", File.read(File.join(dir, "header.md"))
+      assert_equal "My Active Footer\n", File.read(File.join(dir, "footer.md"))
+      assert_includes File.read(File.join(dir, "header.imported.md")), "[About](/about)"
+      assert_equal "Imported footer text\n", File.read(File.join(dir, "footer.imported.md"))
+      assert_equal %w[footer.imported.md header.imported.md], LayoutFiles.extra_files
+    end
+  end
 end

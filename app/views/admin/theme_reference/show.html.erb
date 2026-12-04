@@ -144,7 +144,7 @@
     }, true);
   </script>
 <% end %>
-<article class="page page-<%= @page.url_name %>">
+<article class="<%= [ "page", "page-#{@page.url_name}", *@page.tag_classes ].join(" ") %>">
   <div class="content">
     <%= render_content_layout(@page) %>
   </div>

@@ -1,10 +1,22 @@
 # frozen_string_literal: true
 
 module SubstackImporter
-  class Converter
+  # Substack's HTML to Roe Markdown: the general rules (HtmlToMarkdown) plus
+  # Substack's own markup — captioned images, galleries, audio and video
+  # embeds, footnotes, buttons, subscribe widgets, post embeds, the paywall
+  # line — and links back to the publication rewritten to Roe addresses.
+  class Converter < HtmlToMarkdown
+    # Markup only Substack writes; HtmlToMarkdown.for uses it to pick this
+    # converter for a Substack feed or a saved Substack page.
+    SUBSTACK_MARKERS = /data-component-name=|class="[^"]*\b(?:captioned-image-container|native-audio-embed|digest-post-embed|subscription-widget-wrap|footnote-anchor|button-wrapper)\b/
+
+    def self.substack_html?(html)
+      html.to_s.match?(SUBSTACK_MARKERS)
+    end
+
     def initialize(verbose: false, insert_paywalls: true, paywall_text: nil, paywall_button_text: nil, substack_url: nil)
+      super()
       @verbose = verbose
-      @images = []
       @audio_embeds = []
       @footnotes = {}
       @insert_paywalls = insert_paywalls
@@ -15,34 +27,6 @@ module SubstackImporter
       # at the destination Roe site instead of leaking back out to
       # Substack. Stored as lowercase, www-stripped, e.g. "foo.substack.com".
       @substack_host = extract_substack_host(substack_url)
-    end
-
-    def convert(html)
-      return "" if html.nil? || html.empty?
-
-      @images = []
-      @audio_embeds = []
-      @footnotes = {}
-
-      doc = Nokogiri::HTML.fragment(html)
-
-      collect_footnotes(doc)
-      remove_footnote_divs(doc)
-
-      markdown = process_node(doc)
-      markdown = cleanup(markdown)
-
-      # Append footnote definitions
-      unless @footnotes.empty?
-        definitions = render_footnote_definitions
-        markdown = "#{markdown}\n\n#{definitions}" unless definitions.empty?
-      end
-
-      markdown.strip
-    end
-
-    def collected_images
-      @images
     end
 
     # Native inline audio embeds discovered during conversion. Each entry is
@@ -60,6 +44,44 @@ module SubstackImporter
     end
 
     private
+
+    def before_convert(doc)
+      @audio_embeds = []
+      @footnotes = {}
+      collect_footnotes(doc)
+      remove_footnote_divs(doc)
+    end
+
+    def after_convert(markdown)
+      return markdown if @footnotes.empty?
+
+      definitions = render_footnote_definitions
+      definitions.empty? ? markdown : "#{markdown}\n\n#{definitions}"
+    end
+
+    # Substack's HTML has no indentation to remove, and its text is kept
+    # exactly as written (double spaces included), as before HtmlToMarkdown.
+    def browser_whitespace? = false
+
+    # Substack keeps an image's real src and alt in a data-attrs JSON blob.
+    def image_attributes(node)
+      data = parse_data_attrs(node["data-attrs"])
+      data ? [ data["src"].to_s, data["alt"].to_s.strip ] : super
+    end
+
+    def process_link(node, depth: 0)
+      # Live-fetched share buttons arrive as a bare styled anchor
+      # (<a class="button …" href="…action=share">Share</a>) rather than the
+      # ButtonCreateButton wrapper the zip export uses. Catch those here so
+      # both import paths produce the same share card.
+      return super unless node["class"].to_s.include?("button")
+
+      raw_href = node["href"].to_s
+      text = process_children(node, depth: depth).strip
+      return share_card(raw_href) if share_button?(raw_href, text)
+
+      format_link(rewrite_url(raw_href), text)
+    end
 
     def collect_footnotes(doc)
       doc.css("div.footnote").each do |footnote_div|
@@ -102,80 +124,7 @@ module SubstackImporter
       doc.css("div.footnote").each(&:remove)
     end
 
-    def process_node(node, depth: 0)
-      return "" if node.nil?
-
-      case node
-      when Nokogiri::XML::DocumentFragment, Nokogiri::XML::Element
-        process_element(node, depth: depth)
-      when Nokogiri::XML::Text
-        node.text
-      when Nokogiri::XML::NodeSet
-        node.map { |child| process_node(child, depth: depth) }.join
-      else
-        ""
-      end
-    end
-
-    def process_element(node, depth: 0)
-      tag = node.name.downcase
-
-      # Check for Substack-specific elements first
-      result = process_substack_element(node)
-      return result if result
-
-      case tag
-      when "h1" then "# #{inner_text(node)}\n\n"
-      when "h2" then "## #{inner_text(node)}\n\n"
-      when "h3" then "### #{inner_text(node)}\n\n"
-      when "h4" then "#### #{inner_text(node)}\n\n"
-      when "h5" then "##### #{inner_text(node)}\n\n"
-      when "h6" then "###### #{inner_text(node)}\n\n"
-      when "p"
-        text = process_children(node, depth: depth).strip
-        text.empty? ? "" : "#{text}\n\n"
-      when "br" then "\n"
-      when "strong", "b"
-        wrap_emphasis(process_children(node, depth: depth), "**")
-      when "em", "i"
-        wrap_emphasis(process_children(node, depth: depth), "*")
-      when "s"
-        wrap_emphasis(process_children(node, depth: depth), "~~")
-      when "a"
-        process_link(node, depth: depth)
-      when "ul"
-        process_list(node, ordered: false, depth: depth)
-      when "ol"
-        process_list(node, ordered: true, depth: depth)
-      when "li"
-        process_children(node, depth: depth)
-      when "blockquote"
-        process_blockquote(node, depth: depth)
-      when "pre"
-        process_code_block(node)
-      when "code"
-        if node.parent&.name&.downcase == "pre"
-          process_children(node, depth: depth)
-        else
-          "`#{inner_text(node)}`"
-        end
-      when "hr" then "---\n\n"
-      when "img"
-        process_image(node)
-      when "figure"
-        process_figure(node)
-      when "figcaption"
-        ""
-      when "div", "span", "section", "article", "picture", "source"
-        process_children(node, depth: depth)
-      when "script", "style", "noscript"
-        ""
-      else
-        process_children(node, depth: depth)
-      end
-    end
-
-    def process_substack_element(node)
+    def special_element(node)
       component = node["data-component-name"]
       class_list = node["class"].to_s
 
@@ -398,7 +347,7 @@ module SubstackImporter
           when "br"
             "\n"
           when "a"
-            href = rewrite_internal_url(child["href"].to_s)
+            href = rewrite_url(child["href"].to_s)
             text = preformatted_inline(child)
             href.empty? ? text : "[#{text}](#{href})"
           else
@@ -430,7 +379,7 @@ module SubstackImporter
 
       return share_card(raw_url) if share_button?(raw_url, text)
 
-      url = rewrite_internal_url(raw_url)
+      url = rewrite_url(raw_url)
       if text.downcase.include?("subscribe")
         "[SUBSCRIBE](#{url})\n\n"
       else
@@ -457,9 +406,9 @@ module SubstackImporter
         if share_button?(raw_url, text)
           parts << share_card(raw_url).strip
         elsif text.downcase.include?("subscribe")
-          parts << "[SUBSCRIBE](#{rewrite_internal_url(raw_url)})"
+          parts << "[SUBSCRIBE](#{rewrite_url(raw_url)})"
         else
-          parts << "[BUTTON: #{text}](#{rewrite_internal_url(raw_url)})"
+          parts << "[BUTTON: #{text}](#{rewrite_url(raw_url)})"
         end
       end
 
@@ -468,7 +417,7 @@ module SubstackImporter
 
     def process_subscribe_widget(node)
       data = parse_data_attrs(node["data-attrs"]) || {}
-      url = rewrite_internal_url(data["url"].to_s)
+      url = rewrite_url(data["url"].to_s)
 
       "[SUBSCRIBE](#{url})\n\n"
     end
@@ -571,25 +520,6 @@ module SubstackImporter
       "```#{lines.join("\n")}\n```\n\n"
     end
 
-    def process_link(node, depth: 0)
-      raw_href = node["href"].to_s
-      text = process_children(node, depth: depth).strip
-
-      # Live-fetched share buttons arrive as a bare styled anchor
-      # (<a class="button …" href="…action=share">Share</a>) rather than the
-      # ButtonCreateButton wrapper the zip export uses. Catch those here so
-      # both import paths produce the same share card.
-      if node["class"].to_s.include?("button") && share_button?(raw_href, text)
-        return share_card(raw_href)
-      end
-
-      href = rewrite_internal_url(raw_href)
-      return href if text.empty?
-      return text if href.empty?
-
-      "[#{text}](#{href})"
-    end
-
     # A Substack "Share" button — identified by its share action or label.
     # The URL carries `action=share`; the label is "Share".
     def share_button?(url, text)
@@ -602,7 +532,7 @@ module SubstackImporter
     # isn't a rendered card type yet, so it's inert on the live site until
     # implemented — cleaner than leaking a tokenised Substack share URL.
     def share_card(raw_url)
-      link = rewrite_internal_url(strip_tracking_params(raw_url))
+      link = rewrite_url(strip_tracking_params(raw_url))
 
       lines = [ "card", "type: share" ]
       lines << "link: #{link}" unless link.to_s.strip.empty?
@@ -627,112 +557,6 @@ module SubstackImporter
       url
     end
 
-    def process_list(node, ordered:, depth:)
-      items = node.css("> li")
-      lines = items.each_with_index.map do |li, i|
-        prefix = ordered ? "#{i + 1}." : "-"
-        content = process_children(li, depth: depth + 1).strip
-        "#{prefix} #{indent_continuation(content, prefix.length + 1)}"
-      end
-
-      "#{lines.join("\n")}\n\n"
-    end
-
-    # Indent every line of a list item's content after the first by the marker
-    # width (e.g. 2 for "- ", 3 for "1. "). Block-level children — blockquotes,
-    # nested lists, second paragraphs — must be indented to stay part of the
-    # item; at column 0 they terminate the list (and can even swallow the next
-    # item as plain text). Blank lines stay empty so paragraph/blockquote
-    # separators survive.
-    def indent_continuation(content, width)
-      pad = " " * width
-      content.split("\n", -1).each_with_index.map do |line, idx|
-        idx.zero? || line.empty? ? line : "#{pad}#{line}"
-      end.join("\n")
-    end
-
-    def process_blockquote(node, depth: 0)
-      text = process_children(node, depth: depth).strip
-      quoted = text.split("\n").map { |line| "> #{line}" }.join("\n")
-
-      "#{quoted}\n\n"
-    end
-
-    def process_code_block(node)
-      code = node.at_css("code")
-      lang = ""
-
-      if code
-        classes = code["class"].to_s
-        lang_match = classes.match(/language-(\w+)/)
-        lang = lang_match[1] if lang_match
-        text = code.inner_text
-      else
-        text = node.inner_text
-      end
-
-      "```#{lang}\n#{text}\n```\n\n"
-    end
-
-    def process_image(node)
-      data = parse_data_attrs(node["data-attrs"])
-      if data
-        src = data["src"].to_s
-        alt = data["alt"].to_s.strip
-      else
-        src = node["src"].to_s
-        alt = node["alt"].to_s.strip
-      end
-
-      return "" if src.empty?
-
-      @images << { src: src, alt: alt }
-
-      "![#{alt}](#{src})\n\n"
-    end
-
-    def process_figure(node)
-      img = node.at_css("img")
-      figcaption = node.at_css("figcaption")
-
-      parts = []
-
-      if img
-        parts << process_image(img)
-      end
-
-      if figcaption
-        caption = figcaption.inner_text.strip
-        parts << caption unless caption.empty?
-      end
-
-      "#{parts.join("\n\n")}\n\n"
-    end
-
-    def process_children(node, depth: 0)
-      node.children.map { |child| process_node(child, depth: depth) }.join
-    end
-
-    def inner_text(node)
-      node.inner_text.strip
-    end
-
-    # Wrap inline emphasis content (bold/italic/strikethrough) so that any
-    # leading or trailing spaces/tabs end up *outside* the markdown
-    # delimiters. Substack often produces e.g. `<strong>foo </strong>`,
-    # which would naively become `**foo **` — and CommonMark rejects that
-    # as bold because the closing `**` is preceded by whitespace. Moving
-    # the space outside (`**foo** `) renders correctly.
-    # Restricted to spaces/tabs (not all whitespace) so multi-line content
-    # isn't reflowed across newlines.
-    def wrap_emphasis(text, marker)
-      return "" if text.nil?
-      return text if text.strip.empty?
-      leading = text[/\A[ \t]*/]
-      trailing = text[/[ \t]*\z/]
-      "#{leading}#{marker}#{text.strip}#{marker}#{trailing}"
-    end
-
     def parse_data_attrs(json_string)
       return nil if json_string.nil? || json_string.empty?
 
@@ -750,13 +574,6 @@ module SubstackImporter
         ```
 
       PAYWALL
-    end
-
-    def cleanup(text)
-      text
-        .gsub(/\n{3,}/, "\n\n")
-        .gsub(/ +\n/, "\n")
-        .strip
     end
 
     # Parses the user-supplied publication URL into a bare hostname
@@ -799,7 +616,7 @@ module SubstackImporter
     # the rewritten URL will 404. The planned wikilinks/internal-ref
     # system will catch and surface those drifts; until then this is
     # a known limitation, same as the existing post-link cards.
-    def rewrite_internal_url(href)
+    def rewrite_url(href)
       return href if href.to_s.empty?
       return href if href.start_with?("#")
 

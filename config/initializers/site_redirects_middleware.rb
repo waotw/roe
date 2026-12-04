@@ -39,6 +39,14 @@ class SiteRedirectsMiddleware
       return redirect(rule, request)
     end
 
+    # An item's own old address with a query (`redirect_from: /?p=12`):
+    # /?p=12 is the home page to the router, so it can't wait for the 404
+    # like other redirect_from addresses (RedirectFrom).
+    if request.query_string.present? && !file_request?(request.path) &&
+        (target = RedirectFrom.target_for_query(request.path, request.query_string))
+      return [ 301, { "Location" => target, "Content-Type" => "text/html" }, [ "" ] ]
+    end
+
     @app.call(env)
   end
 
@@ -51,6 +59,29 @@ class SiteRedirectsMiddleware
 
       @cached_mtime = mtime
       @rules = load_rules
+    end
+
+    # Does one rule — a parsed rule hash ({ prefix:, exact: }) or a raw key
+    # from redirects.yml ("/p/*", "/old") — match `path`?
+    def rule_matches?(rule, path)
+      normalized = path.to_s.chomp("/")
+      normalized = "/" if normalized.empty?
+
+      prefix, exact =
+        if rule.is_a?(Hash)
+          [ rule[:prefix], rule[:exact] ]
+        elsif (key = rule.to_s).end_with?("/*")
+          [ key.delete_suffix("/*"), nil ]
+        else
+          e = key.chomp("/")
+          [ nil, e.empty? ? "/" : e ]
+        end
+
+      if prefix
+        path.start_with?("#{prefix}/") || normalized == prefix
+      else
+        normalized == exact
+      end
     end
 
     # Not an endless def with a modifier-if: that parses as conditionally
@@ -104,21 +135,18 @@ class SiteRedirectsMiddleware
 
   private
 
+  # Files Roe serves with ?v= on every load (VersionedFileUrls): never an
+  # item's old address, so no lookup for them.
+  def file_request?(path)
+    path.start_with?("/media/", "/theme/", "/javascript/", "/assets/") || File.extname(path).present?
+  end
+
   def protected?(path)
     PROTECTED_PREFIXES.any? { |p| path == p || path.start_with?("#{p}/") }
   end
 
   def match(path)
-    normalized = path.chomp("/")
-    normalized = "/" if normalized.empty?
-
-    self.class.rules.find do |rule|
-      if rule[:prefix]
-        path.start_with?("#{rule[:prefix]}/") || normalized == rule[:prefix]
-      else
-        normalized == rule[:exact]
-      end
-    end
+    self.class.rules.find { |rule| self.class.rule_matches?(rule, path) }
   end
 
   def redirect(rule, request)

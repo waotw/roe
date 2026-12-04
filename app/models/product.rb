@@ -417,6 +417,15 @@ class Product < ApplicationRecord
       (SiteFeature.snipcart_enabled? && !deliverable?)
   end
 
+  # What publish_warnings? found, in words (the amber Draft badge's hover).
+  # COPY: publish warning reasons
+  def publish_warning_reasons
+    reasons = missing_required_fields.map { |name| "missing #{name}" }
+    reasons += missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }
+    reasons << "missing download file for this digital product" if SiteFeature.snipcart_enabled? && !deliverable?
+    reasons
+  end
+
   # The ProductGroup this product belongs to (2+ products sharing a `group:`
   # value), or nil when it's ungrouped or the lone holder of its group value.
   # Memoized so the edit page doesn't rescan products more than once.

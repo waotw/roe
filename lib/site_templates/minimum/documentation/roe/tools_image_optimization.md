@@ -2,13 +2,26 @@
 title: Image Optimization
 status: published
 tags: tool
+related:
+  - media
+  - galleries
+  - video-optimization
 ---
+
+##### Related documentation
+
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
 
 # Image optimization in Roe
 
-Roe will handle all image optimization for you automatically. In order to do this, you'll need to install `libvips`, an industry standard image manipulation library. 
+Roe optimizes images for you automatically once you install `libvips`, an industry-standard image library.
 
-You can also [add your own optimized images](#add-optimized-images-manually) and Roe will use those. This is perfect for a smaller site with a handful of images. 
+You can also [add your own optimized images](#add-optimized-images-to-roe-manually) and Roe will use those — a good fit for a smaller site with a handful of images.
 
 ## Enable automatic image optimization
 
@@ -64,7 +77,7 @@ So `sunset.png` becomes `sunset-thumb.png`, `sunset-small.png`, … _and_ `sunse
 | `large` | up to **1200 × 1200** | scale to fit, keep aspect ratio |
 | `xl` | up to **1800 × 1800** | scale to fit, keep aspect ratio |
 
-Apart from `thumb` (a square centre-crop image), each size is keeps it's aspect ratio. Roe will consider the image's longest side as it's `size`. 
+Apart from `thumb` (a square center-crop image), each size keeps its aspect ratio. Roe treats the image's longest side as its `size`.
 
 Because Roe never upscales, you only need variant sizes up to your image's own size - every file smaller than your original's longest side, plus the first size that's equal to or larger than it.
 

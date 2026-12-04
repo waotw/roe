@@ -397,7 +397,7 @@ class Admin::PagesController < Admin::BaseController
   # fall to the end, alphabetically.
   def ordered_pages
     nav = navigation_order
-    pages = Page.all.to_a
+    pages = Page.select(:id, :file_path, :metadata, :created_at, :updated_at).to_a
     if nav
       pages.sort_by { |p| [ nav.index(p.public_url) || nav.size, p.title.to_s.downcase ] }
     else

@@ -18,7 +18,7 @@ and will drift, so re-check any row before relying on it.
 - **Shipped:** whether the class is in v0.4.1's public source or themes.
   "pattern" means it's built from a value: `page-<url_name>`, `post-<post_type>`,
   `sidebar-<position>`, `flash-<type>`, `gallery-ratio-<v>`, `img-<ratio>`,
-  `logo-<style>`, `share-<style>`, `language-<lang>`.
+  `logo-<style>`, `share-<style>`, `language-<lang>`, `tag-<tag>` (0.6.0).
 - **Left out:** the admin sign-in and password screens, which use Tailwind.
 
 ## Changes in 0.5.0 (for the release notes)
@@ -51,6 +51,15 @@ Custom themes may need updating for these.
 - **Field classes:** metadata fields drawn by a layout are `<kind>-field
   <kind>-field-<name>`. They were briefly `<kind>-<name>` during development, so a
   field called `header` would have been `post-header`.
+
+## Changes in 0.6.0
+
+- **Tag classes (new):** a post, page, product or doc carries `tag-<tag>` for
+  each of its tags on its wrapper (`article.post`, `article.page`,
+  `div.product`, `article.documentation-page`; `HasMetadata#tag_classes`).
+  Written like tag addresses: `Sound Journal` → `tag-sound-journal`. Prefixed
+  because tags are free text: a bare tag could be `gallery`, `menu` or
+  `content`. Not on collection items yet.
 
 ## Shipped names that break the pattern, kept on purpose
 

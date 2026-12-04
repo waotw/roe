@@ -253,8 +253,8 @@
             <% case config[:type] %>
               <% when :text %>
                 <%
-                  # List fields (tags, related, collection) show as comma-separated, not array notation
-                  display_value = if %w[tags related collection].include?(field_name)
+                  # List fields (tags, related, collection, redirect_from) show as comma-separated, not array notation
+                  display_value = if %w[tags related collection redirect_from].include?(field_name)
                     if value.is_a?(Array)
                       value.join(', ')
                     else
@@ -439,10 +439,18 @@
                       data-metadata-field="<%= field_name %>">
             <% when :datetime %>
               <%
-                  datetime_value = value.to_s
-                  if datetime_value.include?('T')
-                    datetime_value = datetime_value[0..15]
-                  end
+                  # The box needs YYYY-MM-DDTHH:MM, or it shows empty and the
+                  # next save writes date: "". Dates without a time (common in
+                  # imported and hand-written files) get 00:00, and YAML's own
+                  # Date/Time values (an unquoted date) are written out.
+                  datetime_value =
+                    case value
+                    when Time, DateTime then value.strftime("%Y-%m-%dT%H:%M")
+                    when Date then value.strftime("%Y-%m-%dT00:00")
+                    else
+                      parts = value.to_s.strip.match(/\A(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/)
+                      parts ? "#{parts[1]}T#{parts[2] || '00:00'}" : ""
+                    end
               %>
               <input type="datetime-local"
                       id="metadata-field-<%= field_name %>"
@@ -511,6 +519,21 @@
           <% end %>
           <%# Then render custom fields (not in known_fields_config) %>
           <% custom_fields.each do |field_name, value| %>
+            <%# A value holding other values (slides, each with a caption and
+                image) can't be a text box: it's shown, kept as it is on
+                save, and edited in the YAML view. %>
+            <% if value.is_a?(Hash) || (value.is_a?(Array) && value.any? { |i| i.is_a?(Hash) || i.is_a?(Array) }) %>
+            <div class="metadata-field-row flex items-start gap-2" data-field-name="<%= field_name %>" data-test="nested-field">
+              <span class="font-mono text-xs px-2 py-1 border border-transparent metadata-label"><%= field_name %></span>
+              <span class="flex-1 text-xs text-gray-500 py-1">
+                <%= value.is_a?(Hash) ? "A group of #{pluralize(value.size, 'value')}" : "A list of #{pluralize(value.size, 'entry')}" %>. Edit it in RAW.
+              </span>
+              <input type="hidden" data-nested-field="<%= field_name %>" value="<%= ERB::Util.html_escape(value.to_json) %>">
+              <%= render "shared/metadata_remove_button" %>
+            </div>
+            <% next %>
+            <% end %>
+            <% value = value.to_json if value.is_a?(Array) %>
             <div class="metadata-field-row flex items-start gap-2" data-field-name="<%= field_name %>">
               <input type="text"
                   value="<%= field_name %>"

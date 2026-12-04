@@ -175,6 +175,7 @@ class ContentWatcher
   end
 
   def self.notify_site_sync
+    PublicRenderCache.bump!
     Rails.cache.delete("site_sync:current_fingerprint")
     SiteSync::Checker.clear_cache
 

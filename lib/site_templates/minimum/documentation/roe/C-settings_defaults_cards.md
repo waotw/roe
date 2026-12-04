@@ -44,11 +44,11 @@ Nothing to set. An aside's text is Markdown, so write links directly in the `tex
 
 ## How the card builder uses default settings
 
-`CARD ▼` in the editor opens the card builder, and each field starts on the setting above. Change what you want and click Insert.
+`CARD ▼` in [the editor](/documentation/roe/the-editor) opens the card builder, with each field starting on your defaults above. Change what you want and click `INSERT`.
 
-The builder inserts the card with the options you choose. You might notice that if you leave an option as the default, that option isn't written into the card when you insert it. This is deliberate. This allows you to update all the cards from the global settings rather than having to update every card one-by-one if you decide you want to change them.
+If you leave an option on its default, the builder omits it from the inserted card. That way, changing a global default updates every card at once instead of having to manually update them one-by-one.
 
-If you want a card to always have specific options, add them to the card itself and that will override the global settings.
+To use a specific option on one card, add it to that card directly — it overrides the global default.
 
 See all available options for:
 

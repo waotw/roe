@@ -58,7 +58,15 @@ class ApplicationController < ActionController::Base
   # The admin, and anything not asking for a web page (an image, a feed, a
   # script), get a plain 404 instead.
   def render_not_found
-    return render_plain_not_found if request.path.start_with?("/admin") || !request.format.html? || file_address?
+    return render_plain_not_found if request.path.start_with?("/admin")
+
+    # An item that lists this address in its redirect_from: (RedirectFrom).
+    # Checked here, at the 404, so a live item at the address always wins.
+    if (request.get? || request.head?) && (target = RedirectFrom.target_for(request.path, request.query_string))
+      return redirect_to target, status: :moved_permanently
+    end
+
+    return render_plain_not_found if !request.format.html? || file_address?
 
     # Visits only: a HEAD is a check, not someone arriving at the page.
     NotFoundHit.record!(request.path, referrer: request.referer, user_agent: request.user_agent) if request.request_method == "GET"

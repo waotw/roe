@@ -84,6 +84,7 @@ Rails.application.routes.draw do
 
     # Site Sync
     get "site_sync", to: "site_sync#index", as: "site_sync"
+    get "site_sync/nav_dot", to: "site_sync#nav_dot", as: "site_sync_nav_dot"
     post "pages/repair_statuses", to: "pages#repair_statuses", as: "repair_page_statuses"
     get "site_sync/history", to: "site_sync#history", as: "site_sync_history"
     post "site_sync/history/restore", to: "site_sync#restore_from_history", as: "restore_from_site_sync_history"
@@ -142,6 +143,9 @@ Rails.application.routes.draw do
     get "layout/sidebar/edit", to: "layouts#edit_sidebar"
     patch "layout/sidebar", to: "layouts#update_sidebar"
     delete "layout/sidebar", to: "layouts#destroy_sidebar", as: "destroy_layout_sidebar"
+    get    "layouts/extra/:filename/edit", to: "layouts#edit_extra",    as: "edit_extra_layout",    constraints: { filename: /[^\/]+/ }
+    patch  "layouts/extra/:filename",      to: "layouts#update_extra",  as: "extra_layout",         constraints: { filename: /[^\/]+/ }
+    delete "layouts/extra/:filename",      to: "layouts#destroy_extra", as: "destroy_extra_layout", constraints: { filename: /[^\/]+/ }
     get "layouts", to: "layouts#index"
     post "layouts/generate_missing", to: "layouts#generate_missing", as: "generate_missing_admin_layouts"
     # The menu builder: takes the editor's current text, returns the link
@@ -393,6 +397,8 @@ Rails.application.routes.draw do
 
     resources :file_imports, only: [ :index, :create, :show, :destroy ] do
       collection do
+        post :folder_files
+        get :review
         post :run
       end
     end
@@ -427,6 +433,9 @@ Rails.application.routes.draw do
 
     get "configs/content/edit", to: "configs#edit_content", as: "edit_content_config"
     patch "configs/content", to: "configs#update_content", as: "content_config"
+
+    get "configs/editor/edit", to: "configs#edit_editor", as: "edit_editor_config"
+    patch "configs/editor", to: "configs#update_editor", as: "update_editor_config"
 
     # Tags: the list in content.yml, opened from Settings → Content.
     get    "tags",        to: "tags#index",   as: "tags"

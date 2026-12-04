@@ -6,6 +6,7 @@ tags: troubleshoot
 related:
   - troubleshoot-deployment
   - site-sync
+  - recovery
 ---
 
 ##### Related documentation
@@ -26,17 +27,16 @@ template: links
 - Make sure the live site is running
 - Verify both sites use the same sync token
 
-### Push/Pull buttons are disabled
+### `SYNC WITH LIVE` button is disabled
 
 - Wait for sync status to refresh
-- Check that the connection is healthy
-- Verify you typed `LIVE` correctly when confirming
+- Check that the connection to your live site is healthy
 
 ### "The live site can't send large files yet" or "can't receive large files yet"
 
 Files over 25 MB, such as videos, travel between your sites in pieces. Your live site is running an older version of Roe that can't do this yet.
 
-[Deploy](/documentation/guide-deploy) the version of Roe you have locally to your live site, then sync again. Nothing is lost in the meantime: the sync stops before changing anything.
+[Deploy](/documentation/roe/guide-deploy) the version of Roe you have locally to your live site, then sync again. Nothing is lost in the meantime: the sync stops before changing anything.
 
 ### "Files differ from Live site, though neither side's sync record shows a change"
 
@@ -56,7 +56,7 @@ Go to [Deploy settings](/admin/configs/deploy/edit) → **Common Settings** → 
 
 **2. The counterpart SSH key has been added to your host/server**
 
-The best instructions for setting up SSH on your host/server is in your host's documentation. Search there first.
+The best instructions for setting up SSH on your host/server are in your host's documentation. Search there first.
 
 If you're unfamiliar with SSH, read this article: [How To Set up SSH Keys on a Linux / Unix System](https://www.cyberciti.biz/faq/how-to-set-up-ssh-keys-on-linux-unix/)
 
@@ -106,12 +106,8 @@ fly apps list
 
 The app name in this list must match **App name** in Deploy settings exactly. Lowercase, no spaces, hyphens only.
 
-## General
+## Still stuck?
 
-### Restart helps
+First, try restarting Roe — a fresh restart re-reads all settings.
 
-A fresh restart re-reads all settings.
-
-### Still stuck?
-
-Run Site Sync, copy the full error from the failed-transfer panel, and send an email: [roe@weareontheweb.com](mailto:roe@weareontheweb.com)
+If it still fails, run Site Sync, copy the full error from the failed-transfer panel, and email [roe@weareontheweb.com](mailto:roe@weareontheweb.com).

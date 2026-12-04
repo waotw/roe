@@ -98,13 +98,15 @@ class Admin::FeedImportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Pick a podcast show for the episodes, or set one up first.", flash[:alert]
   end
 
-  test "importing articles creates drafts and redirects to the drafts list" do
+  test "importing articles creates drafts and shows the import's report" do
     before = Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")]
     PodcastFeedFetcher.stubs(:fetch).returns(feed_result("verge.xml"))
     post admin_feed_imports_path,
          params: { feed_url: "https://theverge.com/rss.xml", kind: "articles", count_mode: "all" }
-    assert_redirected_to admin_posts_path(status: "draft", sort: "updated-desc")
+    assert_redirected_to admin_feed_import_path(Import.where(source_type: "feed").order(:id).last)
     assert_match(/Imported \d+ articles as drafts/, flash[:notice])
+    follow_redirect!
+    assert_select "[data-test=import-report]"
   ensure
     (Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")] - before).each { |f| File.delete(f) }
   end

@@ -5,6 +5,10 @@ url_name: collections
 tags: roe-anji
 related:
   - roeanji
+  - collections_templates
+  - collections_pagination
+  - settings-collections
+  - the-editor
 ---
 
 ##### Related documentation
@@ -17,7 +21,7 @@ template: links
 
 # Collections
 
-A Collection is a list of your content — posts, pages, products, or documentation — that you drop anywhere with a short block. One Collection can power an entire blog; another can add three "Featured Posts" to your home page. They can even build your site's menus — the header, footer, or sidebar (see [Build a menu, footer, or sidebar](#build-a-menu-footer-or-sidebar)).
+A Collection is a list of your content — posts, pages, products, or documentation — that you drop anywhere with a short block. One Collection can power an entire blog; another can add three "Featured Posts" to your home page. They can even build your site's menus — the header, footer, or sidebar (see [Build a menu in your header, footer or sidebar](#build-a-menu-in-your-header-footer-or-sidebar)).
 
 ## Create a Collection
 
@@ -37,7 +41,7 @@ You won't need most of these. Start with a bare block and add options only as yo
 | ----------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
 | `source`                                        | No       | `posts` (default), `pages`, `documentation`, or `products`                        |
 | `tags`                                          | No       | Comma-separated, use `-tag` to exclude                                            |
-| [`collection`](#build-a-menu-footer-or-sidebar) | No       | Comma-separated names; gathers content tagged with a matching `collection:` field |
+| [`collection`](#build-a-menu-in-your-header-footer-or-sidebar) | No       | Comma-separated names; gathers content tagged with a matching `collection:` field |
 | `category`                                      | No       | Filter products by category                                                       |
 | `podcast`                                       | No       | Filter posts by podcast key/name                                                  |
 | `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`,`audio`, `video` or `all`     |
@@ -63,13 +67,13 @@ order: blog, about, store
 
 Items you don't name fall to the end, alphabetically — so nothing disappears if you forget one. The whole order lives in the block, so each collection can arrange things its own way, and you never edit the individual pages.
 
-The [`menu`](#build-a-menu-footer-or-sidebar) template is the one exception: there the list _is_ the menu, so anything you don't name is left out rather than appended.
+The [`menu`](#build-a-menu-in-your-header-footer-or-sidebar) template is the one exception: there the list _is_ the menu, so anything you don't name is left out rather than appended.
 
 ### Display
 
 | Option           | Required | Description                                                                                                          |
 | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `template`       | No       | `list` (default), `grid` (products default), `compact`, `links`, `menu`, `full`, or `glossary`                       |
+| `template`       | No       | `list` (default), `grid` (products default), `compact`, `links`, `menu`, `full`, `glossary`, or `playlist`           |
 | `style`          | No       | For the `menu` template only: `vertical` (default) or `horizontal`                                                   |
 | `limit`          | No       | Number or `all` — defaults to [collection config](/admin/configs/collections/edit) or 10                             |
 | `offset`         | No       | Skip first `N` items, e.g., `offset: 10`                                                                             |
@@ -214,7 +218,7 @@ If the Collection already has an `order` with existing links, any new link will 
 
 ## Create a `playlist` for podcasts or music
 
-The `playlist` Collection template lists podcast episodes or music tracks, and a player card on the same page plays them. More info here: [Collection Templates](/documentation/roe/collections_templates/#when-to-use-the-playlist-template)
+The `playlist` Collection template lists podcast episodes or music tracks, and a player card on the same page plays them. More info here: [Collection Templates](/documentation/roe/collections_templates#when-to-use-the-playlist-template).
 
 ## Show `related` content
 

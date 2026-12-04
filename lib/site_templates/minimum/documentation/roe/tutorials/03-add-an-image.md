@@ -26,7 +26,7 @@ template: links
     - the image will be added to the editor at your cursor with the right syntax
 6. Check the preview to see the image.
 
-Add several images in a row with no line in-between them, like this:
+Add several images in a row with no blank line between them, like this:
 
 ```markdown
 ![The Apartment Pixel Art](/media/images/apt-pixel-art.png)
@@ -34,7 +34,7 @@ Add several images in a row with no line in-between them, like this:
 ![Old barn](/media/images/old-barn.jpg)
 ```
 
-That creates a simple image gallery, check the preview to see.
+That creates a simple image gallery. Check the preview to see it.
 
 ##### Next tutorial
 ```collection

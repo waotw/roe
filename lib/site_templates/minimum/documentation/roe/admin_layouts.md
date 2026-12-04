@@ -2,7 +2,21 @@
 title: "Layouts"
 status: published
 tags: admin
+related:
+  - themes
+  - collections_templates
+  - pages
+  - posts
 ---
+
+##### Related documentation
+
+```collection
+source: documentation/roe
+related: true
+limit: all
+template: links
+```
 
 # Layouts
 
@@ -51,7 +65,7 @@ Use the `ADD NAVIGATION` button to open the navigation builder:
 3. Give the Collection a name, it defaults to `nav`.
 4. Choose the style (vertical or horizontal)
 
-<mark>Note: </mark> you can add `show_active: true/false` or toggle it on in the builder and this will add styling to the link when you're on that page. Often this is called `active`. This is on by default in the `header` and off by default in `sidebar` and `footer`.
+==Note:== you can add `show_active: true/false` or toggle it on in the builder and this will add styling to the link when you're on that page. Often this is called `active`. This is on by default in the `header` and off by default in `sidebar` and `footer`.
 
 Here's an example of the block that this will insert:
 
@@ -120,7 +134,7 @@ Content layouts do one thing: they allow you to structure content (pages, posts,
 - A block is a group of `[boxes]`. A blank line creates a new block.
 - A `[box]` represents an element in the layout. You can group `[boxes]` by putting them on the same line. This gives them their own `<div>`.
 
-==Note:== As with everything in Roe, you can override global settings locally. In the case of content layouts, you can add elements to the post or page itself and these will be used instead of the ones in the layout. For example, an audio post with its own player card at the top will override the layout's `[player]`.
+==Note:== As with everything in Roe, local overrides win over global defaults. In content layouts, adding an element directly to a post or page replaces the layout's box — for example, an audio post with its own player card at the top overrides the layout's `[player]`.
 
 ### Edit a content layout
 
@@ -142,12 +156,12 @@ All available `[boxes]` are listed in the "BOXES" section above the editor. Clic
 
 A content layout with the `[body]` box and nothing else is the simplest layout possible. It renders what is in the page or post only.
 
-- The first block, if it's above [body], is the <header>.
-- The last block, if it's below [body], is the <footer>.
-- The block with [body] is the content.
+- The first block, if it's above `[body]`, is the `<header>`.
+- The last block, if it's below `[body]`, is the `<footer>`.
+- The block with `[body]` is the content.
 - Any other block is a group.
 
-You can add CSS classes to blocks and rows. To add a CSS class to a block, put the name of the class on it's own line at the top, followed by a `:`.
+You can add CSS classes to blocks and rows. To add a CSS class to a block, put the class name on its own line at the top, followed by a `:`.
 
 ```markdown
 post-header:
@@ -161,7 +175,7 @@ This gives this block the CSS class `post-header`. You can also add a CSS class 
 
 ### Music and podcast boxes
 
-Music and podcast layouts have extra boxes, in their own section of BOXES: RELEASE or PODCAST. Each shows a detail from Settings → Music or Settings → Podcasts, and draws nothing when that detail isn't set.
+Music and podcast layouts have extra boxes, in their own section of BOXES: RELEASE or PODCAST. Each shows a detail from [Settings → Music](/admin/configs/music/edit) or [Settings → Podcasts](/admin/configs/podcast/edit), and renders nothing when that detail isn't set.
 
 - **Release:** `[release title]`, `[artist]`, `[release date]`, `[cover]`, `[synopsis]`, `[genre]`, `[label]`, `[copyright]`
 - **Podcast:** `[podcast title]`, `[creator]`, `[artwork]`, `[description]`, `[category]`, `[podcast link]`, `[copyright]`

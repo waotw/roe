@@ -9,6 +9,8 @@ class Medium < ApplicationRecord
   belongs_to :import, optional: true
 
   before_save :normalize_media_type
+  after_save    { PublicRenderCache.bump! }
+  after_destroy { PublicRenderCache.bump! }
   before_destroy :delete_variants, if: :image?
   before_destroy :delete_video_variants, if: :video?
   # Production included: both deploy targets run Solid Queue inside Puma

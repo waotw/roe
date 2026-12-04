@@ -5,6 +5,8 @@ url_name: settings-collections
 tags: settings
 related:
   - collections
+  - collections_templates
+  - collections_pagination
 ---
 
 ##### Related documentation
@@ -26,7 +28,7 @@ These settings decide what a collection does by default. If the collection itsel
 - `default_post_type` — which posts to include: `all`, `article`, `podcast`, `music`, `audio` or `video`. Only applies when the source is `posts`.
 - `default_order` — `date` (newest first), `date-asc` (oldest first), `title` or `filename`. Using `filename` lets you set an exact order by naming files `01-first-post`, `02-second-post` and so on.
 - `default_limit` — how many items to show. A number, or `all`.
-- `default_template` — the template determines how a collection is displayed: `list`, `compact`, `links`, `full`, `menu`,  `glossary` or `playlist`. When `source: products` it will default to `grid`.
+- `default_template` — how a collection is displayed: `list`, `compact`, `links`, `full`, `menu`, `glossary`, or `playlist`. When `source: products`, it defaults to `grid`.
 
 ## Pagination
 
@@ -37,10 +39,10 @@ These two apply to collections with `show_more: true`.
 
 ## How the collection builder uses default settings
 
-`COLLECTION` in [the editor](/documentation/roe/the-editor) opens the collection builder, and each field will default to the default settings you've set for all collections. Change what you want and click Insert.
+`COLLECTION` in [the editor](/documentation/roe/the-editor) opens the collection builder, with each field starting on your defaults above. Change what you want and click `INSERT`.
 
-The builder inserts the collection with the default settings. You might notice that if you leave an option as the default, that option isn't written into the collection when you insert it. This is deliberate. This allows you to update all the collections from the global settings rather than having to update every collection one-by-one if you decide you want to change them.
+If you leave an option on its default, the builder omits it from the inserted collection. That way, changing a global default updates every collection at once instead of having to manually update them one-by-one.
 
-If you want a collection to always have specific options (such as a particular template), add that option to the collection itself and that will override the global settings.
+To use a specific option on one collection (such as a particular template), add it to that collection directly — it overrides the global default.
 
 See all available [options for Collections](/documentation/roe/collections#options).

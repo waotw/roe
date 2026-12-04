@@ -1,6 +1,7 @@
 <div class="px-4 sm:px-0 font-mono"
      data-controller="posts-filter bulk-select tag-hits"
-     data-posts-filter-total-value="<%= @posts.count %>">
+     data-posts-filter-total-value="<%= @total_count || @posts.size %>"
+     data-posts-filter-server-mode-value="<%= @server_paginated ? 'true' : 'false' %>">
 
   <div class="sm:flex sm:items-center">
     <div class="sm:flex-auto font-sans">
@@ -12,6 +13,8 @@
       <%= link_to "New Post", new_admin_post_path, class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs" %>
     </div>
   </div>
+
+  <%= render "admin/shared/media_import_banner" %>
 
   <!-- Tabs for Post Types -->
   <div class="mt-6 border-b border-gray-200">
@@ -128,6 +131,8 @@
             </thead>
             <tbody class="divide-y divide-gray-200 bg-white" data-posts-filter-target="tbody">
               <% @posts.each do |post| %>
+                <% warning_reasons = post.publish_warning_reasons %>
+                <% warnings = warning_reasons.any? %>
                 <tr data-posts-filter-target="row"
                     data-post-type="<%= post.metadata['post_type'] || 'article' %>"
                     data-status="<%= post.status %>"
@@ -149,7 +154,7 @@
                            data-id="<%= post.id %>"
                            data-tags="<%= TagList.clean(post.tags).to_json %>"
                            data-status="<%= post.status %>"
-                           data-warnings="<%= post.publish_warnings? %>"
+                           data-warnings="<%= warnings %>"
                            data-newsletter="<%= %w[newsletter both].include?(post.metadata['published_to'].to_s) %>"
                            data-paid="<%= post.metadata['audience'].to_s == 'paid' %>">
                   </td>
@@ -160,20 +165,11 @@
                       <% if post.metadata['audience'].to_s == 'paid' %>
                         <span class="text-green-700 font-semibold shrink-0" title="Paid — members only">$</span>
                       <% end %>
-                      <% if post.needs_attention? %>
-                        <%
-                          reasons = []
-                          post.missing_type_required_fields.each { |f| reasons << "missing #{f[:name]}" unless f[:name].to_s == 'guid' }
-                          post.missing_site_gated_fields.each { |name| reasons << "missing #{name}" }
-                          post.missing_media_refs.each { |ref| reasons << "file not found: #{ref[:path]}" }
-                          if (orphan = post.invalid_podcast_reference)
-                            reasons << "podcast reference invalid: #{orphan}"
-                          end
-                        %>
-                        <span class="shrink-0 inline-block text-base text-amber-600 font-semibold font-sans"
-                              title="<%= reasons.join(', ') %>">
-                          ⚠
-                        </span>
+                      <% if post.published? && warnings %>
+                        <% reasons = warning_reasons.reject { |r| r == "missing guid" } %>
+                        <%= render layout: "shared/hover_tip", locals: { title: "Published, but needs attention", items: reasons } do %>
+                          <span class="shrink-0 inline-block text-base text-amber-600 font-semibold font-sans" data-test="published-warnings">⚠</span>
+                        <% end %>
                       <% end %>
                     </div>
                     <%# Tags the search matched, each a link to the list filtered by it. %>
@@ -199,7 +195,13 @@
                     <% when 'unlisted' %>
                       <span class="inline-flex bg-yellow-100 px-2 text-xs font-semibold leading-5 text-yellow-800">Unlisted</span>
                     <% else %>
-                      <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Draft</span>
+                      <% if warnings %>
+                        <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: warning_reasons } do %>
+                          <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-700" data-test="draft-warnings">Draft !</span>
+                        <% end %>
+                      <% else %>
+                        <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Draft</span>
+                      <% end %>
                     <% end %>
                   </td>
                   <td class="relative whitespace-nowrap py-2 pl-3 md:pr-4 pr-6 text-right text-sm font-medium">
@@ -231,6 +233,34 @@
       </div>
     </div>
   </div>
+
+  <% if @server_paginated %>
+    <%
+      page_params = params.permit(:type, :status, :sort, :q, :tag, :paid).to_h.compact_blank
+      range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
+      range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
+    %>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600 font-mono">
+      <div>
+        Showing <%= range_start %>–<%= range_end %> of <%= @total_count %> posts
+      </div>
+      <div class="flex items-center gap-2">
+        <% if @page > 1 %>
+          <%= link_to "← Previous", admin_posts_path(page_params.merge(page: @page - 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <% if @total_pages > 1 %>
+          <span class="px-1">Page <%= @page %> of <%= @total_pages %></span>
+        <% end %>
+        <% if @page < @total_pages %>
+          <%= link_to "Next →", admin_posts_path(page_params.merge(page: @page + 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <%= link_to "Show all", admin_posts_path(page_params.merge(all: "1")),
+                    class: "px-2 py-1 border border-gray-300 text-gray-600 hover:bg-gray-100 rounded-xs" %>
+      </div>
+    </div>
+  <% end %>
 
   <%# One delete modal for the whole table; delete_modal.js retargets its form
       to the clicked row's post via data-delete-url. %>

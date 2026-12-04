@@ -9,13 +9,13 @@ tags:
 
 ## macOS
 
-1. Launch your Terminal app:
-    - hold down `command` + `space`, this will open Spotlight.
-    - type `terminal`, the Terminal app show up, hit `return`
-2. Open the Roe folder in the Terminal
-    - In Terminal, type `cd` and hit `space`, do not press `return` yet.
-    - Drag and drop the Roe Folder onto the Terminal (it will drop the location of that folder into the Terminal)
-    - Hit `return`
+1. Launch Terminal:
+    - Hold `command` + `space` to open Spotlight.
+    - Type `terminal` and press `return`.
+2. Open the Roe folder in Terminal:
+    - Type `cd` followed by a space (don't press `return` yet).
+    - Drag the Roe folder onto the Terminal window to insert its path.
+    - Press `return`.
 
 ## Linux
 

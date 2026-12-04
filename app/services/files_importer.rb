@@ -24,6 +24,19 @@ module FilesImporter
     :dated,        # true when a real publish date is known
     :episode_like, # looks like a podcast episode (has audio) → suggest Feed Imports
     :kind,         # :post | :page | :ambiguous (filled by Classifier)
+    :page_title,   # HTML only: the <title>, which usually carries the site name
+    :title_from,   # :frontmatter | :heading | :page_title | :filename
+    :old_paths,    # where it lived on the old site (ImportAddresses)
+    :link_paths,   # addresses only links use (a Markdown file's own path)
+    :redirect_from, # redirect_from:/aliases: the source file already listed
+    :old_site_status, # "hidden" (a _ file) or "draft" (Drafts/, Draft: yes) on the old site
+    :old_home,     # was the old site's home page (Blot's Link: /)
+    :menu,         # was in the old site's menu (Menu: yes) → collection: nav
+    :template_like, # a template, not content (Templates/, {{ }} / {% %})
+    :list_page,    # the tool says it lists other pages (Hugo's _index.md)
+    :date_from,    # :front_matter, :meta, :feed, :time or :page (strongest first)
+    :stub,         # an error page or a redirect the old site saved ("Page not found")
+    :markup_classes, # classes on the element holding the title (post audio, link-post)
     keyword_init: true
   )
 end

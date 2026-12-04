@@ -722,7 +722,11 @@ end
 
 # COPY — what to do about the failures CI has a known fix for.
 def ci_hints(output)
-  plain = output.gsub(/\e\[[\d;]*m/, "")
+  # readpartial hands back raw bytes, so any non-ASCII character in the CI
+  # output (✓, —, a filename) turns the whole string binary, and scanning it
+  # with the UTF-8 patterns below raises. Read it as UTF-8; scrub replaces a
+  # character a chunk boundary cut in half.
+  plain = output.dup.force_encoding(Encoding::UTF_8).scrub.gsub(/\e\[[\d;]*m/, "")
   hints = []
   # Which steps failed, by name: a failure early on (Brakeman) prints its
   # report thousands of lines above the end, under all the test output.

@@ -170,7 +170,7 @@ export default class extends Controller {
       input.value = state.before;
       input.placeholder = state.placeholder;
       // COPY: duration — Roe couldn't read the file
-      this.unlock(input, "Couldn't read the length. Type it in.");
+      this.unlock(input, "Couldn't read the duration. Enter it manually.");
     }
   }
 
@@ -180,7 +180,7 @@ export default class extends Controller {
     input.classList.add(...LOCKED);
     // COPY: duration — tooltip while Roe keeps it
     input.title =
-      "Roe sets this from the file. Turn it off in Content → Global → Automatically add audio and video duration.";
+      "Filled automatically from the file. Turn this off under Content → Global → Automatically add audio and video duration.";
     if (state) this.showNote(state, text);
   }
 
@@ -308,7 +308,7 @@ export default class extends Controller {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (_error) {
       // COPY: ADD DURATION — couldn't read
-      this.say(note, "Couldn't read the length. Type it in instead.", input);
+      this.say(note, "Couldn't read the duration. Enter it manually.", input);
     } finally {
       button.disabled = false;
       button.textContent = label;

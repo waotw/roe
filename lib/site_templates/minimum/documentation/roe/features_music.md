@@ -7,6 +7,9 @@ related:
   - posts
   - collections_templates
   - podcasts
+  - paid-content
+  - pages
+  - layouts
 ---
 
 ##### Related documentation
@@ -36,7 +39,7 @@ Make a page with `release: singles` in its metadata and it becomes the page for 
 
 Click `+ New Release` in [Settings → Music](/admin/configs/music/edit) and fill in the info for this release.
 
-<mark>Note:</mark> The `Release key` is what collections and tracks use to connect to this release. Renaming it later breaks that link on every track that points to this release, and you'd have to update each one by hand. Short and unlikely-to-change beats descriptive.
+==Note:== The `Release key` is what collections and tracks use to connect to this release. Renaming it later breaks that link on every track that points to this release, and you'd have to update each one by hand. Short and unlikely-to-change beats descriptive.
 
 ## What each setting does
 
@@ -67,15 +70,15 @@ The most specific settings win:
 
 ### How this works in practice:
 
-- **Cover art** — if a track has it's own `image`, that is shown as the artwork for that track. If not, it will use the release's artwork for the player.
-- **Artist and audience** — if a track has it's own artist, this is used. If not, it will fallback to the release's `artist`, then the `artist` set in Settings → music.yml, then the site author. The `[artist]` box in a [content layout](/documentation/roe/layouts#content-layouts) shows it; `[author]` still shows the post's author.
+- **Cover art** — if a track has its own `image`, the player shows that artwork. Otherwise it uses the release's cover art.
+- **Artist and audience** — if a track has its own artist, Roe uses it. Otherwise it falls back to the release's `artist`, then the `artist` in Settings → `music.yml`, then the site author. The `[artist]` box in a [content layout](/documentation/roe/layouts#content-layouts) shows it; `[author]` still shows the post's author.
 
 ### An example of how this could be used:
 
 You could create a compilation:
 
-- The `release` could have an `artist` and cover image.
-- Each track could have it's own `artist` and `image` (artwork)
+- The `release` has an `artist` and cover image.
+- Each track has its own `artist` and `image` (artwork).
 
 ## Releasing music as a podcast feed
 
@@ -107,18 +110,18 @@ You also need an author email in [Settings → site](/admin/configs/site/edit). 
 
 ### The `GUID` property for tracks
 
-Each post with `type: music` has a permanent ID (called a [GUID](/documentation/roe/glossary#guid-globally-unique-identifier)) so podcast apps always know what this track is, even if the title or description changes. Roe writes it when a track is first published and won't let it change — the same protection podcast episodes get. You'll see it as `guid` in the editor, greyed out.
+Each post with `post_type: music` has a permanent ID (called a [GUID](/documentation/roe/glossary#guid-globally-unique-identifier)) so podcast apps always know what this track is, even if the title or description changes. Roe writes it when a track is first published and won't let it change — the same protection podcast episodes get. You'll see it as `guid` in the editor, greyed out.
 
 ### Paid music
 
-Roe's [Members](/documentation/roe/members) feature allows you to create free and paid music. Paid music is only available to members that have upgraded. When you use this feautre, Roe creates two feeds:
+Roe's [Members](/documentation/roe/members) feature lets you publish free and paid music. Paid music is only available to paid members. When you use this feature, Roe creates two feeds:
 
-- **The public feed** at `/music/<release-key>.xml` doesn't include "paid" audio files. If you've turned on **Show Paid Content** on in Settings → [Members](/admin/configs/members/edit), paid tracks still appear as teasers — title and description, no audio.
+- **The public feed** at `/music/<release-key>.xml` omits paid audio files. If you've turned **Show Paid Content** on in [Settings → Members](/admin/configs/members/edit), paid tracks still appear as teasers — title and description, no audio.
 - **The private feed** at `/music/<release-key>/private.xml` carries every track with full audio. Each paid member has their own URL, and it appears on a track's page when they're signed in.
 
 Tracks inherit their release's audience setting. Set `audience: paid` on the release and every track on it is paid, so you don't have to assign an `audience` to every track — and a track that sets its own audience overrides the release, so a paid album can have a free single.
 
-Roe will create a public feed if any of the `music` posts in a release have `audience: everyone` in the post's metadata.
+Roe creates a public feed if any `music` post in a release has `audience: everyone` in its metadata.
 
 | Release | Tracks | Public feed |
 |---------|--------|-------------|
@@ -126,13 +129,13 @@ Roe will create a public feed if any of the `music` posts in a release have `aud
 | paid | some free | the free tracks |
 | paid | none free | no free tracks or public feed |
 
-A paid release with at least one free track will still have a public feed that anyone can subscribe to to get the free tracks and previews of the rest.
+A paid release with at least one free track still has a public feed so anyone can subscribe to get the free tracks and previews of the rest.
 
 Turning the feed off removes all feeds.
 
 ## Editing the file directly
 
-`EDIT YAML` let's you edit the file's text directly. You can also edit the file directly in a text editor. Releases live under a `releases:` key:
+`EDIT YAML` lets you edit the file's text directly. You can also edit the file in any text editor. Releases live under a `releases:` key:
 
 ```yaml
 artist: Your Name

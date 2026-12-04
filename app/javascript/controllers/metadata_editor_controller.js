@@ -843,9 +843,40 @@ export default class extends Controller {
 
   // ========== YAML CONVERSION ==========
 
+  // A value holding other values: an object, or a list with objects or
+  // lists in it. Not a plain list of words.
+  isNestedValue(value) {
+    if (value === null || typeof value !== "object") return false;
+    if (!Array.isArray(value)) return true;
+    return value.some((item) => item !== null && typeof item === "object");
+  }
+
+  // A list or group written as JSON on one line ("[...]" / "{...}"), or null
+  // when the text isn't one. JSON is YAML, so it saves as the same data.
+  parseJsonValue(text) {
+    const trimmed = String(text ?? "").trim();
+    if (!/^\[[\s\S]*\]$|^\{[\s\S]*\}$/.test(trimmed)) return null;
+    try {
+      const parsed = JSON.parse(trimmed);
+      return parsed !== null && typeof parsed === "object" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
   formatYamlValue(value, fieldName = null) {
-    // List fields (tags, related) — convert comma-separated to a YAML array.
-    if (fieldName === "tags" || fieldName === "related") {
+    // Kept as YAML lines the form can't show (the YAML view's indented block).
+    if (value && typeof value === "object" && typeof value.__yaml === "string") {
+      return value.__yaml === "" ? '""' : `\n${value.__yaml}`;
+    }
+    if (value !== null && typeof value === "object" && fieldName !== "tags" &&
+        fieldName !== "related" && fieldName !== "redirect_from" &&
+        (this.isNestedValue(value) || !this.knownFieldsValue[fieldName])) {
+      return JSON.stringify(value);
+    }
+
+    // List fields (tags, related, redirect_from) — convert comma-separated to a YAML array.
+    if (fieldName === "tags" || fieldName === "related" || fieldName === "redirect_from") {
       if (value === null || value === undefined || value === "") {
         return "[]";
       }
@@ -886,6 +917,11 @@ export default class extends Controller {
 
     if (strValue === "true" || strValue === "false") {
       return strValue;
+    }
+
+    // A custom field's list, shown as JSON (["a", "b"]), saves as a list.
+    if (!this.knownFieldsValue[fieldName] && this.parseJsonValue(strValue)) {
+      return JSON.stringify(this.parseJsonValue(strValue));
     }
 
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(strValue)) {
@@ -954,6 +990,17 @@ export default class extends Controller {
       }
     });
 
+    // Nested values, kept as they came (shown, not edited, in the form).
+    this.element.querySelectorAll("[data-nested-field]").forEach((input) => {
+      const row = input.closest(".metadata-field-row");
+      if (row && row.style.display === "none") return;
+      try {
+        fields[input.dataset.nestedField] = JSON.parse(input.value);
+      } catch {
+        // Leave the original value in place.
+      }
+    });
+
     // Separate known fields from custom fields
     const knownFields = {};
     const customFields = {};
@@ -1001,6 +1048,37 @@ export default class extends Controller {
       let key = line.substring(0, colonIndex).trim();
       let value = line.substring(colonIndex + 1).trim();
 
+      // A nested value written as YAML lines (indented below an empty
+      // `key:`): kept as those lines, since the form can't show them.
+      // Known list fields (tags, related, redirect_from) written as a
+      // block list (`- item`) parse back into their comma-separated input.
+      if (value === "" && i + 1 < lines.length && /^(\s+|- )/.test(lines[i + 1])) {
+        const body = [];
+        while (i + 1 < lines.length && (/^(\s+|- )/.test(lines[i + 1]) || lines[i + 1] === "")) {
+          body.push(lines[++i]);
+        }
+        while (body.length && body[body.length - 1].trim() === "") body.pop();
+        if (key === "tags" || key === "related" || key === "redirect_from") {
+          const nonBlank = body.filter((l) => l.trim() !== "");
+          if (nonBlank.every((l) => /^\s*-\s+/.test(l))) {
+            fields[key] = nonBlank
+              .map((l) => l.replace(/^\s*-\s+/, "").trim().replace(/^["']|["']$/g, ""))
+              .filter((item) => item !== "")
+              .join(", ");
+            continue;
+          }
+        }
+        fields[key] = { __yaml: body.join("\n") };
+        continue;
+      }
+
+      // A list or group on one line as JSON (how the form writes them).
+      const json = this.parseJsonValue(value);
+      if (json && this.isNestedValue(json)) {
+        fields[key] = json;
+        continue;
+      }
+
       // A block of lines (`key: |` or `key: >`): its indented lines below.
       const block = value.match(/^([|>])([1-9])?([+-])?([1-9])?\s*$/);
       if (block) {
@@ -1022,8 +1100,8 @@ export default class extends Controller {
         continue;
       }
 
-      // List fields (tags, related) — parse the YAML array back to comma-separated.
-      if (key === "tags" || key === "related") {
+      // List fields (tags, related, redirect_from) — parse the YAML array back to comma-separated.
+      if (key === "tags" || key === "related" || key === "redirect_from") {
         if (value === "[]" || value === "") {
           fields[key] = "";
           continue;
@@ -1162,6 +1240,27 @@ export default class extends Controller {
 
     const row = document.createElement("div");
     row.className = "metadata-field-row flex items-start gap-2";
+
+    // A nested value: shown and kept, as _metadata_editor draws it.
+    if (value !== null && typeof value === "object") {
+      row.dataset.fieldName = key;
+      row.dataset.test = "nested-field";
+      const count = Array.isArray(value) ? value.length : Object.keys(value).length;
+      // COPY: nested metadata field
+      const summary = value.__yaml !== undefined
+        ? "Nested values"
+        : Array.isArray(value)
+          ? `${count} ${count === 1 ? "item" : "items"}`
+          : `${count} nested ${count === 1 ? "value" : "values"}`;
+      row.innerHTML = `
+        <span class="font-mono text-xs px-2 py-1 border border-transparent metadata-label">${this.escapeHtml(key)}</span>
+        <span class="flex-1 text-xs text-gray-500 py-1">${summary} — edit in RAW mode.</span>
+        <input type="hidden" data-nested-field="${this.escapeHtml(key)}" value="${this.escapeHtml(JSON.stringify(value))}">
+        ${this.removeButtonHtml()}
+      `;
+      container.appendChild(row);
+      return;
+    }
 
     row.innerHTML = `
       <input type="text"

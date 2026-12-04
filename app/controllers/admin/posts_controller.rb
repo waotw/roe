@@ -17,8 +17,29 @@ class Admin::PostsController < Admin::BaseController
   end
   layout -> { action_name == "edit" ? "editor" : "admin" }
 
+  INDEX_COLUMNS = %i[id file_path metadata created_at updated_at].freeze
+  PAGE_SIZE     = 100
+
   def index
-    @posts = tagged(Post.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST")))
+    base = tagged(Post.all)
+    @server_paginated = base.count > PAGE_SIZE && params[:all] != "1"
+
+    if @server_paginated
+      filtered = apply_index_filters(base)
+      @total_count = filtered.count
+      @total_pages = [ (@total_count.to_f / PAGE_SIZE).ceil, 1 ].max
+      @page = params[:page].to_i.clamp(1, @total_pages)
+      @posts = filtered.select(INDEX_COLUMNS)
+                       .order(index_order_sql)
+                       .offset((@page - 1) * PAGE_SIZE)
+                       .limit(PAGE_SIZE)
+                       .to_a
+    else
+      @posts = base.select(INDEX_COLUMNS)
+                   .order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST"))
+                   .to_a
+      @total_count = @posts.size
+    end
 
     # Get all post types that exist in the database
     @existing_types = Post.pluck(Arel.sql("json_extract(metadata, '$.post_type')"))
@@ -30,7 +51,7 @@ class Admin::PostsController < Admin::BaseController
   end
 
   def drafts
-    @posts = tagged(Post.draft.order(created_at: :desc))
+    @posts = tagged(Post.select(INDEX_COLUMNS).draft.order(created_at: :desc)).to_a
 
     # Get distinct post types that exist (ADD THIS!)
     @existing_types = Post.distinct
@@ -42,7 +63,7 @@ class Admin::PostsController < Admin::BaseController
   end
 
   def unlisted
-    @posts = tagged(Post.unlisted.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST")))
+    @posts = tagged(Post.select(INDEX_COLUMNS).unlisted.order(Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST"))).to_a
     @title = "Unlisted Posts"
     @description = "Posts available at URL but not in feed."
     render :index
@@ -563,6 +584,45 @@ class Admin::PostsController < Admin::BaseController
   end
 
   private
+
+  def apply_index_filters(scope)
+    if params[:type].present? && params[:type] != "all"
+      if params[:type] == "article"
+        scope = scope.where("COALESCE(json_extract(metadata, '$.post_type'), 'article') = ?", "article")
+      else
+        scope = scope.where("json_extract(metadata, '$.post_type') = ?", params[:type])
+      end
+    end
+
+    if params[:status].present? && params[:status] != "all"
+      scope = scope.where("COALESCE(json_extract(metadata, '$.status'), 'draft') = ?", params[:status])
+    end
+
+    if params[:paid] == "1"
+      scope = scope.where("json_extract(metadata, '$.audience') = 'paid'")
+    end
+
+    if params[:q].present?
+      pattern = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q].strip.downcase)}%"
+      scope = scope.where(
+        "LOWER(COALESCE(json_extract(metadata, '$.title'), '')) LIKE :p OR LOWER(file_path) LIKE :p OR LOWER(COALESCE(json_extract(metadata, '$.tags'), '')) LIKE :p",
+        p: pattern
+      )
+    end
+
+    scope
+  end
+
+  def index_order_sql
+    case params[:sort]
+    when "date-asc"     then Arel.sql("json_extract(metadata, '$.date') ASC NULLS LAST")
+    when "title-asc"    then Arel.sql("LOWER(COALESCE(json_extract(metadata, '$.title'), file_path)) ASC")
+    when "title-desc"   then Arel.sql("LOWER(COALESCE(json_extract(metadata, '$.title'), file_path)) DESC")
+    when "updated-desc" then Arel.sql("updated_at DESC")
+    when "updated-asc"  then Arel.sql("updated_at ASC")
+    else Arel.sql("json_extract(metadata, '$.date') DESC NULLS LAST")
+    end
+  end
 
   def should_send_newsletter?(post)
     published_to = post.metadata["published_to"] || post.published_to

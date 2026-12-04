@@ -29,3 +29,36 @@ function wireDismissibleFlashes() {
 }
 document.addEventListener("turbo:load",   wireDismissibleFlashes);
 document.addEventListener("turbo:render", wireDismissibleFlashes);
+
+// Inline filename rename handlers (used by shared/_inline_rename.html.erb).
+// Defined once here instead of inside every table row.
+window.startRename = function (element) {
+  const container = element.closest(".inline-rename-container");
+  const display = container.querySelector(".filename-display");
+  const edit = container.querySelector(".filename-edit");
+  const input = edit.querySelector('input[type="text"]');
+
+  display.classList.add("hidden");
+  edit.classList.remove("hidden");
+
+  requestAnimationFrame(() => {
+    input.focus();
+    input.select();
+  });
+};
+
+window.cancelRename = function (button) {
+  const container = button.closest(".inline-rename-container");
+  const display = container.querySelector(".filename-display");
+  const edit = container.querySelector(".filename-edit");
+
+  display.classList.remove("hidden");
+  edit.classList.add("hidden");
+};
+
+window.handleRenameKeydown = function (event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    window.cancelRename(event.target);
+  }
+};

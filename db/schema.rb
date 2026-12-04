@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   create_table "deploy_secrets", force: :cascade do |t|
     t.text "registry_password"
     t.datetime "created_at", null: false
@@ -35,6 +35,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.string "file_path", null: false
     t.json "metadata", default: {}
     t.datetime "updated_at", null: false
+    t.index "json_extract(metadata, '$.status')", name: "index_documentation_on_metadata_status"
+    t.index "json_extract(metadata, '$.url_name')", name: "index_documentation_on_metadata_url_name"
     t.index ["file_path"], name: "index_documentation_on_file_path", unique: true
   end
 
@@ -185,6 +187,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.string "file_path"
     t.json "metadata"
     t.datetime "updated_at", null: false
+    t.index "json_extract(metadata, '$.status')", name: "index_pages_on_metadata_status"
+    t.index "json_extract(metadata, '$.url_name')", name: "index_pages_on_metadata_url_name"
+    t.index ["file_path"], name: "index_pages_on_file_path"
   end
 
   create_table "postmark_configs", force: :cascade do |t|
@@ -209,6 +214,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.integer "import_id"
     t.json "metadata", default: {}
     t.datetime "updated_at", null: false
+    t.index "json_extract(metadata, '$.date')", name: "index_posts_on_metadata_date"
+    t.index "json_extract(metadata, '$.post_type')", name: "index_posts_on_metadata_post_type"
+    t.index "json_extract(metadata, '$.status')", name: "index_posts_on_metadata_status"
+    t.index "json_extract(metadata, '$.url_name')", name: "index_posts_on_metadata_url_name"
+    t.index ["file_path"], name: "index_posts_on_file_path"
     t.index ["import_id"], name: "index_posts_on_import_id"
   end
 
@@ -218,6 +228,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.string "file_path"
     t.json "metadata", default: {}
     t.datetime "updated_at", null: false
+    t.index "json_extract(metadata, '$.status')", name: "index_products_on_metadata_status"
+    t.index "json_extract(metadata, '$.url_name')", name: "index_products_on_metadata_url_name"
     t.index ["file_path"], name: "index_products_on_file_path", unique: true
   end
 

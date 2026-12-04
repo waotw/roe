@@ -17,6 +17,7 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
     get admin_file_imports_path
     assert_response :success
     assert_select "input[type=file]"
+    assert_select "form[data-controller=auto-submit] input#archive[data-action='change->auto-submit#submit']", true, "choosing a ZIP sends it"
   end
 
   test "upload shows the review with a choice for ambiguous files, then import creates drafts" do
@@ -31,12 +32,21 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
            params: { file_import: { archive: Rack::Test::UploadedFile.new(zip, "application/zip") } }
       assert_response :success
       assert_select "input[name=token]"
-      assert_select "input[name='kinds[notes/thing.md]']", true, "ambiguous file gets a choice"
+      assert_select "[data-test=review-group][data-group='folder:notes:unsure'] input[name='groups[folder:notes:unsure]']", 3, "one choice for the unsure group"
+      assert_select "select[name='kinds[notes/thing.md]']", true, "and a choice per file inside it"
       token = css_select("input[name=token]").first["value"]
 
-      post run_admin_file_imports_path, params: { token: token, kinds: { "notes/thing.md" => "page" } }
-      assert_redirected_to admin_posts_path(status: "draft", sort: "updated-desc")
+      assert_select "[data-test=keep-old-addresses] input[type=checkbox][checked]"
+
+      post run_admin_file_imports_path, params: { token: token, groups: { "folder:notes:unsure" => "page" }, kinds: { "notes/thing.md" => "group" }, keep_old_addresses: "1" }
+      import = Import.where(source_type: "files").order(:id).last
+      assert_redirected_to admin_file_import_path(import)
       assert_match(/Imported/, flash[:notice])
+      follow_redirect!
+      assert_select "[data-test=import-report]"
+      # A _posts folder makes it a Jekyll site, so all three keep the address
+      # Jekyll gave them (about.html, /2024/01/05/hello.html, /notes/thing.html).
+      assert_select "[data-test=report-old-addresses]", /3/, "every file keeps its old address"
 
       assert File.exist?(File.join(RoeSitePaths::SITE_POSTS_PATH, "2024-01-05-hello.md")), "post filename preserved"
       assert File.exist?(File.join(RoeSitePaths::SITE_PAGES_PATH, "about.md")), "html imported as page"
@@ -90,5 +100,25 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
   ensure
     (Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")] - before_posts).each { |f| File.delete(f) }
     (Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")] - before_pages).each { |f| File.delete(f) }
+  end
+
+  test "deleting an import removes its *.imported.md layout files without touching active layouts" do
+    Dir.mktmpdir do |dir|
+      LayoutFiles.stubs(:dir).returns(dir)
+      File.write(File.join(dir, "header.md"), "[Active](/)\n")
+      File.write(File.join(dir, "header.imported.md"), "[Imported](/)\n")
+      File.write(File.join(dir, "footer.imported.md"), "Imported footer\n")
+
+      import = Import.create!(
+        source_type: "files", phase: 1, status: :completed,
+        stats: { "imported_layouts" => %w[header.imported.md footer.imported.md header.md] }
+      )
+
+      delete admin_file_import_path(import)
+      assert_redirected_to admin_file_imports_path
+      assert_not File.exist?(File.join(dir, "header.imported.md"))
+      assert_not File.exist?(File.join(dir, "footer.imported.md"))
+      assert File.exist?(File.join(dir, "header.md")), "active layout is never deleted"
+    end
   end
 end

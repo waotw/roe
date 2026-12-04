@@ -254,25 +254,65 @@ module ApplicationHelper
     }
   end
 
-  # Render an SVG icon from app/assets/images/icons/
+  # Cache parsed SVG icons in memory once per process so index tables don't
+  # hit the filesystem or Nokogiri on every row.
+  ICON_SYMBOL_CACHE = {}
+
+  # Render an SVG icon from app/assets/images/icons/.
+  # In admin views (which render render_icon_sprite in the layout), emits a
+  # lightweight <use href="#icon-..."> reference (~75 bytes instead of ~1.3 KB).
   def icon_svg(name, options = {})
-    file_path = Rails.root.join("app", "assets", "images", "icons", "#{name}.svg")
+    icon = cached_icon_svg(name.to_s)
+    return "" unless icon
 
-    return "" unless File.exist?(file_path)
-
-    svg_content = File.read(file_path)
     css_class = options[:class] || "w-5 h-5"
+    merged_class = icon[:class].present? ? "#{icon[:class]} #{css_class}" : css_class
 
-    # Parse the SVG and add the class to the svg element
-    doc = Nokogiri::HTML::DocumentFragment.parse(svg_content)
-    svg = doc.at_css("svg")
-
-    if svg
-      existing_class = svg["class"]
-      svg["class"] = existing_class ? "#{existing_class} #{css_class}" : css_class
-      doc.to_html.html_safe
+    if defined?(controller) && controller.is_a?(Admin::BaseController)
+      (@used_icon_symbols ||= Set.new) << icon[:name]
+      attrs = icon[:attrs].merge("class" => merged_class, "aria-hidden" => "true")
+      tag.svg(**attrs) { tag.use(href: "#icon-#{icon[:name]}") }
     else
-      svg_content.html_safe
+      attrs = icon[:attrs].merge("class" => merged_class)
+      tag.svg(icon[:inner].html_safe, **attrs)
     end
+  end
+
+  # Emit a single hidden SVG sprite containing only the icons used on this page.
+  def render_icon_sprite
+    return "".html_safe if @used_icon_symbols.blank?
+
+    symbols = @used_icon_symbols.filter_map do |name|
+      icon = cached_icon_svg(name)
+      next unless icon
+
+      symbol_attrs = { id: "icon-#{icon[:name]}" }
+      symbol_attrs[:viewBox] = icon[:attrs]["viewBox"] if icon[:attrs]["viewBox"]
+      tag.symbol(icon[:inner].html_safe, **symbol_attrs)
+    end
+
+    tag.svg(safe_join(symbols), style: "display:none", "aria-hidden": "true")
+  end
+
+  private
+
+  def cached_icon_svg(name)
+    return ICON_SYMBOL_CACHE[name] if ICON_SYMBOL_CACHE.key?(name)
+
+    file_path = Rails.root.join("app", "assets", "images", "icons", "#{name}.svg")
+    return ICON_SYMBOL_CACHE[name] = nil unless File.exist?(file_path)
+
+    doc = Nokogiri::HTML::DocumentFragment.parse(File.read(file_path))
+    svg = doc.at_css("svg")
+    return ICON_SYMBOL_CACHE[name] = nil unless svg
+
+    attrs = svg.attributes.transform_values(&:value)
+    existing_class = attrs.delete("class")
+    ICON_SYMBOL_CACHE[name] = {
+      name: name,
+      class: existing_class,
+      attrs: attrs,
+      inner: svg.inner_html
+    }
   end
 end

@@ -112,4 +112,17 @@ class RedirectManagerTest < ActiveSupport::TestCase
     assert_equal "/posts/bar", rule[:to]
     assert_equal 301, rule[:status]
   end
+
+  test "a Substack import writes one /p/* rule, and leaves an existing one or a /posts rule alone" do
+    importer = SubstackImporter::PostsImporter.allocate
+    importer.instance_variable_set(:@stats, {})
+
+    importer.send(:write_old_address_rule)
+    assert_equal({ "to" => "/posts", "status" => 301 }, rules["/p/*"])
+
+    File.write(@path, "redirects:\n  /posts: /blog\n")
+    importer.send(:write_old_address_rule)
+    assert_nil rules["/p/*"]
+    assert_equal "/blog", rules["/posts"]
+  end
 end

@@ -3,9 +3,11 @@ require "digest"
 # Bundle-aware media handling for the Files importer. Given a document's
 # markdown body, it finds local asset references (relative or root-absolute
 # links whose files live inside the import), copies each into
-# /site/media/<bucket>, and rewrites the reference to the Roe media path.
+# /site/media/<bucket>, and rewrites the reference to the Roe media path:
+# Markdown links and images, HTML src/poster/href attributes, and metadata.
 # External http(s) links are left untouched — those belong to the Media
-# Importer.
+# Importer, which the import offers to run when it finishes. A media file
+# the content points at that isn't in the import is listed in `missing`.
 class FilesImporter::MediaCopier
   BUCKETS = {
     images: %w[.jpg .jpeg .png .gif .webp .svg .avif .bmp .ico .tiff],
@@ -17,12 +19,19 @@ class FilesImporter::MediaCopier
   # Markdown image/link targets: ![alt](url "title") and [text](url "title").
   LINK_RE = /(!?)\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)((?:\s+"[^"]*")?)\s*\)/
 
+  # HTML left in Markdown: <img src>, <audio src>, <source src>, <video
+  # poster>, <a href> to a file.
+  HTML_ATTR_RE = /(\s(?:src|poster|href)=)(["'])([^"']+)\2/i
+
   SKIP_SCHEMES = %r{\A(?:https?:|//|data:|mailto:|tel:|#|/media/)}i
+
+  attr_reader :missing
 
   def initialize(root:, media_root: File.join(RoeSitePaths::SITE_PATH, "media"))
     @root           = File.expand_path(root)
     @media_root     = media_root
     @copied_sources = Set.new # absolute source paths already copied
+    @missing        = Set.new # media references with no file in the import
   end
 
   # Returns [rewritten_body, [copied "/media/..." paths]]. source_path is the
@@ -33,15 +42,13 @@ class FilesImporter::MediaCopier
       bang, text, raw_url, title = $1, $2, $3, $4
       url = raw_url.delete_prefix("<").delete_suffix(">")
 
-      resolved = resolve(url, source_path)
-      if resolved
-        media_path = copy_asset(resolved)
-        if media_path
-          copied << media_path
-          next "#{bang}[#{text}](#{media_path}#{title})"
-        end
-      end
-      $& # unchanged
+      media_path = local_media(url, source_path, copied)
+      media_path ? "#{bang}[#{text}](#{media_path}#{title})" : $&
+    end
+    new_body = new_body.gsub(HTML_ATTR_RE) do
+      attr, quote, url = $1, $2, $3
+      media_path = local_media(url, source_path, copied)
+      media_path ? "#{attr}#{quote}#{media_path}#{quote}" : $&
     end
     [ new_body, copied ]
   end
@@ -70,19 +77,27 @@ class FilesImporter::MediaCopier
 
   private
 
+  # The /media/ path for a bundled file the URL points at (copying it), or
+  # nil. A local-looking media URL with no file behind it goes in `missing`.
+  def local_media(url, source_path, copied)
+    resolved = resolve(url, source_path)
+    media_path = resolved && copy_asset(resolved)
+    if media_path
+      copied << media_path
+    elsif !url.to_s.match?(SKIP_SCHEMES) && bucket_for(url.to_s.split(/[?#]/).first.to_s)
+      @missing << url
+    end
+    media_path
+  end
+
   def rewrite_value(value, source_path, copied)
     case value
     when String
-      resolved = resolve(value, source_path)
-      media_path = resolved && copy_asset(resolved)
-      if media_path
-        copied << media_path
-        media_path
-      else
-        value
-      end
+      resolve(value, source_path) ? (local_media(value, source_path, copied) || value) : value
     when Array
       value.map { |v| rewrite_value(v, source_path, copied) }
+    when Hash
+      value.transform_values { |v| rewrite_value(v, source_path, copied) }
     else
       value
     end

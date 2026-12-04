@@ -37,4 +37,14 @@ class Admin::MediaImportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "idle", JSON.parse(response.body)["state"]
   end
+
+  test "posts index shows the live media-import banner only while MediaImportJob is running" do
+    MediaImportJob.stubs(:status).returns(nil)
+    get admin_posts_path
+    assert_select "[data-test=media-import-banner]", 0
+
+    MediaImportJob.stubs(:status).returns({ state: "running", step: "downloading", total: 5, downloaded: 2 })
+    get admin_posts_path
+    assert_select "[data-test=media-import-banner]", 1
+  end
 end

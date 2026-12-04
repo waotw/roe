@@ -2,21 +2,39 @@
   <%= link_to "← Imports", admin_importers_path, class: "text-sm text-gray-500 hover:text-gray-700" %>
   <h1 class="text-2xl font-bold mb-2 mt-1">File Imports</h1>
   <p class="text-sm text-gray-500 mb-6">
-    Upload a ZIP of markdown and/or HTML — a blog export, a static site, a folder
-    of notes. Files come in as drafts: posts and pages sorted out by folder and
-    frontmatter, with a review step for anything unclear. Bundled images and
-    media are copied into your library and their links rewritten. Nothing is
-    published until you review it.
+    Upload a ZIP or folder of Markdown or HTML — a blog export, a static site, or a folder of notes.
+    Roe sorts posts and pages by folder and frontmatter, lets you review each group, copies bundled media into your library, and rewrites links.
+    Everything is imported as drafts; nothing is published until you review it.
   </p>
 
   <div class="bg-white shadow p-6">
-    <%= form_with url: admin_file_imports_path, method: :post, multipart: true, data: { turbo: false } do %>
+    <%# Choosing a ZIP sends it straight to the review, like a folder
+        (auto_submit_controller). The button is only for browsers without
+        JavaScript. COPY: ZIP upload %>
+    <%= form_with url: admin_file_imports_path, method: :post, multipart: true, data: { turbo: false, controller: "auto-submit" } do %>
       <label for="archive" class="uppercase text-xs px-3 py-1 border border-blue-700 bg-blue-200 text-blue-600 hover:bg-blue-700 hover:text-white font-mono rounded-xs cursor-pointer">ZIP FILE</label>
-      <div class="flex flex-wrap items-center gap-3">
-        <%= file_field_tag "file_import[archive]", accept: ".zip", id: "archive", class: "text-sm" %>
-        <%= submit_tag "Upload & review", class: "uppercase text-xs px-3 py-1 border border-gray-800 bg-gray-800 text-white hover:bg-gray-700 font-mono rounded-xs cursor-pointer" %>
-      </div>
+      <p class="text-sm text-gray-500 mt-3">Choose a ZIP of the site. The review opens once it's uploaded.</p>
+      <%= file_field_tag "file_import[archive]", accept: ".zip", id: "archive", class: "text-sm mt-2",
+            data: { auto_submit_target: "input", action: "change->auto-submit#submit" } %>
+      <p class="text-sm text-gray-500 mt-2" data-auto-submit-target="status" aria-live="polite"></p>
+      <noscript>
+        <%= submit_tag "Upload & review", class: "uppercase text-xs px-3 py-1 mt-2 border border-gray-800 bg-gray-800 text-white hover:bg-gray-700 font-mono rounded-xs cursor-pointer" %>
+      </noscript>
     <% end %>
+
+    <%# A folder goes up in batches (folder_upload_controller), then opens the
+        same review. COPY: folder upload %>
+    <div class="mt-6 pt-6 border-t border-gray-100" data-test="folder-upload"
+         data-controller="folder-upload"
+         data-folder-upload-url-value="<%= folder_files_admin_file_imports_path %>"
+         data-folder-upload-review-url-value="<%= review_admin_file_imports_path %>"
+         data-folder-upload-batch-value="<%= Admin::FileImportsController::FOLDER_BATCH %>">
+      <label for="folder" class="uppercase text-xs px-3 py-1 border border-blue-700 bg-blue-200 text-blue-600 hover:bg-blue-700 hover:text-white font-mono rounded-xs cursor-pointer">FOLDER</label>
+      <p class="text-sm text-gray-500 mt-3">Or choose the folder itself (a Blot folder in Dropbox, a Jekyll or Hugo site). The review opens once it's uploaded.</p>
+      <input type="file" id="folder" class="text-sm mt-2" webkitdirectory multiple
+             data-folder-upload-target="input" data-action="change->folder-upload#upload">
+      <p class="text-sm text-gray-500 mt-2" data-folder-upload-target="status" aria-live="polite"></p>
+    </div>
   </div>
 
   <%= render "admin/shared/import_history", imports: @imports, resource: "file_import" %>

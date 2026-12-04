@@ -14,6 +14,7 @@ class Admin::ConfigsController < Admin::BaseController
   RAW_EDITABLE_CONFIGS = {
     "edit_site"        => "site",
     "edit_content"     => "content",
+    "edit_editor"      => "editor",
     "edit_fonts"       => "fonts",
     "edit_podcast"     => "features/podcast",
     "edit_cards"       => "defaults/cards",
@@ -253,6 +254,44 @@ class Admin::ConfigsController < Admin::BaseController
     }
   }.freeze
 
+  # Writing-editor settings — editor.yml, split out of content.yml's `editor:`
+  # block. Flat keys; SiteConfig.editor reads the old block for any key this
+  # file doesn't have yet.
+  EDITOR_CONFIG_SCHEMA = {
+    editor: {
+      label: "Writing",
+      fields: {
+        "mode" => {
+          type: :select,
+          label: "Writing editor",
+          options: [ [ "Live (formatted as you write)", "live" ], [ "Source (plain markdown)", "source" ], [ "Plain textarea (the old editor)", "textarea" ] ],
+          # Matches the editor partial's fallback, so an unset setting shows
+          # the editor you actually get rather than an empty "Select...".
+          default: "live",
+          hint: "Live editor with improved formatting. Use \"Plain textarea\" for the original editor."
+        },
+        "remember_position" => {
+          type: :select,
+          label: "Remember position in editor",
+          options: [
+            [ "Cursor position (where you were last editing)", "cursor" ],
+            [ "Scroll position (where you were looking)", "scroll" ],
+            [ "Off (always open at the top)", "off" ]
+          ],
+          default: "cursor",
+          hint: "Returns you to where you left off when reopening a post, page, product, or doc. Saving keeps your place."
+        },
+        "word_count" => {
+          type: :checkbox,
+          label: "Show word count",
+          # Unset reads as on (SiteConfig.word_count?).
+          default: true,
+          hint: "Word count for the current file in the bar above the editor."
+        }
+      }
+    }
+  }.freeze
+
   # Content settings — split into its own content.yml (search nested). Field
   # keys are dotted so the editor buries them into nested YAML
   # (search.all_pages → search: { all_pages: ... }), the same way theme.active
@@ -277,15 +316,6 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (SiteConfig.auto_duration?).
           default: true,
           hint: "Let Roe handle the duration settings for audio and video files"
-        },
-        "editor.mode" => {
-          type: :select,
-          label: "Writing editor",
-          options: [ [ "Live (formatted as you write)", "live" ], [ "Source (plain markdown)", "source" ], [ "Plain textarea (the old editor)", "textarea" ] ],
-          # Matches the editor partial's fallback, so an unset setting shows
-          # the editor you actually get rather than an empty "Select...".
-          default: "textarea",
-          hint: "New Live editor with improved formatting. Use \"Plain textarea\" to turn the new editor off."
         }
       }
     },
@@ -498,6 +528,13 @@ class Admin::ConfigsController < Admin::BaseController
         type: "content",
         description: "Content rendering (line breaks, heading links) and search",
         edit_path: admin_edit_content_config_path
+      },
+      {
+        name: "editor.yml",
+        path: "global/editor.yml",
+        type: "editor",
+        description: "The writing editor",
+        edit_path: admin_edit_editor_config_path
       },
       {
         name: "tags.yml",
@@ -774,7 +811,44 @@ class Admin::ConfigsController < Admin::BaseController
     # An old tags: list in content.yml goes to tags.yml first, so this save,
     # built from a form with no tags field, can't drop it.
     TagList.move_out_of_content_yml!
+    keep_content_editor_block!
     update_config("content", SiteConfig::CONTENT_FILE)
+  end
+
+  # GET — editor.yml. Until the file is first saved, the form shows what's in
+  # force: content.yml's old `editor:` block, then the schema defaults.
+  def edit_editor
+    @config_type = "editor"
+    @config_content = File.exist?(SiteConfig::EDITOR_FILE) ? File.read(SiteConfig::EDITOR_FILE) : ""
+    # Parsed here, not only through SiteConfig.editor (which logs and moves
+    # on), so a broken file raises and goes to the raw editor to be fixed.
+    YAML.safe_load(@config_content, permitted_classes: [ Date, Time, Symbol ]) if @config_content.present?
+    @config_hash = SiteConfig.editor || {}
+    @config_schema = EDITOR_CONFIG_SCHEMA
+    @available_themes = []
+    render :edit
+  end
+
+  def update_editor
+    update_config("editor", SiteConfig::EDITOR_FILE)
+  end
+
+  # The Content form no longer has the editor fields, and a save writes only
+  # what the form holds — so without this it would drop content.yml's old
+  # `editor:` block. A live site still on the release before editor.yml reads
+  # its editor settings from there, so the block stays until that release is
+  # gone.
+  def keep_content_editor_block!
+    old = (SiteFile.read_yaml(SiteConfig::CONTENT_FILE) if File.exist?(SiteConfig::CONTENT_FILE)) || {}
+    return unless old["editor"].is_a?(Hash)
+
+    submitted = YAML.safe_load(params[:content].to_s, permitted_classes: [ Date, Time, Symbol ], aliases: true)
+    return unless submitted.nil? || (submitted.is_a?(Hash) && !submitted.key?("editor"))
+
+    params[:content] = params[:content].to_s.rstrip + "\n" +
+      YAML.dump({ "editor" => old["editor"] }).sub(/\A---\s*\n/, "")
+  rescue Psych::Exception
+    nil # update_config reports the bad YAML
   end
 
   # GET — focused edit page for custom_code.yml. Loads the three

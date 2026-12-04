@@ -54,12 +54,13 @@ These properties work across posts, pages, and products.
 | `status` | `draft` `published` `unlisted` | Controls visibility. Defaults to `draft` if not set. |
 | `excerpt` | Any text | Short summary. Used in collections, SEO, and social sharing. |
 | `image` | `/media/images/...` | Featured image path. Used in collections, social sharing, and post headers. |
-| `tags` | `[tag-one, tag-two]` | Tags for filtering collections. Managed from [Settings → Tags](/admin/tags/). |
+| `tags` | `[tag-one, tag-two]` | Tags for filtering collections. Managed from [Settings → Tags](/admin/tags). |
+| `redirect_from` | `[/old-path]` | Old addresses that redirect (301) to this item. See [Redirects](/documentation/roe/redirects#per-item-redirects-redirect_from). |
 
-`subtitle`, `excerpt` and a product's `description` can…
+`subtitle`, `excerpt`, and a product's `description` support:
 
-- use inline Markdown: inline Markdown: bold, italic, links and code.
-- A line break shows as a line break.
+- Inline Markdown: bold, italic, links, and code.
+- Single line breaks, shown as line breaks.
 
 ### Status Values
 
@@ -140,7 +141,7 @@ A podcast episode with RSS feed support. Adds:
 | `captions` | No | Path to a captions or transcript file. |
 | `guid` | — | Unique episode identifier. **Set automatically — do not edit.** Changing it breaks existing subscribers' players. |
 
-<mark>Note:</mark> The `guid` field is managed by Roe automatically when a podcast episode is published. It is intentionally locked to prevent it from changing, since podcast apps use it to track which episodes a listener has already downloaded.
+==Note:== The `guid` field is managed by Roe automatically when a podcast episode is published. It is intentionally locked to prevent it from changing, since podcast apps use it to track which episodes a listener has already downloaded.
 
 ### `music`
 
@@ -159,7 +160,7 @@ A track, grouped into a release. Needs the Music feature on — see [Settings �
 | `image` | No | Track artwork. Falls back to the release's cover. |
 | `guid` | — | Unique track identifier. **Set automatically — do not edit.** |
 
-<mark>Note:</mark> Published tracks get a locked `guid` for the same reason podcast episodes do. A release can be published as a podcast feed, since podcast apps use it to track which episodes a listener has already downloaded.
+==Note:== Published tracks get a locked `guid` for the same reason podcast episodes do. A release can be published as a podcast feed, since podcast apps use it to track which episodes a listener has already downloaded.
 
 ---
 
@@ -169,9 +170,10 @@ Pages use the shared properties. The only page-specific behavior is:
 
 | Property | Values | Description |
 |-------|--------|-------------|
-| `url_name` | `home` `404` or any slug | `home` makes the page your homepage. `404` makes it your not-found page. |
+| `page_type` | `home`, `not_found`, member page types | Marks a special page. `home` makes the page your homepage; `not_found` makes it your 404 page. See [Pages → Special Pages](/documentation/roe/pages#special-pages-page_type). |
 | `audience` | `everyone` `paid` | When Members is enabled, restricts the page to paid members. |
 | `podcast` | a podcast key | Connects the page to a podcast show: renders the show's name as the page heading and its subscribe section. (Distinct from the *post* `podcast` field above, which assigns an episode to a feed.) |
+| `release` | a release key | Connects the page to a music release: renders the cover, artist, player, and tracks. |
 
 ---
 

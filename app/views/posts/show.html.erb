@@ -1,9 +1,9 @@
 <%# The post's layout (site/layout/content/<type>.txt, or Roe's own) draws
     everything inside the article: header, player, body, subscribe links.
     See ContentLayoutHelper. %>
-<article class="post post-<%= @post.post_type %>">
+<article class="<%= [ "post", "post-#{@post.post_type}", *@post.tag_classes ].join(" ") %>">
   <div class="content">
-    <%= render_content_layout(@post) %>
+    <%= cached_public_content_layout(@post) %>
   </div>
 </article>
 

@@ -79,8 +79,15 @@ module ContentMetadataSchema
     # order the editor writes frontmatter in — appending would have shuffled
     # show_sidebar to the end of every file that has it on the next save, which
     # is a real content change and Site Sync drift nobody asked for.
-    base.merge(sidebar_field(resource_type))
+    base.merge(sidebar_field(resource_type)).merge(REDIRECT_FROM_FIELD)
   end
+
+  # Old addresses that lead to this item (RedirectFrom). Last, so adding it
+  # to the schema doesn't move any field already in someone's file. A list
+  # field: comma-separated in the editor, a YAML list in the file.
+  REDIRECT_FROM_FIELD = {
+    "redirect_from" => { type: :text, label: "redirect_from", hint: "Previous addresses that should point here: /2019/05/old-post/, /old-name" }
+  }.freeze
 
   # The `show_sidebar` field, or nothing when there's no sidebar to talk about.
   #

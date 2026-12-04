@@ -2,6 +2,12 @@
 title: Site Sync
 status: published
 tags: system
+related:
+  - guide-deploy
+  - guide-publish
+  - recovery
+  - ts-site-sync
+  - global-settings
 ---
 
 ##### Related documentation
@@ -13,21 +19,19 @@ limit: all
 template: links
 ```
 
-**This article covers:** [Site Sync](#when-to-use-site-sync), [Static Site Sync](#static-site-sync) and [Site Backups](#site-backups).
+**This article covers:** [Site Sync](#when-to-use-site-sync), [Static Site Sync](#static-site-sync), and [Site Backups](#site-backups).
 
 # Site Sync
 
-In Roe, there is a "local site" and a "live site". The local site is the `site/` folder on your laptop or desktop computer. The "live site" is the `site/` folder on a web host or public server.
-
-Site Sync "syncs" these folders so that what is local and what is live is the same.
+Roe has a "local site" (the `site/` folder on your computer) and a "live site" (the `site/` folder on your web host or public server). Site Sync keeps both folders in sync so local and live match.
 
 Site Sync:
 
-- tracks changes on the "local site" and "live site"
-- `syncs` changes between them.
-- only sends the files that have changed, not the entire site folder (except for the first sync)
+- Tracks changes on both your local site and your live site
+- Syncs changes between them in both directions
+- Sends only the files that changed (except on the first sync)
 
-<mark>Note:</mark> Site Sync handles content only. If you've updated Roe to a new version, you want to [Deploy](/documentation/guide-deploy).
+==Note:== Site Sync handles content only. When you update Roe itself to a new version, [Deploy](/documentation/roe/guide-deploy) to update the live app.
 
 **Typical workflow:**
 
@@ -53,11 +57,11 @@ Site Sync:
 
 #### First Time
 
-1. Deploy your Roe app to your host (see [Guide: Deploy](/documentation/guide-deploy))
+1. Deploy your Roe app to your host (see [Guide: Deploy](/documentation/roe/guide-deploy))
 2. Go to [Admin → Site Sync](/admin/site_sync) on your **local** site
 3. Enter your **Live Site URL** (e.g., `https://yoursite.com`)
-4. Click **Save Settings**
-5. Click **Refresh Sync Status**
+4. Click `SAVE SETTINGS`
+5. Click `REFRESH SYNC STATUS`
 6. You should see "Last contact with Live site: less than a minute ago"
 
 #### Authentication
@@ -138,9 +142,9 @@ A sync that would delete more than 20 files stops and asks first. Change the num
 
 ## Static Site Sync
 
-Roe can build a [static site](/documentation/glossary#ssg) which you can upload to almost any webhost. You can enable static site generation [Admin → Settings → site.yml](/admin/configs/site/edit) page.
+Roe can build a [static site](/documentation/roe/glossary#ssg) that you can upload to almost any web host. Enable static site generation in [Admin → Settings → site.yml](/admin/configs/site/edit).
 
-<mark>Note:</mark> This section will only be present if Static Site Sync is enabled.
+==Note:== This section will only be present if Static Site generation is enabled.
 
 ### Sync Status
 
@@ -170,32 +174,31 @@ Every time you `SYNC WITH LIVE`, before it changes anything, Site Sync:
 1. Saves every file it will replace or delete, on local and on live, in [Sync History](#sync-history)
 2. Downloads a full backup of the live database (encrypted)
 
-A full backup of your local site is separate: make one with `CREATE BACKUP` here: [Site Backups](/admin/site_sync?tab=backups)
+A full backup of your local site is separate: make one with `CREATE BACKUP` in [Admin → Site Sync → Site Backups](/admin/site_sync?tab=backups).
 
-To keep things managable, optimized video files (the 720p and 1080p copies and the poster) are left out of backups. Roe can make them again from the original video files.
+To keep things manageable, optimized video files (the 720p and 1080p copies and the poster) are left out of backups. Roe can rebuild them from your original video files.
 
 ### Full local backup
 
-`Create backup` on Site Sync → Site Backups → Local makes a complete copy of your local site. Roe also makes one before it restores a backup. Local backups are kept in `backups/local/`; the last 15 are kept.
+`CREATE BACKUP` in [Admin → Site Sync → Site Backups](/admin/site_sync?tab=backups) → **Local** makes a complete copy of your local site. Roe also makes one automatically before restoring a backup. Local backups live in `backups/local/`; Roe keeps the last 15.
 
-The backup system is smart:
+The backup system is incremental:
 
-- first time, full backup of everything
-- subsequent backups only track what changed since the previous backup
-- this keeps the size of each backup to a much more reasonable size
+- The first backup copies everything.
+- Subsequent backups only store what changed since the previous backup, keeping disk usage small.
 
 ### Live files affected by sync
 
-Before a sync changes or deletes files on live, it downloads the live site copies and saves them in Sync History, so a sync can be rewound and any old version opened or downloaded. Large files such as videos are saved too. They come down in pieces, so a big file can take a few minutes.
+Before a sync changes or deletes files on live, it downloads the live copies and saves them in Sync History, so a sync can be rewound and any old version opened or downloaded. Large files such as videos are saved too — they come down in pieces, so a big file can take a few minutes.
 
 ### Full encrypted backup of live database
 
-Site Sync can create a full backup of your live database. This includes all your members, payment and delivery history. Roe keeps up to 15 local backups in the `backups` folder (created when the first backup is created). In order to use this feature, you'll need to:
+Site Sync can create a full encrypted backup of your live database, including all your members, payment, and delivery history. Roe keeps up to 15 backups in the `backups` folder (created when the first backup runs). To enable it:
 
-1. Go to your live site and sign into the Admin
-2. Go to the Site Sync page and click `Site Backups`.
-3. Add a passphrase for your backup. Save this in a safe place. It's the only way to decrypt the backup and read what's in it.
-4. Open your local site and go to Site Sync → Site Backups. You should see "Database backup encryption: ON". <mark>Note: do a Site Sync to refresh the status if needed.</mark>
+1. Sign into the Admin on your live site.
+2. Open **Site Sync** and click `Site Backups`.
+3. Add a passphrase for your backup and save it somewhere safe — it's the only way to decrypt and read the backup.
+4. Open your local site and go to [Admin → Site Sync → Site Backups](/admin/site_sync?tab=backups). You should see "Database backup encryption: ON". (==Note:== Run a Site Sync to refresh the status if needed.)
 
 Now, each time you use Site Sync, it will download an encrypted backup of your live database.
 

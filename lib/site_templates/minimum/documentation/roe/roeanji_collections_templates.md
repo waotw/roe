@@ -6,6 +6,8 @@ tags: roe-anji
 related:
   - collections
   - roeanji
+  - settings-collections
+  - collections_pagination
 ---
 
 ##### Related documentation
@@ -21,7 +23,7 @@ order: title
 
 A Collection is a list of your content, and a template decides how that list looks. Most of the time you'll reach for one of four: [`list`](#when-to-use-the-list-template) (the default for every Collection except Products, which default to `grid`), [`compact`](#when-to-use-the-compact-template), [`full`](#when-to-use-the-full-template), or [`links`](#when-to-use-the-links-template).
 
-Three more templates handle special cases: [`menu`](#when-to-use-the-menu-template), [`grid`](#when-to-use-the-grid-template), and [`glossary`](#when-to-use-the-glossary-template).
+Four more templates handle special cases: [`menu`](#when-to-use-the-menu-template), [`grid`](#when-to-use-the-grid-template), [`playlist`](#when-to-use-the-playlist-template), and [`glossary`](#when-to-use-the-glossary-template).
 
 This guide covers each template — what it shows and when to use it. Most fields can be turned on or off with an option like `show_author: true`, though which ones you can toggle depends on the template. A Collection only shows what its items actually have: if a Post has no image, it still appears in the Collection, just without one.
 
@@ -82,7 +84,7 @@ The `menu` template is a clean list of links — no subtitle, date, or author, j
 order: home, blog, shop, about, contact
 ```
 
-When a `menu` lives in a sidebar, `style` sets its orientation on a full-size screen. On a narrow screen the sidebar can move under the header or below your content, and the links change orientation to fit. See [the sidebar options](/documentation/roe/layouts#the-sidebar-on-narrow-screens) for `mobile` and `mobile_style`.
+When a `menu` lives in a sidebar, `style` sets its orientation on a full-size screen. On a narrow screen the sidebar can move under the header or below your content, and the links change orientation to fit. See [the sidebar options](/documentation/roe/layouts#the-sidebar-on-mobile) for `mobile` and `mobile_style`.
 
 #### Why give the `collection` a name?
 
@@ -95,7 +97,7 @@ The Page now shows up in the header on its own. To place it at a specific spot, 
 
 ### When to use the `grid` template
 
-The `grid` template is the main way to show Products from your Store. If you don't see "Products" beside "Posts" in the Admin, open [Admin → Settings](/admin/configs/) and click the `ENABLE STORE` button, add your settings and click `SAVE`. Once your Collection uses `source: products`, the `grid` option appears.
+The `grid` template is the main way to show Products from your Store. If you don't see "Products" beside "Posts" in the Admin, open [Admin → Settings](/admin/configs) and click the `ENABLE STORE` button, add your settings and click `SAVE`. Once your Collection uses `source: products`, the `grid` option appears.
 
 A `grid` lays your products out as cards. Every card shows the same four things, and you can't turn them off:
 
@@ -146,7 +148,7 @@ You may not need to write this at all. The `[player]` and `[playlist]` boxes in 
 
 ### When to use the `glossary` template
 
-The `glossary` template renders a column of short definitions. Roe's own [glossary](https://go-roe.com/documentation/roe/glossary) is built this way. Most sites won't need it. Each entry shows:
+The `glossary` template renders a column of short definitions. Roe's own [glossary](/documentation/roe/glossary) is built this way. Most sites won't need it. Each entry shows:
 
 - `title` — the term being defined
 - `subtitle` — a short definition

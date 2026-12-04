@@ -13,12 +13,16 @@
   <% end %>
 
   <%# markdown-editor swaps the textarea below for the live editor
-      (app/javascript/markdown_editor). `editor.mode: textarea` in content
-      settings turns it off and leaves the plain textarea, as before. %>
-  <% editor_mode = SiteConfig.content("editor.mode").to_s.presence_in(%w[live source textarea]) || "textarea" %>
-  <div data-controller="markdown-editor"
+      (app/javascript/markdown_editor). `mode: textarea` in editor.yml
+      (Settings → Editor) turns it off and leaves the plain textarea. %>
+  <% editor_mode = SiteConfig.editor("mode").to_s.presence_in(%w[live source textarea]) || "live" %>
+  <% remember_position = SiteConfig.editor("remember_position").to_s.presence_in(%w[cursor scroll off]) || "cursor" %>
+  <div data-controller="markdown-editor editor-position"
+       data-action="markdown-editor:ready->editor-position#onEditorReady"
        data-markdown-editor-mode-value="<%= editor_mode %>"
-       data-markdown-editor-blocks-url-value="<%= admin_markdown_blocks_path %>">
+       data-markdown-editor-blocks-url-value="<%= admin_markdown_blocks_path %>"
+       data-editor-position-mode-value="<%= remember_position %>"
+       data-editor-position-editor-mode-value="<%= editor_mode %>">
     <!-- Sticky container for buttons + TOC -->
     <%# reveal: a markdown check can be started from the sticky drawer at the
         bottom of the window, with this toolbar scrolled away or its lower half
@@ -266,12 +270,24 @@
             </button>
           </div>
 
-          <%# Right: Live / Source. The text says which mode is on; the button
+          <%# Right: the word count, then Live / Source, with a line between them
+              (application.css, .editor-word-count + .editor-mode-toggle).
+              The count reads the textarea, which the live editor keeps in step,
+              so it works in every editor mode. It rides in the auto-hide region
+              with the tabs: scrolled down, it tucks away with them. %>
+          <div class="flex items-center gap-2.5">
+          <% if SiteConfig.word_count? %>
+            <%# COPY: editor word count %>
+            <span data-controller="word-count"
+                  data-test="word-count"
+                  class="editor-word-count text-xs text-gray-500 text-nowrap tabular-nums"></span>
+          <% end %>
+          <%# Live / Source. The text says which mode is on; the button
               says what clicking it does: "Live mode [SOURCE]". Hidden until the
               live editor has loaded, so the plain textarea never shows a switch
               that does nothing. %>
           <span data-markdown-editor-target="modeToggle"
-                class="hidden items-center gap-1.5 text-xs text-gray-600 text-nowrap">
+                class="editor-mode-toggle hidden items-center gap-1.5 text-xs text-gray-600 text-nowrap">
             <span data-markdown-editor-target="modeState">Live mode</span>
             <button type="button"
                     data-markdown-editor-target="modeButton"
@@ -280,6 +296,7 @@
               <span data-markdown-editor-target="modeLabel">Source</span>
             </button>
           </span>
+          </div>
         </div>
 
         <%# Two sections, because the distinction is what the writer acts on:

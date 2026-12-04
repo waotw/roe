@@ -2,6 +2,11 @@
 title: Pages
 status: published
 tags: content
+related:
+  - posts
+  - metadata-properties
+  - the-editor
+  - layouts
 ---
 
 ##### Related documentation
@@ -87,7 +92,7 @@ This way, you can change the `title` or `url_name` to whatever you like and Roe 
 
 ### Release and Podcast Pages
 
-Add `release: <release-key>` to a page to make it a music page for that release, or `podcast: <podcast-key>` to make it a podcast's page. Both are in the editor's `+ Add Field menu`, and on the new-page form, when [Music](/documentation/roe/settings-music) or [Podcasts](/documentation/roe/podcasts) is turned on.
+Add `release: <release-key>` to a page to make it a music page for that release, or `podcast: <podcast-key>` to make it a podcast's page. Both are in the editor's `+ Add Field` menu, and on the new-page form, when [Music](/documentation/roe/settings-music) or [Podcasts](/documentation/roe/podcasts) is turned on.
 
 The page then uses the `music-page` or `podcast-page` [content layout](/documentation/roe/layouts#content-layouts). By default that shows:
 
@@ -100,7 +105,7 @@ The page then uses the `music-page` or `podcast-page` [content layout](/document
 | A player and the tracks | A player and the episodes |
 | The page's writing | The page's writing |
 
-The details come from Settings → Music or Settings → Podcasts each time the page is shown, so a change there shows up on the page. Nothing is copied into the page's file.
+The details come from [Settings → Music](/admin/configs/music/edit) or [Settings → Podcasts](/admin/configs/podcast/edit) each time the page is shown, so a change there shows up on the page automatically. Nothing is copied into the page's file.
 
 ## Pages vs Posts
 
@@ -114,7 +119,7 @@ The details come from Settings → Music or Settings → Podcasts each time the 
 
 ## Editing Pages
 
-Use [The Editor](/documentation/roe/the-editor) to write and format page content.
+Use [The Editor](/documentation/roe/the-editor) to write and format page content. The [Pages](/admin/pages) list shows the same `Draft !` and published `⚠` warnings and supports `PUBLISH SELECTED` — see [Managing Posts](/documentation/roe/posts#managing-posts).
 
 ## Navigation
 

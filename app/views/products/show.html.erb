@@ -1,7 +1,7 @@
 <%= product_breadcrumbs(@product) %>
 
-<div class="product">
+<div class="<%= [ "product", *@product.tag_classes ].join(" ") %>">
   <div class="content">
-    <%= render_content_layout(@product) %>
+    <%= cached_public_content_layout(@product) %>
   </div>
 </div>

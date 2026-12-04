@@ -37,7 +37,9 @@ class ContentMetadataSchemaTest < ActiveSupport::TestCase
 
   test "field order is stable — the controller writes YAML in this order" do
     assert_equal %w[title subtitle date post_type status], fields("post").keys.first(5)
-    assert_equal "related", fields("post").keys.last
+    # redirect_from is appended last on every type, so adding it moved
+    # nothing already in a file.
+    assert_equal %w[related redirect_from], fields("post").keys.last(2)
   end
 
   # The bug this module was extracted to prevent: `release` and `track_number`

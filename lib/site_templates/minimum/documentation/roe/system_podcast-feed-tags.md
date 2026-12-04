@@ -5,6 +5,8 @@ tags: system
 related:
   - podcasts
   - system-feeds
+  - settings-music
+  - paid-content
 ---
 
 ##### Related documentation
@@ -39,7 +41,7 @@ Contains all episodes, including paid ones. Each paid member gets unique private
 
 Site owners can always see paid content when signed in.
 
-<mark>Note:</mark> Roe will create a public feed if the podcast contains any content for `audience: everyone`. The `paid` episodes will show the title and description but no audio, and the free episodes will play.
+==Note:== Roe will create a public feed if the podcast contains any content for `audience: everyone`. The `paid` episodes will show the title and description but no audio, and the free episodes will play.
 
 Audio file URLs in a private feed contain `?token=` — this allows members to access the files without being signed in. A podcast app can't sign into Roe as a member so each member gets a media token which allows them to access paid content.
 
@@ -89,7 +91,7 @@ Paid tracks behave exactly as paid episodes do. The public feed omits their audi
 | `itunes:category` | `category_secondary` | Secondary category |
 | subcategories | `subcategory`, `subcategory_secondary` | Up to 2 subcategories per category (where available in iTunes taxonomy) |
 
-<mark>Note:</mark> `podcast.yml` also holds **subscribe-link** fields (`apple_podcasts`, `spotify`, `youtube`, `overcast`, `pocket_casts`, `amazon_music`) and `subscribe_display`. These drive the on-site [subscribe section](/documentation/podcasts#subscribe-section) — they are **not** feed related tags.
+==Note:== `podcast.yml` also holds **subscribe-link** fields (`apple_podcasts`, `spotify`, `youtube`, `overcast`, `pocket_casts`, `amazon_music`) and `subscribe_display`. These drive the on-site [subscribe section](/documentation/roe/podcasts#subscribe-section) — they are **not** feed tags.
 
 ---
 

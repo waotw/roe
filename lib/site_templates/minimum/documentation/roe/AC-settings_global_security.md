@@ -4,6 +4,8 @@ status: published
 tags: settings
 related:
   - guide-publish
+  - members
+  - paid-content
 ---
 
 ##### Related documentation
@@ -19,7 +21,7 @@ template: links
 
 Your Security Settings cover two things: which AI crawlers may read your site, and how often anyone can use the parts of it that send email or create accounts. Edit them in the Admin at [Settings → Security](/admin/configs/security/edit). Click `SAVE` when you're done.
 
-Note that publicly available web pages can be scraped if someone (or a company) is intent on doing so. Roe's best defense against this is it's Members system which keeps `paid` posts and pages private unless someone actually has a paid account.
+Public web pages can always be scraped if someone is determined enough. Roe's strongest defense is its [Members](/documentation/roe/members) system, which keeps `paid` posts and pages private unless a visitor is signed in with a paid account.
 
 ## AI Crawlers
 
@@ -35,7 +37,7 @@ Ordinary search engines are never blocked, whichever you choose. Google, Bing an
 
 ### What this can and can't do
 
-`robots.txt` is a request, not a lock. The large, well-known crawlers should honor it — being caught ignoring a published request can be a bigger problem for them than the data they can gather. However, that only matters if companies are held accountable for scraping copy written material without permission and currently, that isn't happening.
+`robots.txt` is a request, not a lock. Well-known crawlers generally honor it — being caught ignoring a published request can be a bigger problem for them than the data is worth. However, that only matters if companies are held accountable for scraping copyrighted material without permission, and currently that isn't happening.
 
 Anything that genuinely must not be read by a machine belongs behind a [paid audience setting](/documentation/roe/paid-content) instead, which Roe enforces on the server.
 
@@ -68,9 +70,9 @@ The defaults are deliberately loose. You shouldn't be able to reach them by usin
 
 Reaching the sign-in limit doesn't lock anyone out. Roe stops sending another email and says one is already on its way — which is true, and usually what someone clicking twice needed to hear.
 
-Two decisions behind that are worth knowing, because they're the reason this shouldn't ever leave a real visitor stranded:
+One decision behind that is worth knowing, because it keeps real visitors from getting stranded:
 
-Sign-in emails are counted **per email address, not per connection**. Whole offices, universities and mobile networks share a single connection between thousands of people. Counting sign-ins that way is how someone ends up unable to reach their own account because of a stranger on the same network.
+Sign-in emails are counted **per email address, not per connection**. Whole offices, universities, and mobile networks share a single connection between thousands of people. Counting sign-ins by connection would lock someone out of their own account because of a stranger on the same network.
 
 ### If you set something too low
 

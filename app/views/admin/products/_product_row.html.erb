@@ -10,6 +10,7 @@
 %>
 <% dimmed = local_assigns.fetch(:dimmed, false) %>
 <% rowpad = dimmed ? "py-1.5" : "py-4" %>
+<% warnings = product.publish_warnings? %>
 <tr>
   <td data-bulk-select-target="selectColumn" class="hidden pl-6 md:pl-4 pr-2 w-8 align-middle">
     <input type="checkbox"
@@ -17,7 +18,7 @@
            data-action="change->bulk-select#update"
            data-id="<%= product.id %>"
            data-status="<%= product.status %>"
-           data-warnings="<%= product.publish_warnings? %>"
+           data-warnings="<%= warnings %>"
            data-newsletter="false"
            data-paid="false"
            data-tags="<%= TagList.clean(product.tags).to_json %>">
@@ -51,8 +52,9 @@
       reasons.concat(product.group_row_issues)
     %>
     <% if reasons.any? %>
-      <span class="ml-1 inline-block text-base text-amber-600 font-semibold font-sans leading-0"
-            title="<%= reasons.join('; ') %>">⚠</span>
+      <%= render layout: "shared/hover_tip", locals: { title: "Needs attention", items: reasons } do %>
+        <span class="ml-1 inline-block text-base text-amber-600 font-semibold font-sans leading-0" data-test="published-warnings">⚠</span>
+      <% end %>
     <% end %>
     </div>
   </td>
@@ -66,6 +68,10 @@
   <td class="whitespace-nowrap px-4 <%= rowpad %> text-sm">
     <% if product.status == 'published' %>
       <span class="inline-flex <%= dimmed ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-800' %> px-2 text-xs font-semibold leading-5">Published</span>
+    <% elsif warnings %>
+      <%= render layout: "shared/hover_tip", locals: { title: "Needs attention before it can be published", items: product.publish_warning_reasons } do %>
+        <span class="inline-flex bg-amber-100 px-2 text-xs font-semibold leading-5 text-amber-700" data-test="draft-warnings">Draft !</span>
+      <% end %>
     <% else %>
       <span class="inline-flex bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">Draft</span>
     <% end %>

@@ -40,6 +40,18 @@ class ContentWriter
     actual
   end
 
+  # Write over a file this import already wrote (links and old addresses are
+  # added once every item's new address is known) and re-sync it.
+  def overwrite(kind:, path:, metadata:, body:)
+    model = model_for(kind)
+    File.write(path, "---\n#{model.format_metadata_yaml(metadata.dup)}\n---\n#{body}\n")
+    model.create_or_update_from_file(path)
+  end
+
+  def path_for(kind, slug)
+    File.join(@dirs.fetch(kind), "#{slug}.md")
+  end
+
   private
 
   def model_for(kind)

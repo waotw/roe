@@ -7,6 +7,11 @@ class Admin::SiteSyncController < Admin::BaseController
   # the restore was within the last
   # hour (see view).
 
+  def nav_dot
+    conclusion = Rails.env.development? ? SiteSync::Conclusion.current : nil
+    render partial: "admin/site_sync/nav_dot", locals: { conclusion: conclusion }, layout: false
+  end
+
   def index
     @status             = SiteSync::Checker.status
     @local_backups      = SiteSync::BackupManager.list

@@ -19,7 +19,7 @@ template: links
 
 #### Before Snipcart
 
-Snipcart is a paid service; you can see pricing here: [Snipcart Pricing](https://snipcart.com/pricing). You'll need to sign up for a plan in order to use Roe's Store feature.
+Snipcart is a paid service; see pricing at [Snipcart Pricing](https://snipcart.com/pricing). You'll need a Snipcart plan to use Roe's Store feature.
 
 Snipcart needs the Store feature. Enable it in [Admin → Settings](/admin/configs) by clicking `ENABLE STORE` — `store.yml` then appears in the `Features` section.
 
@@ -56,7 +56,7 @@ That's it — you're ready to work with the Store and Snipcart.
 
 ### Allow Roe to track orders
 
-When you deploy your site to a live URL, your Snipcart settings page in Roe will have a [webhook](/documentation/roe/glossary#webhook) url. Add this URL to Snipcart's settings:
+When you deploy your site to a live URL, your Snipcart settings page in Roe will have a [webhook](/documentation/roe/glossary#webhook) URL. Add this URL to Snipcart's settings:
 
 1. Sign into Snipcart and pick your mode (Test or Live)
 2. Then go to your [webhooks settings in Snipcart](https://app.snipcart.com/dashboard/webhooks)

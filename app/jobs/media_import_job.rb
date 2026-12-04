@@ -21,11 +21,13 @@ class MediaImportJob < ApplicationJob
   end
 
   # types: array of "images"/"audio"/"video".
-  def perform(types)
+  # import_ref: only the items one import brought in (File and Feed imports
+  # offer to fetch their remote media when they finish).
+  def perform(types, import_ref = nil)
     types = Array(types).map(&:to_sym)
     progress(step: "scanning", total: 0, downloaded: 0, failed: 0, rewritten: 0)
 
-    refs = MediaImporter::Scanner.scan.select { |ref| types.include?(ref.type) }
+    refs = MediaImporter::Scanner.scan(import_ref: import_ref).select { |ref| types.include?(ref.type) }
     urls = refs.map { |ref| [ ref.url, ref.type ] }.uniq
     progress(step: "downloading", total: urls.size, downloaded: 0, failed: 0, rewritten: 0)
 

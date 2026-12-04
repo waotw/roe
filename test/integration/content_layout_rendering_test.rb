@@ -308,6 +308,7 @@ class ContentLayoutRenderingTest < ActionDispatch::IntegrationTest
 
     ReleaseConfig.stubs(:get).returns({ "title" => "EP" })
     ReleaseConfig.stubs(:global_artist).returns("Site Artist")
+    PublicRenderCache.bump! # what saving the music settings does; a stub doesn't
     get post_path(from_release.url_name)
     assert_select "span.post-artist", /Site Artist/
   end
@@ -484,6 +485,7 @@ class ContentLayoutRenderingTest < ActionDispatch::IntegrationTest
     assert_equal [ new.title, old.title ], css_select(".collection.playlist .player-track").map { |row| row["data-title"] }
 
     PodcastConfig.stubs(:get).returns({ "type" => "serial" })
+    PublicRenderCache.bump! # what saving podcast.yml does; a stub doesn't
     get post_path(old.url_name)
     assert_equal [ old.title, new.title ], css_select(".collection.playlist .player-track").map { |row| row["data-title"] }
   end

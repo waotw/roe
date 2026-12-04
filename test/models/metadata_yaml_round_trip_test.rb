@@ -43,4 +43,18 @@ class MetadataYamlRoundTripTest < ActiveSupport::TestCase
     yaml = Post.format_metadata_yaml({ "pullquote" => "one\ntwo", "title" => "T" })
     assert_equal({ "pullquote" => "one\ntwo", "title" => "T" }, YAML.safe_load(yaml))
   end
+
+  test "nested values read back as the same structure" do
+    metadata = {
+      "title" => "Home",
+      "slides" => [ { "Caption" => 'Le Loup: "cocktails"', "Image" => "_leloup1.jpg", "n" => 2 }, { "Caption" => "100 Taylor" } ],
+      "seo" => { "title" => "T", "keywords" => [ "a", "b" ] },
+      "tags" => [ "x" ],
+      "after" => "still a key"
+    }
+    yaml = Page.format_metadata_yaml(metadata.dup)
+
+    assert_equal metadata, YAML.safe_load(yaml)
+    assert_includes yaml, "tags: [\"x\"]", "a plain list keeps its one-line form"
+  end
 end

@@ -1,5 +1,5 @@
 ---
-title: TLS/SSL (Transport Security Layer/Secure Socket Layers)
+title: TLS/SSL (Transport Layer Security / Secure Sockets Layer)
 status: published
 tags: [definition]
 subtitle: "Transport Layer Security, or TLS, is a widely adopted security protocol designed to facilitate privacy and data security for communications over the Internet."

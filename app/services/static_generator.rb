@@ -142,6 +142,7 @@ class StaticGenerator
 
     generate_404 if changes[:config]
     generate_sitemap
+    generate_redirects
     generate_robots
     generate_search_index
     copy_site_javascript
@@ -482,6 +483,26 @@ class StaticGenerator
       next unless html_file
       file_to_delete = @output_dir.join(html_file)
       if file_to_delete.exist?
+        File.delete(file_to_delete)
+        deleted += 1
+      end
+    end
+
+    # Records whose address changed (a renamed url_name): the file at the
+    # old address is a stale copy, and it would stand in for the redirect
+    # StaticRedirects writes there.
+    { "posts" => Post, "pages" => Page, "documentation" => Documentation, "products" => Product }.each do |type, model|
+      entries = @manifest.fetch(type, {})
+      next if entries.empty?
+
+      current = model.where(id: entries.keys.map(&:to_i)).to_h { |record| [ record.id.to_s, html_filename_for_type(model.name, record.url_name) ] }
+      entries.each do |id, data|
+        old_file = data.is_a?(Hash) ? data["html_file"] : nil
+        next if old_file.blank? || current[id].nil? || current[id] == old_file
+
+        file_to_delete = @output_dir.join(old_file)
+        next unless file_to_delete.file?
+
         File.delete(file_to_delete)
         deleted += 1
       end
@@ -1230,6 +1251,18 @@ class StaticGenerator
     entries = Sitemap.entries(site_url_base)
     write_file("sitemap.xml", Sitemap.xml(site_url_base))
     puts "  ✓ sitemap.xml (#{entries.size} urls)"
+  end
+
+  # redirects.yml as redirect files at the old addresses (StaticRedirects).
+  # Every build: cheap, and a removed rule's file goes with it.
+  def generate_redirects
+    puts "↪️  Writing redirects..."
+    result = StaticRedirects.write(@output_dir, site_url_base)
+    puts "  ✓ #{result.written.size} redirect files"
+    puts "  🗑️  Removed #{result.removed.size} for rules that are gone" if result.removed.any?
+    result.skipped.each { |from, reason| puts "  ⊘ #{from}: #{reason}" }
+  rescue => e
+    log_error("redirects", nil, e)
   end
 
   def generate_robots

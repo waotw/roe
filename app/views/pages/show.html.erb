@@ -7,11 +7,11 @@
     survives a rename. Both are emitted: the name-based one is what existing
     themes already target. A name that's also a layout part's (image, tags…)
     gets no name class: see Page#name_class. %>
-<article class="<%= [ "page", @page.name_class, ("page-type-#{@page.page_type}" if @page.page_type), ("member-page" if @page.member_page?) ].compact.join(" ") %>">
+<article class="<%= [ "page", @page.name_class, ("page-type-#{@page.page_type}" if @page.page_type), ("member-page" if @page.member_page?), *@page.tag_classes ].compact.join(" ") %>">
   <%# .content wraps the whole layout, as on posts, products and docs. %>
   <div class="content">
     <%# Pass member context if available (for form error display) %>
-    <%= render_content_layout(@page, page_context: (defined?(@member) ? { member: @member } : nil)) %>
+    <%= cached_public_content_layout(@page, page_context: (defined?(@member) ? { member: @member } : nil)) %>
   </div>
 </article>
 <%= render 'shared/preview_auto_refresh' if params[:preview] == 'true' %>

@@ -26,6 +26,12 @@ class MediaImporter::Fetcher
   def fetch(url, type)
     body, content_type = download(url)
     return nil if body.nil? || body.empty?
+    # A web page, not a file: the link points at a player or a gallery page,
+    # and saving it would replace a working link with a broken file.
+    if content_type.to_s.downcase.start_with?("text/html")
+      Rails.logger.warn "[MediaImporter] #{url} is a web page, not a media file; left as it is"
+      return nil
+    end
 
     dir = File.join(@media_root, type.to_s)
     FileUtils.mkdir_p(dir)
