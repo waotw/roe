@@ -139,6 +139,8 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
 
       post admin_file_imports_path, params: { file_import: { archive: Rack::Test::UploadedFile.new(zip, "application/zip") } }
       assert_select "[data-test=theme-palette]", /#a8e7ff/
+      assert_select "[data-test=theme-palette] [role=tooltip] li", ".logo a"
+      assert_select "select[name='theme_colors[--color-logo]'] option", text: /×/, count: 0
       assert_select "select[name='theme_colors[--color-logo]'] option[selected][value='#a8e7ff']"
       assert_select "select[name='theme_colors[--color-heading]'] option[selected][value='']", 1, "nothing detected: Roe's default"
       token = css_select("input[name=token]").first["value"]

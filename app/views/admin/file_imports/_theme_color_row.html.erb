@@ -11,7 +11,7 @@
   <select name="theme_colors[<%= var %>]" class="w-56 text-xs font-mono border border-gray-300 rounded-xs py-0.5 pl-1.5 pr-6" data-action="theme-colors#update" data-default="<%= swatch_default %>">
     <option value="" <%= "selected" if current.blank? %>>Roe's default<%= " (#{default})" if default %></option>
     <% palette.each do |entry| %>
-      <option value="<%= entry[:color] %>" <%= "selected" if entry[:color] == current %>><%= entry[:color] %><%= " ×#{entry[:uses]}" if entry[:uses].positive? %></option>
+      <option value="<%= entry[:color] %>" <%= "selected" if entry[:color] == current %>><%= entry[:color] %></option>
     <% end %>
   </select>
 </label>

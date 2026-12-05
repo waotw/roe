@@ -15,7 +15,8 @@ require "nokogiri"
 # use them, to the starter theme only (EXTRA_TOKENS).
 class FilesImporter::ThemeExtractor
   # palette: the site's colours, most used first —
-  # [{ color: "#a8e7ff", uses: 14, where: [".logo a", ...] }]
+  # [{ color: "#a8e7ff", uses: 14, where: [".logo a", ...] }] (where: the first
+  # PALETTE_WHERE selectors that use it)
   Theme = Struct.new(:tokens, :dark_tokens, :sources, :font_links, :palette, keyword_init: true) do
     def empty?
       tokens.empty? && dark_tokens.empty?
@@ -95,6 +96,8 @@ class FilesImporter::ThemeExtractor
   # or a colour name — nothing that could close the declaration.
   COLOR_VALUE = /\A(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([\d\s.,%\/]+\)|[a-z]{3,20})\z/i
   PALETTE_SIZE = 16
+  # How many of the rules using a colour the review lists.
+  PALETTE_WHERE = 10
 
   # An accent needs this many uses across the CSS to count.
   ACCENT_MIN_USES = 3
@@ -521,7 +524,7 @@ class FilesImporter::ThemeExtractor
           key = normalize_hex(c.downcase.gsub(/\s+/, " "))
           entry = (found[key] ||= { color: key, uses: 0, where: [] })
           entry[:uses] += 1
-          entry[:where] << rule[:selectors].first if entry[:where].size < 4 && !entry[:where].include?(rule[:selectors].first)
+          entry[:where] << rule[:selectors].first if entry[:where].size < PALETTE_WHERE && !entry[:where].include?(rule[:selectors].first)
         end
       end
     end
