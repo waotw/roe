@@ -74,9 +74,11 @@ class FilesImporter::ThemeExtractor
   LENGTH_RE = /\A(\d+(?:\.\d+)?)(px|rem|em|ch)\z/i
 
   # Variables the starter theme gets that Roe's default theme doesn't have.
+  # --color-hover-bg is in Roe's default and bare themes now; it's listed so a
+  # starter theme made from an older copy of default.css still gets it.
   EXTRA_TOKENS = %w[
     --color-accent --color-link-underline --link-underline-size --link-underline-style
-    --color-link-hover-bg --color-link-hover-text --color-blockquote-border
+    --color-hover-bg --color-blockquote-border
   ].freeze
 
   LOGO_RE = /\A(?:\.(?:logo|site-logo|site-title|site-name|blog-title|brand|masthead)|#(?:logo|site-title|site-name|blog-title)|header h1)(?: a)?\z/i
@@ -427,11 +429,14 @@ class FilesImporter::ThemeExtractor
 
     add_link_underline(tokens, decl)
 
-    hover_res = CONTENT_LINK_HOVER_RES
+    # A hover background: the site's own links first, then post links. With
+    # one, the hover text colour stands even when it matches the page
+    # background (white on a coloured stripe), so it's put back.
+    hover_res = CONTENT_LINK_HOVER_RES.reverse
     if (hover_bg = extract_color(decl.call(hover_res, "background-color") || decl.call(hover_res, "background")))
-      tokens["--color-link-hover-bg"] = hover_bg
+      tokens["--color-hover-bg"] = hover_bg
       hover_text = extract_color(decl.call(hover_res, "color"))
-      tokens["--color-link-hover-text"] = hover_text if hover_text
+      tokens["--color-hover"] = hover_text if hover_text
     end
 
     quote_res = [ /\A(?:\.\S+ )?blockquote\z/i ]

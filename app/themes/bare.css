@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Bare
-   Version: 1.5.3
-   Fingerprint: d50dff97
+   Version: 1.5.4
+   Fingerprint: 60321bbb
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -78,6 +78,7 @@
   --color-really-muted: #e6e6e6;
   --color-link: #0000ee;
   --color-hover: #000000;
+  --color-hover-bg: transparent;
   --color-visited: #551a8b;
   --color-link-collection: #0000ee;
   --color-border: #cccccc;
@@ -175,6 +176,11 @@ a:visited {
 
 a:not([class*="btn-"]):hover {
   color: var(--color-hover);
+}
+
+/* No specificity, so a link with a background of its own keeps it. */
+:where(a:not([class*="btn-"]):hover) {
+  background-color: var(--color-hover-bg);
 }
 
 button,

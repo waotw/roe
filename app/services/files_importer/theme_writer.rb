@@ -105,10 +105,15 @@ class FilesImporter::ThemeWriter
     return css if extras.empty?
 
     style = extras.delete("--link-underline-style")
-    vars = extras.map { |k, v| "  #{k}: #{v};" }.join("\n")
-    css = css.sub(/(:root\s*\{.*?)(\n\})/m) { "#{Regexp.last_match(1)}\n\n  /* From the imported site */\n#{vars}#{Regexp.last_match(2)}" }
+    root = css[/:root\s*\{.*?\n\}/m].to_s
+    # Ones the theme already declares were filled in by apply_vars.
+    missing = extras.reject { |k, _| root.match?(/^\s*#{Regexp.escape(k)}\s*:/) }
+    if missing.any?
+      vars = missing.map { |k, v| "  #{k}: #{v};" }.join("\n")
+      css = css.sub(/(:root\s*\{.*?)(\n\})/m) { "#{Regexp.last_match(1)}\n\n  /* From the imported site */\n#{vars}#{Regexp.last_match(2)}" }
+    end
 
-    rules = site_look_rules(extras, style)
+    rules = site_look_rules(extras, style, css)
     return css if rules.empty?
 
     block = "/* From the imported site: how links in posts and pages, and quotes, looked. */\n#{rules.join("\n\n")}\n\n"
@@ -116,7 +121,7 @@ class FilesImporter::ThemeWriter
     css.include?(marker) ? css.sub(marker) { block + marker } : css + "\n" + block
   end
 
-  def site_look_rules(extras, style)
+  def site_look_rules(extras, style, css)
     link = %(:is(.post-content, .page-content) a:not(.heading-anchor):not([class*="btn-"]))
     rules = []
     if extras["--color-link-underline"]
@@ -136,11 +141,11 @@ class FilesImporter::ThemeWriter
         CSS
       end
     end
-    if extras["--color-link-hover-bg"]
-      color = extras["--color-link-hover-text"] ? "\n  color: var(--color-link-hover-text);" : ""
+    # Roe's default theme has this rule now; an older copy doesn't.
+    if extras["--color-hover-bg"] && !css.include?("var(--color-hover-bg)")
       rules << <<~CSS.chomp
-        #{link}:hover {
-          background-color: var(--color-link-hover-bg);#{color}
+        :where(a:not([class*="btn-"]):hover) {
+          background-color: var(--color-hover-bg);
         }
       CSS
     end

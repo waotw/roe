@@ -158,13 +158,18 @@ class FilesImporterThemeTest < ActiveSupport::TestCase
       assert_equal "#a8e7ff", t["--color-logo"]
       assert_equal "#323131", t["--color-visited"], "Roe colours links with the visited colour, so it follows the link colour"
       assert_equal [ "#a8e7ff", "8px", "highlight" ], t.values_at("--color-link-underline", "--link-underline-size", "--link-underline-style")
-      assert_equal [ "#a8e7ff", "#fff" ], t.values_at("--color-link-hover-bg", "--color-link-hover-text")
+      assert_equal [ "#a8e7ff", "#fff" ], t.values_at("--color-hover-bg", "--color-hover"),
+        "white hover text stands when the hover has a background"
       assert_equal "#a8e7ff", t["--color-blockquote-border"]
 
       css = FilesImporter::ThemeWriter.new(theme, name: "x", activate: false).send(:build_css, "x-imported")
       root = css[/:root\s*\{.*?\n\}/m]
       assert_includes root, "--color-link-underline: #a8e7ff;"
       assert_includes root, "--color-logo: #a8e7ff;"
+      assert_includes root, "--color-hover: #fff;"
+      assert_equal 1, root.scan("--color-hover-bg:").size, "declared once, whichever copy of default.css"
+      assert_includes root, "--color-hover-bg: #a8e7ff;"
+      assert_includes css, "background-color: var(--color-hover-bg);"
       assert_not_includes root, "--link-underline-style", "the style picks the rule, it isn't a variable"
       global = css[css.index("/* ==== POST/PAGE GLOBAL ==== */")...css.index("/* ==== POST/PAGE SINGLE ==== */")]
       assert_includes global, "box-shadow: inset 0 calc(-1 * var(--link-underline-size)) 0 var(--color-link-underline);"
