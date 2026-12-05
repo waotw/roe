@@ -122,6 +122,45 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "theme colours: the review presets each variable to the detected colour, and the import uses the reviewer's choice" do
+    before_posts = Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")]
+    before_pages = Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")]
+    theme_path = nil
+
+    Dir.mktmpdir do |dir|
+      zip = File.join(dir, "site.zip")
+      Zip::File.open(zip, create: true) do |z|
+        z.get_output_stream("about.html") { |f| f.write %(<html><head><title>About</title></head><body><main><p>Us</p></main></body></html>) }
+        z.get_output_stream("css/site.css") do |f|
+          f.write "body { color: #323131; background: #fff; } a { color: #323131; } .logo a { color: #a8e7ff; } " \
+                  ".content a { box-shadow: inset 0 -8px 0 #a8e7ff; } .content blockquote { border-left: 2px solid #a8e7ff; }"
+        end
+      end
+
+      post admin_file_imports_path, params: { file_import: { archive: Rack::Test::UploadedFile.new(zip, "application/zip") } }
+      assert_select "[data-test=theme-palette]", /#a8e7ff/
+      assert_select "select[name='theme_colors[--color-logo]'] option[selected][value='#a8e7ff']"
+      assert_select "select[name='theme_colors[--color-heading]'] option[selected][value='']", 1, "nothing detected: Roe's default"
+      token = css_select("input[name=token]").first["value"]
+
+      post run_admin_file_imports_path, params: {
+        token: token, theme_action: "create", import_fonts: "0",
+        theme_colors: { "--color-logo" => "#323131", "--color-heading" => "#a8e7ff", "--color-link-underline" => "" }
+      }
+      import = Import.where(source_type: "files").order(:id).last
+      theme_path = File.join(RoeSitePaths::SITE_PATH, "theme", import.stats["imported_theme"])
+      root = File.read(theme_path)[/:root\s*\{.*?\n\}/m]
+      assert_includes root, "--color-logo: #323131;"
+      assert_includes root, "--color-heading: #a8e7ff;"
+      assert_includes root, "--color-blockquote-border: #a8e7ff;", "a variable left as detected keeps its colour"
+      assert_not_includes File.read(theme_path), "var(--color-link-underline)", "Roe's default chosen: no underline rule"
+    end
+  ensure
+    FileUtils.rm_f(theme_path) if theme_path
+    (Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")] - before_posts.to_a).each { |f| File.delete(f) }
+    (Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")] - before_pages.to_a).each { |f| File.delete(f) }
+  end
+
   test "fonts: the review asks before replacing fonts.yml, the import copies and saves them, and delete takes them back" do
     before_posts = Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")]
     before_pages = Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")]

@@ -160,6 +160,8 @@ class Admin::FileImportsController < Admin::BaseController
     imported_theme = nil
     extracted_theme = FilesImporter::ThemeExtractor.extract(dir)
     if %w[create activate].include?(params[:theme_action]) && extracted_theme
+      colors = params[:theme_colors].is_a?(ActionController::Parameters) ? params[:theme_colors].permit(*FilesImporter::ThemeWriter.color_variables.keys) : {}
+      extracted_theme = extracted_theme.with_colors(colors.to_h)
       activate = params[:theme_action] == "activate"
       imported_theme = FilesImporter::ThemeWriter.write(
         extracted_theme,

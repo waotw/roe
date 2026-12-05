@@ -9,6 +9,18 @@ class FilesImporter::ThemeWriter
     new(theme, name: name, activate: activate).write
   end
 
+  # The colour variables a starter theme has, with Roe's default value:
+  # the default theme's light :root, then the ones only a starter theme gets.
+  # Read from the theme itself, so a variable added there shows up here.
+  def self.color_variables
+    @color_variables ||= begin
+      root = File.read(BUNDLED_DEFAULT)[/:root\s*\{.*?\n\}/m].to_s
+      vars = root.scan(/^\s*(--color-[\w-]+)\s*:\s*([^;]+);/).to_h { |k, v| [ k, v.strip ] }
+      FilesImporter::ThemeExtractor::EXTRA_TOKENS.each { |k| vars[k] ||= nil if k.start_with?("--color-") }
+      vars
+    end
+  end
+
   def initialize(theme, name:, activate:)
     @theme = theme
     @name = name

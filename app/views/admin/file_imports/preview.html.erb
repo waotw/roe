@@ -219,18 +219,43 @@
           It can create a starter theme based on Roe's Default theme with these values filled in.
         </p>
 
-        <% if @theme.color_tokens.any? %>
-          <div class="mb-3">
+        <%# The site's colours, and which theme variable each goes to. Every
+            variable lists every colour, preset to what Roe detected (or
+            Roe's default), so one colour can fill several variables.
+            FilesImporter::ThemeExtractor::Theme#with_colors applies the
+            choices. %>
+        <% if @theme.palette.present? %>
+          <% normalize = ->(c) { FilesImporter::ThemeExtractor.normalize_color(c) } %>
+          <% variables = FilesImporter::ThemeWriter.color_variables %>
+          <% detected, others = variables.keys.partition { |var| @theme.tokens[var].present? } %>
+          <div class="mb-4" data-controller="theme-colors" data-test="theme-colors">
             <div class="text-xs uppercase text-gray-400 mb-1.5">Colors found</div>
-            <div class="flex flex-wrap gap-2">
-              <% @theme.color_tokens.each do |var, color| %>
-                <span class="inline-flex items-center gap-1.5 text-xs font-mono border border-gray-200 px-2 py-1 rounded-xs bg-gray-50">
-                  <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-xs shrink-0" style="background-color: <%= color %>;"></span>
-                  <span class="text-gray-600"><%= var.delete_prefix("--color-") %></span>
-                  <span class="text-gray-400"><%= color %></span>
+            <div class="flex flex-wrap gap-2 mb-3" data-test="theme-palette">
+              <% @theme.palette.each do |entry| %>
+                <span class="inline-flex items-center gap-1.5 text-xs font-mono border border-gray-200 px-2 py-1 rounded-xs bg-gray-50" title="<%= entry[:where].join(", ") %>">
+                  <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-xs shrink-0" style="background-color: <%= entry[:color] %>;"></span>
+                  <span class="text-gray-600"><%= entry[:color] %></span>
+                  <span class="text-gray-400">×<%= entry[:uses] %></span>
                 </span>
               <% end %>
             </div>
+
+            <div class="space-y-1">
+              <% detected.each do |var| %>
+                <%= render "theme_color_row", var: var, default: variables[var], palette: @theme.palette,
+                      current: (normalize.call(@theme.tokens[var]) if @theme.tokens[var].present?) %>
+              <% end %>
+            </div>
+            <% if others.any? %>
+              <details class="mt-2">
+                <summary class="text-xs text-gray-500 cursor-pointer">More color variables (<%= others.size %>)</summary>
+                <div class="space-y-1 mt-1.5">
+                  <% others.each do |var| %>
+                    <%= render "theme_color_row", var: var, default: variables[var], palette: @theme.palette, current: nil %>
+                  <% end %>
+                </div>
+              </details>
+            <% end %>
           </div>
         <% end %>
 

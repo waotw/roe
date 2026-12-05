@@ -14,9 +14,34 @@ require "nokogiri"
 # some of these, so FilesImporter::ThemeWriter adds them, with the rules that
 # use them, to the starter theme only (EXTRA_TOKENS).
 class FilesImporter::ThemeExtractor
-  Theme = Struct.new(:tokens, :dark_tokens, :sources, :font_links, keyword_init: true) do
+  # palette: the site's colours, most used first —
+  # [{ color: "#a8e7ff", uses: 14, where: [".logo a", ...] }]
+  Theme = Struct.new(:tokens, :dark_tokens, :sources, :font_links, :palette, keyword_init: true) do
     def empty?
       tokens.empty? && dark_tokens.empty?
+    end
+
+    # The reviewer's choice of colour per variable ({ "--color-link" => "#323131" },
+    # blank for Roe's default) replaces what was detected. Variables left out
+    # keep the detected colour; values that aren't a plain colour are ignored.
+    def with_colors(choices)
+      return self if choices.blank?
+
+      chosen = tokens.dup
+      choices.to_h.each do |var, value|
+        var = var.to_s
+        next unless var.start_with?("--color-")
+
+        value = value.to_s.strip
+        if value.empty?
+          chosen.delete(var)
+          chosen.delete("--link-underline-size") if var == "--color-link-underline"
+          chosen.delete("--link-underline-style") if var == "--color-link-underline"
+        elsif value.match?(COLOR_VALUE)
+          chosen[var] = value
+        end
+      end
+      dup.tap { |t| t.tokens = chosen }
     end
 
     def color_tokens
@@ -64,11 +89,22 @@ class FilesImporter::ThemeExtractor
     /\A(?:\.(?:post-content|entry-content|post-body|article-body|content|entry|post|article)|article|main)(?: \S+)? a:hover\z/i,
     /\Aa:hover\z/i
   ].freeze
+  # What a reviewer may assign to a colour variable: a hex colour, rgb()/hsl(),
+  # or a colour name — nothing that could close the declaration.
+  COLOR_VALUE = /\A(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([\d\s.,%\/]+\)|[a-z]{3,20})\z/i
+  PALETTE_SIZE = 16
+
   # An accent needs this many uses across the CSS to count.
   ACCENT_MIN_USES = 3
 
   def self.extract(root)
     new(root).extract
+  end
+
+  # "#FFF" → "#ffffff", "white" → "#ffffff": one spelling per colour, so a
+  # variable's colour can be found in the palette.
+  def self.normalize_color(color)
+    new(".").send(:normalize_hex, color.to_s.downcase.strip.gsub(/\s+/, " "))
   end
 
   def initialize(root)
@@ -106,7 +142,8 @@ class FilesImporter::ThemeExtractor
       tokens: tokens,
       dark_tokens: dark_tokens,
       sources: css_sources.map { |s| s[:source] }.uniq,
-      font_links: font_links
+      font_links: font_links,
+      palette: palette(light_rules, light_vars, tokens)
     )
   end
 
@@ -464,6 +501,34 @@ class FilesImporter::ThemeExtractor
 
     rgb = [ hex[1, 2], hex[3, 2], hex[5, 2] ].map { |h| h.to_i(16) }
     rgb.max - rgb.min <= 24
+  end
+
+  # Every colour the site's CSS sets, counted per declaration, most used
+  # first. Colours a variable was given are always in it.
+  def palette(rules, vars, tokens)
+    found = {}
+    rules.each do |rule|
+      rule[:decls].each do |prop, raw|
+        next if prop.start_with?("--")
+
+        val = resolve_vars(raw, vars)
+        val.scan(/#{HEX_COLOR_RE}|#{FUNC_COLOR_RE}/o).each do |c|
+          key = normalize_hex(c.downcase.gsub(/\s+/, " "))
+          entry = (found[key] ||= { color: key, uses: 0, where: [] })
+          entry[:uses] += 1
+          entry[:where] << rule[:selectors].first if entry[:where].size < 4 && !entry[:where].include?(rule[:selectors].first)
+        end
+      end
+    end
+
+    top = found.values.sort_by { |e| [ -e[:uses], e[:color] ] }.first(PALETTE_SIZE)
+    tokens.each do |k, v|
+      next unless k.start_with?("--color-") && v.is_a?(String) && v.match?(COLOR_VALUE)
+
+      key = normalize_hex(v.downcase)
+      top << (found[key] || { color: key, uses: 0, where: [] }) unless top.any? { |e| e[:color] == key }
+    end
+    top
   end
 
   def normalize_hex(color)

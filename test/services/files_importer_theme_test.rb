@@ -174,6 +174,45 @@ class FilesImporterThemeTest < ActiveSupport::TestCase
     end
   end
 
+  test "the palette lists the site's colours most used first, and the reviewer's choices replace what was detected" do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "style.css"), <<~CSS)
+        body { color: #333; background: #FFF; }
+        a { color: #c0392b; }
+        .logo a { color: #a8e7ff; }
+        .content a { box-shadow: inset 0 -8px 0 #a8e7ff; }
+        .content blockquote { border-left: 2px solid #a8e7ff; }
+        .box { border: 1px solid rgba(0, 0, 0, 0.1); }
+      CSS
+      theme = FilesImporter::ThemeExtractor.extract(dir)
+
+      assert_equal "#a8e7ff", theme.palette.first[:color]
+      assert_equal 3, theme.palette.first[:uses]
+      assert_equal [ ".logo a", ".content a", ".content blockquote" ], theme.palette.first[:where]
+      assert_includes theme.palette.map { |e| e[:color] }, "#ffffff", "#FFF and #fff are one colour"
+      assert_includes theme.palette.map { |e| e[:color] }, "rgba(0, 0, 0, 0.1)"
+
+      chosen = theme.with_colors(
+        "--color-link" => "#a8e7ff", "--color-logo" => "", "--color-link-underline" => "",
+        "--color-accent" => "red;} body{display:none", "--font-body" => "Comic Sans"
+      ).tokens
+      assert_equal "#a8e7ff", chosen["--color-link"]
+      assert_nil chosen["--color-logo"], "blank is Roe's default"
+      assert_nil chosen["--link-underline-style"], "no underline colour, no underline rule"
+      assert_equal theme.tokens["--color-accent"], chosen["--color-accent"], "a value that isn't a colour is ignored"
+      assert_nil chosen["--font-body"], "only colours"
+      assert_equal "#a8e7ff", theme.tokens["--color-logo"], "the detected theme is left as it was"
+    end
+  end
+
+  test "every colour variable in Roe's default theme can be chosen, plus the starter theme's own" do
+    vars = FilesImporter::ThemeWriter.color_variables
+    assert_equal "#ffffff", vars["--color-bg"]
+    assert_equal "var(--color-text)", vars["--color-hover"]
+    assert vars.key?("--color-link-underline")
+    assert_nil vars["--color-accent"]
+  end
+
   test "a dark accent isn't used as the highlight behind text" do
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "style.css"), <<~CSS)
