@@ -3131,17 +3131,9 @@ export default class extends Controller {
   }
 
   // Handle visibility changes (for media browser)
-  handleVisibilityChange() {
-    if (document.hidden) {
-      if (typeof window.EditorState !== "undefined") {
-        window.EditorState.save("content-textarea");
-      }
-    } else {
-      if (typeof window.EditorState !== "undefined") {
-        window.EditorState.restore("content-textarea");
-      }
-    }
-  }
+  // Legacy EditorState restore replaced by editor_position_controller.js;
+  // leaving it active here overwrote scroll-mode restores when switching tabs.
+  handleVisibilityChange() {}
 
   // Save editor state before browsing media
   saveEditorState() {
