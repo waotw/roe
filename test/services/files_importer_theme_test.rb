@@ -134,4 +134,58 @@ class FilesImporterThemeTest < ActiveSupport::TestCase
   ensure
     File.delete(path) if path && File.exist?(path)
   end
+
+  test "finds the site's accent, logo colour and post-link look, and the starter theme carries them" do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "style.css"), <<~CSS)
+        body { color: #323131; }
+        a { color: #323131; }
+        a:hover { background-color: #a8e7ff; color: #fff; }
+        .logo a { color: #a8e7ff; text-decoration: none; }
+        .content a { color: #323131; text-decoration: none; box-shadow: inset 0 -8px 0 #a8e7ff; }
+        .content a:hover { background-color: #a8e7ff; color: #fff; }
+        .content blockquote { border-left: 2px solid #a8e7ff; }
+        .meta { color: #bfbfbf; border-bottom: 1px solid #efefef; }
+        footer a { border-bottom: 1px solid #a8e7ff; }
+        .note { color: #c0392b; }
+      CSS
+      File.write(File.join(dir, "mediaelementplayer.css"), ".mejs a { color: #c0392b } .mejs b { color: #c0392b } .mejs i { color: #c0392b } .mejs u { color: #c0392b }")
+
+      theme = FilesImporter::ThemeExtractor.extract(dir)
+      t = theme.tokens
+      assert_equal "#a8e7ff", t["--color-accent"], "the colour used most that isn't grey; player CSS doesn't count"
+      assert_equal "#a8e7ff", t["--color-highlight-text"]
+      assert_equal "#a8e7ff", t["--color-logo"]
+      assert_equal "#323131", t["--color-visited"], "Roe colours links with the visited colour, so it follows the link colour"
+      assert_equal [ "#a8e7ff", "8px", "highlight" ], t.values_at("--color-link-underline", "--link-underline-size", "--link-underline-style")
+      assert_equal [ "#a8e7ff", "#fff" ], t.values_at("--color-link-hover-bg", "--color-link-hover-text")
+      assert_equal "#a8e7ff", t["--color-blockquote-border"]
+
+      css = FilesImporter::ThemeWriter.new(theme, name: "x", activate: false).send(:build_css, "x-imported")
+      root = css[/:root\s*\{.*?\n\}/m]
+      assert_includes root, "--color-link-underline: #a8e7ff;"
+      assert_includes root, "--color-logo: #a8e7ff;"
+      assert_not_includes root, "--link-underline-style", "the style picks the rule, it isn't a variable"
+      global = css[css.index("/* ==== POST/PAGE GLOBAL ==== */")...css.index("/* ==== POST/PAGE SINGLE ==== */")]
+      assert_includes global, "box-shadow: inset 0 calc(-1 * var(--link-underline-size)) 0 var(--color-link-underline);"
+      assert_includes global, "border-left-color: var(--color-blockquote-border);"
+      assert global.index("border-left-color: var(--color-blockquote-border)") > global.index(".content blockquote {"),
+        "after the rule it adjusts"
+    end
+  end
+
+  test "a dark accent isn't used as the highlight behind text" do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "style.css"), <<~CSS)
+        body { color: #111; background: #fff; }
+        a { color: #0c3f59; text-decoration-color: #0c3f59; }
+        h1 { color: #0c3f59; }
+        .tag { border: 1px solid #0c3f59; }
+      CSS
+      t = FilesImporter::ThemeExtractor.extract(dir).tokens
+      assert_equal "#0c3f59", t["--color-accent"]
+      assert_nil t["--color-highlight-text"]
+      assert_equal "line", t["--link-underline-style"]
+    end
+  end
 end

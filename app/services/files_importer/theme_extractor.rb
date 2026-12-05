@@ -6,6 +6,13 @@ require "nokogiri"
 # :root custom properties are resolved first, then standard element/class
 # selectors (body, html, h1/h2, a, code/pre, hr/blockquote, main/.container,
 # aside/.sidebar) are mapped onto Roe's theme variables.
+#
+# Beyond those, it looks for the site's own look (add_accent_tokens): the
+# colour it uses most that isn't a grey (its accent), the logo's colour, and
+# how links in posts are marked — underline or highlighter colour and size,
+# hover background, blockquote rule. Roe's default theme has no variables for
+# some of these, so FilesImporter::ThemeWriter adds them, with the rules that
+# use them, to the starter theme only (EXTRA_TOKENS).
 class FilesImporter::ThemeExtractor
   Theme = Struct.new(:tokens, :dark_tokens, :sources, :font_links, keyword_init: true) do
     def empty?
@@ -25,7 +32,7 @@ class FilesImporter::ThemeExtractor
     end
   end
 
-  IGNORE_CSS = /\A(?:normalize|reset|sanitize|bootstrap|tailwind|prism|highlight|hljs|font-?awesome|bulma|foundation|milligram|skeleton|pure)(?:[.-].*)?\.css\z/i
+  IGNORE_CSS = /\A(?:normalize|reset|sanitize|bootstrap|tailwind|prism|highlight|hljs|font-?awesome|bulma|foundation|milligram|skeleton|pure|mediaelement\w*|jquery\w*|slick|swiper|fancybox|lightbox|magnific\w*|plyr|video-?js)(?:[.-].*)?\.css\z/i
   SKIP_VALUES = /\A(?:inherit|initial|unset|revert|none|auto|transparent|currentcolor|normal)\z/i
 
   HEX_COLOR_RE   = /#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i
@@ -40,6 +47,25 @@ class FilesImporter::ThemeExtractor
   NAMED_COLOR_RE = /\b(?:#{NAMED_COLORS.join("|")})\b/i
 
   LENGTH_RE = /\A(\d+(?:\.\d+)?)(px|rem|em|ch)\z/i
+
+  # Variables the starter theme gets that Roe's default theme doesn't have.
+  EXTRA_TOKENS = %w[
+    --color-accent --color-link-underline --link-underline-size --link-underline-style
+    --color-link-hover-bg --color-link-hover-text --color-blockquote-border
+  ].freeze
+
+  LOGO_RE = /\A(?:\.(?:logo|site-logo|site-title|site-name|blog-title|brand|masthead)|#(?:logo|site-title|site-name|blog-title)|header h1)(?: a)?\z/i
+  # Links in the body of a post, most specific first; plain `a` last.
+  CONTENT_LINK_RES = [
+    /\A(?:\.(?:post-content|entry-content|post-body|article-body|content|entry|post|article)|article|main)(?: \S+)? a\z/i,
+    /\Aa\z/i
+  ].freeze
+  CONTENT_LINK_HOVER_RES = [
+    /\A(?:\.(?:post-content|entry-content|post-body|article-body|content|entry|post|article)|article|main)(?: \S+)? a:hover\z/i,
+    /\Aa:hover\z/i
+  ].freeze
+  # An accent needs this many uses across the CSS to count.
+  ACCENT_MIN_USES = 3
 
   def self.extract(root)
     new(root).extract
@@ -68,6 +94,7 @@ class FilesImporter::ThemeExtractor
 
     tokens      = map_tokens(light_rules, light_vars)
     dark_tokens = map_tokens(dark_rules, dark_vars)
+    add_accent_tokens(tokens, light_rules, light_vars)
 
     # Drop dark tokens that are identical to light tokens
     dark_tokens.reject! { |k, v| tokens[k]&.downcase == v.downcase }
@@ -331,6 +358,112 @@ class FilesImporter::ThemeExtractor
     end
 
     tokens
+  end
+
+  # The site's look beyond Roe's standard colours. Only for the light colours:
+  # dark mode keeps whatever these are unless the site said otherwise.
+  def add_accent_tokens(tokens, rules, vars)
+    resolved = rules.map { |r| { selectors: r[:selectors], decls: r[:decls].transform_values { |v| resolve_vars(v, vars) } } }
+    decl = lambda do |selector_res, prop|
+      selector_res.each do |re|
+        found = resolved.reverse_each.find { |r| r[:selectors].any? { |s| s.match?(re) } && r[:decls][prop].present? }
+        return found[:decls][prop] if found
+      end
+      nil
+    end
+
+    if (logo = extract_color(decl.call([ LOGO_RE ], "color")))
+      tokens["--color-logo"] = logo
+    end
+
+    # Roe colours links with --color-visited; a site that never set a visited
+    # colour shows visited links in its link colour.
+    tokens["--color-visited"] ||= tokens["--color-link"] if tokens["--color-link"]
+
+    accent = accent_color(resolved, tokens)
+    if accent
+      tokens["--color-accent"] = accent
+      # Roe puts text-coloured words on the highlight (<mark>), so only a
+      # light accent will do there.
+      tokens["--color-highlight-text"] = accent if light?(accent)
+    end
+
+    add_link_underline(tokens, decl)
+
+    hover_res = CONTENT_LINK_HOVER_RES
+    if (hover_bg = extract_color(decl.call(hover_res, "background-color") || decl.call(hover_res, "background")))
+      tokens["--color-link-hover-bg"] = hover_bg
+      hover_text = extract_color(decl.call(hover_res, "color"))
+      tokens["--color-link-hover-text"] = hover_text if hover_text
+    end
+
+    quote_res = [ /\A(?:\.\S+ )?blockquote\z/i ]
+    quote = decl.call(quote_res, "border-left") || decl.call(quote_res, "border-left-color") || decl.call(quote_res, "border")
+    if (quote_color = extract_color(quote)) && normalize_hex(quote_color) != normalize_hex(tokens["--color-border"])
+      tokens["--color-blockquote-border"] = quote_color
+    end
+  end
+
+  # How post links are marked: an inset box-shadow (a highlighter stripe),
+  # a border-bottom, or a coloured text-decoration.
+  def add_link_underline(tokens, decl)
+    shadow = decl.call(CONTENT_LINK_RES, "box-shadow")
+    if shadow && (size = shadow[/inset\s+0\S*\s+-(\d+(?:\.\d+)?(?:px|em|rem))/i, 1]) && (color = extract_color(shadow))
+      tokens["--color-link-underline"] = color
+      tokens["--link-underline-size"] = size
+      tokens["--link-underline-style"] = "highlight"
+      return
+    end
+
+    border = decl.call(CONTENT_LINK_RES, "border-bottom")
+    if border && (color = extract_color(border))
+      tokens["--color-link-underline"] = color
+      tokens["--link-underline-size"] = border[/(\d+(?:\.\d+)?px)/, 1] || "1px"
+      tokens["--link-underline-style"] = "line"
+      return
+    end
+
+    line = decl.call(CONTENT_LINK_RES, "text-decoration-color") || decl.call(CONTENT_LINK_RES, "text-decoration")
+    if line && (color = extract_color(line))
+      tokens["--color-link-underline"] = color
+      tokens["--link-underline-style"] = "line"
+    end
+  end
+
+  # The colour used most that isn't a grey, the page background or the text
+  # colour. Counted per declaration, so one colour set on many parts wins.
+  def accent_color(rules, tokens)
+    skip = [ tokens["--color-bg"], tokens["--color-text"], "#ffffff", "#000000" ].compact.map { |c| normalize_hex(c) }
+    counts = Hash.new(0)
+    rules.each do |rule|
+      rule[:decls].each do |prop, val|
+        next if prop.start_with?("--") || val.include?("gradient(")
+
+        val.scan(HEX_COLOR_RE).each do |hex|
+          c = normalize_hex(hex.downcase)
+          next if skip.include?(c) || grey?(c)
+
+          counts[c] += 1
+        end
+      end
+    end
+    best, uses = counts.max_by { |_, n| n }
+    best if uses.to_i >= ACCENT_MIN_USES
+  end
+
+  def light?(hex)
+    return false unless hex.match?(/\A#[0-9a-f]{6}/)
+
+    r, g, b = [ hex[1, 2], hex[3, 2], hex[5, 2] ].map { |h| h.to_i(16) }
+    (0.299 * r + 0.587 * g + 0.114 * b) > 170
+  end
+
+  # Close to grey: the red, green and blue values sit within 24 of each other.
+  def grey?(hex)
+    return false unless hex.match?(/\A#[0-9a-f]{6}/)
+
+    rgb = [ hex[1, 2], hex[3, 2], hex[5, 2] ].map { |h| h.to_i(16) }
+    rgb.max - rgb.min <= 24
   end
 
   def normalize_hex(color)

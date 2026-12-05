@@ -82,7 +82,64 @@ class FilesImporter::ThemeWriter
       css = apply_vars(css, @theme.tokens)
     end
 
-    css
+    add_site_look(css)
+  end
+
+  # Variables Roe's default theme doesn't have (ThemeExtractor::EXTRA_TOKENS)
+  # go at the end of the first :root block, and the rules that use them at the
+  # end of POST/PAGE GLOBAL, after the rules they adjust.
+  def add_site_look(css)
+    extras = @theme.tokens.slice(*FilesImporter::ThemeExtractor::EXTRA_TOKENS)
+    return css if extras.empty?
+
+    style = extras.delete("--link-underline-style")
+    vars = extras.map { |k, v| "  #{k}: #{v};" }.join("\n")
+    css = css.sub(/(:root\s*\{.*?)(\n\})/m) { "#{Regexp.last_match(1)}\n\n  /* From the imported site */\n#{vars}#{Regexp.last_match(2)}" }
+
+    rules = site_look_rules(extras, style)
+    return css if rules.empty?
+
+    block = "/* From the imported site: how links in posts and pages, and quotes, looked. */\n#{rules.join("\n\n")}\n\n"
+    marker = "/* ==== POST/PAGE SINGLE ==== */"
+    css.include?(marker) ? css.sub(marker) { block + marker } : css + "\n" + block
+  end
+
+  def site_look_rules(extras, style)
+    link = %(:is(.post-content, .page-content) a:not(.heading-anchor):not([class*="btn-"]))
+    rules = []
+    if extras["--color-link-underline"]
+      rules << if style == "highlight"
+        <<~CSS.chomp
+          #{link} {
+            text-decoration: none;
+            box-shadow: inset 0 calc(-1 * var(--link-underline-size)) 0 var(--color-link-underline);
+          }
+        CSS
+      else
+        thickness = extras["--link-underline-size"] ? "\n  text-decoration-thickness: var(--link-underline-size);" : ""
+        <<~CSS.chomp
+          #{link} {
+            text-decoration-color: var(--color-link-underline);#{thickness}
+          }
+        CSS
+      end
+    end
+    if extras["--color-link-hover-bg"]
+      color = extras["--color-link-hover-text"] ? "\n  color: var(--color-link-hover-text);" : ""
+      rules << <<~CSS.chomp
+        #{link}:hover {
+          background-color: var(--color-link-hover-bg);#{color}
+        }
+      CSS
+    end
+    if extras["--color-blockquote-border"]
+      rules << <<~CSS.chomp
+        .content blockquote {
+          border-left-color: var(--color-blockquote-border);
+        }
+      CSS
+    end
+    rules
   end
 
   def apply_vars(section, tokens)
