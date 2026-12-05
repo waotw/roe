@@ -78,7 +78,7 @@ class FilesImporterFontsTest < ActiveSupport::TestCase
       assert_equal "fonts.yml", result.config_file
 
       saved = SiteFile.read_yaml(SiteConfig::FONTS_FILE)
-      assert_equal [ "egg" ], saved["themes"], "an empty fonts.yml keeps its theme list"
+      assert_equal [ "default" ], saved["themes"], "with no starter theme, the fonts are for the default theme only"
       assert_equal({ "family" => "zz copy", "regular" => "zz-already.woff2" }, saved["fonts"]["zz_copy"])
       assert_equal "zz-new-Bold.woff2", saved["fonts"]["zz_new"]["bold"]
     end
@@ -98,8 +98,9 @@ class FilesImporterFontsTest < ActiveSupport::TestCase
       assert_equal "zz Theirs", SiteFile.read_yaml(File.join(SiteConfig::SITE_PATH, "fonts.imported.yml"))["fonts"]["body"]["family"],
         "a site's only font is its body font"
 
-      result = FilesImporter::FontWriter.write(fonts, config: "replace", links: false)
+      result = FilesImporter::FontWriter.write(fonts, config: "replace", links: false, theme: "site-imported")
       assert_equal "fonts.replaced.yml", result.backup_file
+      assert_equal [ "site-imported" ], SiteFile.read_yaml(SiteConfig::FONTS_FILE)["themes"], "only the theme the import made"
       assert_equal mine, File.read(File.join(SiteConfig::SITE_PATH, "fonts.replaced.yml"))
       assert_equal "zz Theirs", SiteConfig.fonts("fonts.body.family")
     end
@@ -119,9 +120,19 @@ class FilesImporterFontsTest < ActiveSupport::TestCase
       assert_includes code["head_html"], %(<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>)
       assert_includes code["head_html"], %(href="https://fonts.googleapis.com/css2?family=Inter&amp;display=swap")
 
-      again = FilesImporter::FontWriter.write(fonts, links: true)
+      again = FilesImporter::FontWriter.write(fonts, links: true, theme: "site-imported")
       assert_empty again.links_added
       assert_equal code, SiteFile.read_yaml(SiteConfig::CUSTOM_CODE_FILE)
+    end
+  end
+
+  test "Custom Code with no themes listed loads nowhere, so the fonts' theme is added" do
+    File.write(SiteConfig::CUSTOM_CODE_FILE, { "themes" => [], "head_html" => "", "footer_html" => "" }.to_yaml)
+    Dir.mktmpdir do |dir|
+      site(dir, "index.html" => %(<link rel="stylesheet" href="https://use.typekit.net/zz1kit.css">))
+      FilesImporter::FontWriter.write(FilesImporter::FontExtractor.extract(dir), links: true)
+
+      assert_equal [ "default" ], SiteFile.read_yaml(SiteConfig::CUSTOM_CODE_FILE)["themes"]
     end
   end
 end

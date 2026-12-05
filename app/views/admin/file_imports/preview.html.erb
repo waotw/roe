@@ -117,7 +117,7 @@
     <%# Navigation and footer from the imported site's pages. Replace is
         recommended when the target layout is missing, empty, or still Roe's
         shipped default; otherwise save alongside as *.imported.md so the
-        active layout stays untouched. Skip is never the default.
+        active layout stays untouched. Skip is never the default. %>
     <% if @nav.present? %>
       <%
         nav_place = @nav.place.to_s == "sidebar" ? "sidebar" : "header"
@@ -308,7 +308,7 @@
               </label>
             </div>
           <% else %>
-            <p class="text-sm text-gray-500 mb-3">They're added to <%= link_to "Settings → Fonts", admin_edit_fonts_config_path, class: "text-blue-700 underline" %>, so they load whichever theme is active.</p>
+            <p class="text-sm text-gray-500 mb-3">They're added to <%= link_to "Settings → Fonts", admin_edit_fonts_config_path, class: "text-blue-700 underline" %>, for the starter theme, or for the default theme if you don't make one.</p>
           <% end %>
         <% end %>
 

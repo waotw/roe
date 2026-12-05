@@ -3,16 +3,18 @@
 # - Copies the font files into site/system/assets/fonts/. A file already there
 #   with the same content is reused under its own name; a different file with
 #   the same name is kept, and the new one gets "-2".
-# - Writes the families into fonts.yml, so the fonts load on every theme. When
-#   fonts.yml already names fonts, the review asks first: replace it (the old
-#   one is kept as fonts.replaced.yml) or save the imported settings as
-#   fonts.imported.yml to copy from.
+# - Writes the families into fonts.yml, limited to the starter theme the
+#   import made, or to the default theme when it made none. When fonts.yml
+#   already names fonts, the review asks first: replace it (the old one is kept
+#   as fonts.replaced.yml) or save the imported settings as fonts.imported.yml
+#   to copy from.
 # - Adds hosted font stylesheets (Google Fonts, Adobe Fonts) to Custom Code's
-#   head_html, once each.
+#   head_html, once each, and adds that same theme to Custom Code's theme list.
 class FilesImporter::FontWriter
   FIXED_ROLES = %w[heading body mono accent].freeze
   IMPORTED_CONFIG = "fonts.imported.yml".freeze
   REPLACED_CONFIG = "fonts.replaced.yml".freeze
+  DEFAULT_THEME = "default".freeze
 
   Result = Struct.new(:copied, :reused, :config_file, :backup_file, :links_added, keyword_init: true)
 
@@ -40,7 +42,7 @@ class FilesImporter::FontWriter
     @fonts = fonts
     @config = config.to_s
     @links = links
-    @theme = theme
+    @theme = theme.presence || DEFAULT_THEME
   end
 
   def write
@@ -59,7 +61,7 @@ class FilesImporter::FontWriter
       key = entry[:role] || custom_key(family, fonts)
       fonts[key] = { "family" => family }.merge(names_by_family[family].sort_by { |v, _| variant_order(v) }.to_h)
     end
-    { "fonts" => fonts, "themes" => [] }
+    { "fonts" => fonts, "themes" => [ @theme ] }
   end
 
   private
@@ -111,10 +113,6 @@ class FilesImporter::FontWriter
         backup = File.join(SiteConfig::SITE_PATH, REPLACED_CONFIG)
         FileUtils.cp(path, backup)
         result.backup_file = REPLACED_CONFIG
-      elsif File.exist?(path)
-        # An empty fonts.yml may still be scoped to some themes; keep that.
-        themes = SiteFile.read_yaml(path).then { |d| d.is_a?(Hash) ? Array(d["themes"]) : [] }
-        config["themes"] = themes
       end
     end
 
@@ -123,8 +121,8 @@ class FilesImporter::FontWriter
     result.config_file = File.basename(path)
   end
 
-  # Custom code is scoped to themes when its list isn't empty; the starter
-  # theme joins the list so the fonts load there too.
+  # Custom Code only loads on the themes in its list (none when it's empty),
+  # so the fonts' theme joins it.
   def add_links(result)
     path = SiteConfig::CUSTOM_CODE_FILE
     data = File.exist?(path) ? (SiteFile.read_yaml(path) || {}) : {}
@@ -145,7 +143,7 @@ class FilesImporter::FontWriter
     return if result.links_added.empty?
 
     data["themes"] = Array(data["themes"])
-    data["themes"] << @theme if @theme.present? && data["themes"].any? && !data["themes"].include?(@theme)
+    data["themes"] << @theme unless data["themes"].include?(@theme)
     data["head_html"] = [ head.rstrip.presence, "<!-- Fonts from the imported site -->", *tags ].compact.join("\n") + "\n"
     data["footer_html"] = data["footer_html"].to_s
     FileUtils.mkdir_p(File.dirname(path))
