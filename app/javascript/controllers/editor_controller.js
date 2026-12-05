@@ -278,12 +278,18 @@ export default class extends Controller {
     this.fieldPickHandler = (event) => this.chooseForField(event);
     this.element.addEventListener("media-field:choose", this.fieldPickHandler);
     this.fieldPickedHandler = (event) => this.pickForField(event);
-    this.element.addEventListener("media-picker:pick-for-field", this.fieldPickedHandler);
+    this.element.addEventListener(
+      "media-picker:pick-for-field",
+      this.fieldPickedHandler,
+    );
 
     // REPLACE in the picker: the file chosen takes the place of the media
     // path the caret was in.
     this.mediaReplaceHandler = (event) => this.replaceMediaPath(event);
-    this.element.addEventListener("media-picker:replace", this.mediaReplaceHandler);
+    this.element.addEventListener(
+      "media-picker:replace",
+      this.mediaReplaceHandler,
+    );
 
     // Listen for media picker close events (e.g. Cancel button)
     this.mediaPickerCloseHandler = this.closeMediaPicker.bind(this);
@@ -622,7 +628,6 @@ export default class extends Controller {
         : "border-blue-300 bg-blue-50 text-blue-900");
 
     const message = document.createElement("div");
-    // COPY: draft recovery banner
     message.innerHTML = stale
       ? `<strong>Unsaved changes from ${when}.</strong><br>` +
         `This file has changed on disk since then (from a direct edit or Site Sync). ` +
@@ -805,9 +810,18 @@ export default class extends Controller {
     }
 
     if (this.fieldPickHandler) {
-      this.element.removeEventListener("media-field:choose", this.fieldPickHandler);
-      this.element.removeEventListener("media-picker:pick-for-field", this.fieldPickedHandler);
-      this.element.removeEventListener("media-picker:replace", this.mediaReplaceHandler);
+      this.element.removeEventListener(
+        "media-field:choose",
+        this.fieldPickHandler,
+      );
+      this.element.removeEventListener(
+        "media-picker:pick-for-field",
+        this.fieldPickedHandler,
+      );
+      this.element.removeEventListener(
+        "media-picker:replace",
+        this.mediaReplaceHandler,
+      );
     }
 
     // Remove media picker close handler
@@ -2892,11 +2906,15 @@ export default class extends Controller {
   // blanked url_name (revert to title) or a title rename correctly register as a
   // slug change — not just an edit to the url_name field itself.
   _currentUrlName() {
-    const urlField = this.element.querySelector('[data-metadata-field="url_name"]');
+    const urlField = this.element.querySelector(
+      '[data-metadata-field="url_name"]',
+    );
     const explicit = urlField ? urlField.value.trim() : this._urlNameFromYaml();
     if (explicit) return explicit;
 
-    const titleField = this.element.querySelector('[data-metadata-field="title"]');
+    const titleField = this.element.querySelector(
+      '[data-metadata-field="title"]',
+    );
     const title = titleField ? titleField.value.trim() : "";
     if (title) return this._parameterize(title);
 
@@ -2963,7 +2981,9 @@ export default class extends Controller {
   createRedirectAndSave(event) {
     if (event && event.preventDefault) event.preventDefault();
     if (this.hasRedirectFromFieldTarget)
-      this.redirectFromFieldTarget.value = this._publicPath(this.originalUrlNameValue);
+      this.redirectFromFieldTarget.value = this._publicPath(
+        this.originalUrlNameValue,
+      );
     this._redirectDecisionMade = true;
     this._closeRedirectDecision();
     this.formTarget.requestSubmit();
@@ -2973,7 +2993,8 @@ export default class extends Controller {
   // still follow it (the server rewrites them on every save).
   saveNewUrl(event) {
     if (event && event.preventDefault) event.preventDefault();
-    if (this.hasRedirectFromFieldTarget) this.redirectFromFieldTarget.value = "";
+    if (this.hasRedirectFromFieldTarget)
+      this.redirectFromFieldTarget.value = "";
     this._redirectDecisionMade = true;
     this._closeRedirectDecision();
     this.formTarget.requestSubmit();
@@ -2984,7 +3005,8 @@ export default class extends Controller {
   keepOldUrlAndSave(event) {
     if (event && event.preventDefault) event.preventDefault();
     this.applyMetadataField("url_name", this.originalUrlNameValue);
-    if (this.hasRedirectFromFieldTarget) this.redirectFromFieldTarget.value = "";
+    if (this.hasRedirectFromFieldTarget)
+      this.redirectFromFieldTarget.value = "";
     this._redirectDecisionMade = true;
     this._closeRedirectDecision();
     this.formTarget.requestSubmit();
@@ -3178,7 +3200,10 @@ export default class extends Controller {
       return;
     }
 
-    this.textareaTarget.setSelectionRange(position, position + mediaPath.length);
+    this.textareaTarget.setSelectionRange(
+      position,
+      position + mediaPath.length,
+    );
     this.textareaTarget.focus();
   }
 
@@ -3207,7 +3232,9 @@ export default class extends Controller {
       observer?.disconnect();
       events.forEach((type) => window.removeEventListener(type, finish));
     };
-    events.forEach((type) => window.addEventListener(type, finish, { once: true, passive: true }));
+    events.forEach((type) =>
+      window.addEventListener(type, finish, { once: true, passive: true }),
+    );
 
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => liveEditor.settle(position));
@@ -3239,21 +3266,33 @@ export default class extends Controller {
   // The path is in the metadata, not the text: open the panel if it's
   // closed, then select the field (or the RAW YAML) that holds it.
   _highlightInMetadata(mediaPath, fieldName = null) {
-    const panel = document.querySelector('[data-controller~="metadata-editor"]');
+    const panel = document.querySelector(
+      '[data-controller~="metadata-editor"]',
+    );
     if (!panel) return;
 
-    const content = panel.querySelector('[data-metadata-editor-target="content"]');
+    const content = panel.querySelector(
+      '[data-metadata-editor-target="content"]',
+    );
     if (content && content.classList.contains("hidden")) {
       panel
-        .querySelector('[data-action~="click->metadata-editor#toggleMetadataSection"]')
+        .querySelector(
+          '[data-action~="click->metadata-editor#toggleMetadataSection"]',
+        )
         ?.click();
     }
 
-    const yamlView = panel.querySelector('[data-metadata-editor-target="yamlView"]');
+    const yamlView = panel.querySelector(
+      '[data-metadata-editor-target="yamlView"]',
+    );
     const yamlOpen = yamlView && !yamlView.classList.contains("hidden");
     const fields = [...panel.querySelectorAll("[data-metadata-field]")];
     const named = fieldName
-      ? fields.find((el) => el.dataset.metadataField === fieldName && (el.value || "").includes(mediaPath))
+      ? fields.find(
+          (el) =>
+            el.dataset.metadataField === fieldName &&
+            (el.value || "").includes(mediaPath),
+        )
       : null;
     const field = yamlOpen
       ? panel.querySelector('[data-metadata-editor-target="yamlTextarea"]')
@@ -3269,7 +3308,9 @@ export default class extends Controller {
       field.setSelectionRange(at, at + mediaPath.length);
     }
     field.style.borderColor = "red";
-    field.addEventListener("blur", () => (field.style.borderColor = ""), { once: true });
+    field.addEventListener("blur", () => (field.style.borderColor = ""), {
+      once: true,
+    });
   }
 
   // ========== TEST EMAIL METHODS ==========

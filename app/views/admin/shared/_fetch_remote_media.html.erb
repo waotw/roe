@@ -2,8 +2,7 @@
     old host may not stay up. The fetch runs in the Media importer's
     background job, limited to this import's items (MediaImportJob).
     Locals: counts ({ images: 3, audio: 2 }); boxed (false inside a panel
-    that's already a box).
-    COPY: fetch remote media offer %>
+    that's already a box). %>
 <% if counts.present? %>
   <div class="<%= local_assigns.fetch(:boxed, true) ? "bg-white shadow p-6 mb-6" : "mb-6" %>" data-test="fetch-remote-media">
     <label class="flex items-center gap-2 text-sm">

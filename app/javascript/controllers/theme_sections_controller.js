@@ -17,7 +17,10 @@ export default class extends Controller {
   static STORE = "roe.themeEditor.sections";
 
   connect() {
-    this.state = localStorage.getItem(this.constructor.STORE) === "hidden" ? "hidden" : "open";
+    this.state =
+      localStorage.getItem(this.constructor.STORE) === "hidden"
+        ? "hidden"
+        : "open";
     this.render();
     this.onReady = () => this.attach();
     this.onChange = () => this.scheduleRefresh();
@@ -84,13 +87,16 @@ export default class extends Controller {
       button.type = "button";
       button.textContent = s.name;
       button.className = s.level === 1 ? "te-section" : "te-subsection";
-      if (s === current || s === currentSub) button.setAttribute("aria-current", "true");
+      if (s === current || s === currentSub)
+        button.setAttribute("aria-current", "true");
       button.addEventListener("click", () => this.jump(s));
       li.append(button);
       items.push(li);
     }
     this.listTarget.replaceChildren(...items);
-    this.listTarget.querySelector('[aria-current="true"].te-section')?.scrollIntoView({ block: "nearest" });
+    this.listTarget
+      .querySelector('[aria-current="true"].te-section')
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   jump(section) {
@@ -126,7 +132,7 @@ export default class extends Controller {
 
   render() {
     this.panelTarget.dataset.state = this.state;
-    // COPY: the sections list's button
-    this.hideButtonTarget.textContent = this.state === "open" ? "Hide ‹" : "Keep open";
+    this.hideButtonTarget.textContent =
+      this.state === "open" ? "Hide ‹" : "Keep open";
   }
 }

@@ -337,7 +337,7 @@ export default class extends Controller {
       : "";
 
     row.innerHTML = `
-      <label class="font-mono text-xs px-2 py-1 text-gray-700 metadata-label shrink-0 ${isCheckbox ? '' : 'pt-1.5'}">
+      <label class="font-mono text-xs px-2 py-1 text-gray-700 metadata-label shrink-0 ${isCheckbox ? "" : "pt-1.5"}">
         ${config.label}:
       </label>
       <div class="flex-1 min-w-0 max-w-[500px]">
@@ -866,17 +866,30 @@ export default class extends Controller {
 
   formatYamlValue(value, fieldName = null) {
     // Kept as YAML lines the form can't show (the YAML view's indented block).
-    if (value && typeof value === "object" && typeof value.__yaml === "string") {
+    if (
+      value &&
+      typeof value === "object" &&
+      typeof value.__yaml === "string"
+    ) {
       return value.__yaml === "" ? '""' : `\n${value.__yaml}`;
     }
-    if (value !== null && typeof value === "object" && fieldName !== "tags" &&
-        fieldName !== "related" && fieldName !== "redirect_from" &&
-        (this.isNestedValue(value) || !this.knownFieldsValue[fieldName])) {
+    if (
+      value !== null &&
+      typeof value === "object" &&
+      fieldName !== "tags" &&
+      fieldName !== "related" &&
+      fieldName !== "redirect_from" &&
+      (this.isNestedValue(value) || !this.knownFieldsValue[fieldName])
+    ) {
       return JSON.stringify(value);
     }
 
     // List fields (tags, related, redirect_from) — convert comma-separated to a YAML array.
-    if (fieldName === "tags" || fieldName === "related" || fieldName === "redirect_from") {
+    if (
+      fieldName === "tags" ||
+      fieldName === "related" ||
+      fieldName === "redirect_from"
+    ) {
       if (value === null || value === undefined || value === "") {
         return "[]";
       }
@@ -1052,9 +1065,16 @@ export default class extends Controller {
       // `key:`): kept as those lines, since the form can't show them.
       // Known list fields (tags, related, redirect_from) written as a
       // block list (`- item`) parse back into their comma-separated input.
-      if (value === "" && i + 1 < lines.length && /^(\s+|- )/.test(lines[i + 1])) {
+      if (
+        value === "" &&
+        i + 1 < lines.length &&
+        /^(\s+|- )/.test(lines[i + 1])
+      ) {
         const body = [];
-        while (i + 1 < lines.length && (/^(\s+|- )/.test(lines[i + 1]) || lines[i + 1] === "")) {
+        while (
+          i + 1 < lines.length &&
+          (/^(\s+|- )/.test(lines[i + 1]) || lines[i + 1] === "")
+        ) {
           body.push(lines[++i]);
         }
         while (body.length && body[body.length - 1].trim() === "") body.pop();
@@ -1062,7 +1082,12 @@ export default class extends Controller {
           const nonBlank = body.filter((l) => l.trim() !== "");
           if (nonBlank.every((l) => /^\s*-\s+/.test(l))) {
             fields[key] = nonBlank
-              .map((l) => l.replace(/^\s*-\s+/, "").trim().replace(/^["']|["']$/g, ""))
+              .map((l) =>
+                l
+                  .replace(/^\s*-\s+/, "")
+                  .trim()
+                  .replace(/^["']|["']$/g, ""),
+              )
               .filter((item) => item !== "")
               .join(", ");
             continue;
@@ -1083,14 +1108,19 @@ export default class extends Controller {
       const block = value.match(/^([|>])([1-9])?([+-])?([1-9])?\s*$/);
       if (block) {
         const body = [];
-        while (i + 1 < lines.length && (/^\s/.test(lines[i + 1]) || lines[i + 1] === "")) {
+        while (
+          i + 1 < lines.length &&
+          (/^\s/.test(lines[i + 1]) || lines[i + 1] === "")
+        ) {
           body.push(lines[++i]);
         }
         while (body.length && body[body.length - 1].trim() === "") body.pop();
         const width =
           Number(block[2] || block[4]) ||
           Math.min(
-            ...body.filter((l) => l.trim()).map((l) => l.match(/^\s*/)[0].length),
+            ...body
+              .filter((l) => l.trim())
+              .map((l) => l.match(/^\s*/)[0].length),
           );
         const text = body.map((l) => l.slice(width));
         fields[key] =
@@ -1125,7 +1155,11 @@ export default class extends Controller {
         value = value
           .slice(1, -1)
           .replace(/\\(["\\n])/g, (_, c) => (c === "n" ? "\n" : c));
-      } else if (value.startsWith("'") && value.endsWith("'") && value.length > 1) {
+      } else if (
+        value.startsWith("'") &&
+        value.endsWith("'") &&
+        value.length > 1
+      ) {
         value = value.slice(1, -1).replace(/''/g, "'");
       }
 
@@ -1208,7 +1242,7 @@ export default class extends Controller {
 
     // Now use all the variables
     row.innerHTML = `
-      <label class="font-mono text-xs px-2 py-1 text-gray-700 metadata-label shrink-0 ${isCheckbox ? '' : 'pt-1.5'}">
+      <label class="font-mono text-xs px-2 py-1 text-gray-700 metadata-label shrink-0 ${isCheckbox ? "" : "pt-1.5"}">
         ${config.label}${asterisk}:
       </label>
       <div class="flex-1 min-w-0 max-w-[500px]">
@@ -1245,13 +1279,15 @@ export default class extends Controller {
     if (value !== null && typeof value === "object") {
       row.dataset.fieldName = key;
       row.dataset.test = "nested-field";
-      const count = Array.isArray(value) ? value.length : Object.keys(value).length;
-      // COPY: nested metadata field
-      const summary = value.__yaml !== undefined
-        ? "Nested values"
-        : Array.isArray(value)
-          ? `${count} ${count === 1 ? "item" : "items"}`
-          : `${count} nested ${count === 1 ? "value" : "values"}`;
+      const count = Array.isArray(value)
+        ? value.length
+        : Object.keys(value).length;
+      const summary =
+        value.__yaml !== undefined
+          ? "Nested values"
+          : Array.isArray(value)
+            ? `${count} ${count === 1 ? "item" : "items"}`
+            : `${count} nested ${count === 1 ? "value" : "values"}`;
       row.innerHTML = `
         <span class="font-mono text-xs px-2 py-1 border border-transparent metadata-label">${this.escapeHtml(key)}</span>
         <span class="flex-1 text-xs text-gray-500 py-1">${summary} — edit in RAW mode.</span>

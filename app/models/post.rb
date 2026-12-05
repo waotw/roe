@@ -876,7 +876,6 @@ class Post < ApplicationRecord
 
   # What publish_warnings? found, in words — the hover on the list's amber
   # Draft badge. Covers every check there, so the badge always has a reason.
-  # COPY: publish warning reasons
   def publish_warning_reasons
     reasons = missing_type_required_fields.map { |f| "missing #{f[:name]}" }
     reasons += missing_site_gated_fields.map { |name| "missing #{name}" }

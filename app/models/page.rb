@@ -187,7 +187,6 @@ class Page < ApplicationRecord
   end
 
   # What publish_warnings? found, in words (the amber Draft badge's hover).
-  # COPY: publish warning reasons
   def publish_warning_reasons
     missing_site_gated_fields.map { |name| "missing #{name}" } +
       missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }

@@ -234,7 +234,6 @@ class Admin::FileImportsController < Admin::BaseController
 
   private
 
-  # COPY: font import notice
   def fonts_note(written)
     parts = []
     if written.copied.any? || written.reused.any?
@@ -243,7 +242,7 @@ class Admin::FileImportsController < Admin::BaseController
       files += case written.config_file
       when FilesImporter::FontWriter::IMPORTED_CONFIG then " and saved their settings as fonts.imported.yml."
       when nil then "."
-      else written.backup_file ? " and replaced fonts.yml (the old one is fonts.replaced.yml)." : " and added them to fonts.yml."
+      else written.backup_file ? " and replaced fonts.yml (the previous file is fonts.replaced.yml)." : " and added them to fonts.yml."
       end
       parts << files
     end

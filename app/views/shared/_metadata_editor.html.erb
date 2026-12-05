@@ -360,7 +360,7 @@
                               <% if config[:hint] %>placeholder="<%= config[:hint] %>"<% end %>>
                       <%# CHOOSE…: the media picker for this kind of file, to
                           choose or upload one. Not for captions, which aren't
-                          in the media library. COPY: button label %>
+                          in the media library.%>
                       <% if media_field_kinds[field_name] != 'file' %>
                         <button type="button"
                                 data-action="click->media-field#choose"

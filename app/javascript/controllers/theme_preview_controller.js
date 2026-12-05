@@ -36,7 +36,6 @@ export default class extends Controller {
   static WIDTH = "roe.themeEditor.width";
   static SPLIT = "roe.themeEditor.split";
 
-  // COPY: common preview widths
   static COMMON = [
     { label: "Laptop", width: 1280 },
     { label: "Tablet", width: 768 },
@@ -209,7 +208,6 @@ export default class extends Controller {
 
   openMenu() {
     this.closeWidthMenu();
-    // COPY: the page menu's headings
     const menu = this.menuTarget;
     menu.replaceChildren();
     const heading = (text) => {
@@ -267,7 +265,6 @@ export default class extends Controller {
     const { breakpoints } = await import("theme_editor/css_rules");
     const menu = this.widthMenuTarget;
     menu.replaceChildren();
-    // COPY: the width menu
     const heading = (text) => {
       const h = document.createElement("div");
       h.className = "te-page-heading";
@@ -318,10 +315,20 @@ export default class extends Controller {
   // The code's share of the width the two split, 0.2–0.8. Remembered.
   setSplit(split, { save = true } = {}) {
     this.split = Math.min(0.8, Math.max(0.2, split));
-    this.bodyTarget.style.setProperty("--te-code", `${this.split.toFixed(4)}fr`);
-    this.bodyTarget.style.setProperty("--te-preview", `${(1 - this.split).toFixed(4)}fr`);
-    this.splitterTarget.setAttribute("aria-valuenow", Math.round(this.split * 100));
-    if (save) localStorage.setItem(this.constructor.SPLIT, this.split.toFixed(4));
+    this.bodyTarget.style.setProperty(
+      "--te-code",
+      `${this.split.toFixed(4)}fr`,
+    );
+    this.bodyTarget.style.setProperty(
+      "--te-preview",
+      `${(1 - this.split).toFixed(4)}fr`,
+    );
+    this.splitterTarget.setAttribute(
+      "aria-valuenow",
+      Math.round(this.split * 100),
+    );
+    if (save)
+      localStorage.setItem(this.constructor.SPLIT, this.split.toFixed(4));
   }
 
   startResize(e) {

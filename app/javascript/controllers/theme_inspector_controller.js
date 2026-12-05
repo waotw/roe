@@ -27,7 +27,10 @@ export default class extends Controller {
     this.onChange = () => {
       this.cache = null;
       clearTimeout(this.changeTimer);
-      this.changeTimer = setTimeout(() => this.on && this.picked && this.pick(this.picked, { keep: true }), 300);
+      this.changeTimer = setTimeout(
+        () => this.on && this.picked && this.pick(this.picked, { keep: true }),
+        300,
+      );
     };
     this.element.addEventListener("theme-preview:load", this.onLoad);
     this.element.addEventListener("theme-preview:css", this.onCss);
@@ -55,13 +58,15 @@ export default class extends Controller {
   async start() {
     if (!this.element.cssEditor) return;
     if (!this.modules) {
-      const [rules, matching] = await Promise.all([import("theme_editor/css_rules"), import("theme_editor/matching")]);
+      const [rules, matching] = await Promise.all([
+        import("theme_editor/css_rules"),
+        import("theme_editor/matching"),
+      ]);
       this.modules = { rules, matching };
     }
     this.on = true;
     this.picked = null;
     this.buttonTarget.setAttribute("aria-pressed", "true");
-    // COPY: the INSPECT button while it's on
     this.buttonLabelTarget.textContent = "◎ Inspecting";
     this.panelTarget.classList.remove("hidden");
     this.renderHint();
@@ -85,7 +90,12 @@ export default class extends Controller {
   }
 
   escape(e) {
-    if (e.key === "Escape" && this.on && !e.target.closest?.("dialog, .cm-panels, .te-page-menu")) this.stop();
+    if (
+      e.key === "Escape" &&
+      this.on &&
+      !e.target.closest?.("dialog, .cm-panels, .te-page-menu")
+    )
+      this.stop();
   }
 
   // ── In the preview ──────────────────────────────────────────────────────
@@ -142,12 +152,23 @@ export default class extends Controller {
       },
       // A press would start a drag, focus a field or submit on some
       // controls before the click arrives.
-      mousedown: (e) => { if (!this.passing) { e.preventDefault(); e.stopImmediatePropagation(); } },
-      submit: (e) => { e.preventDefault(); e.stopImmediatePropagation(); },
-      keydown: (e) => { if (e.key === "Escape") this.stop(); },
+      mousedown: (e) => {
+        if (!this.passing) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      },
+      submit: (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      keydown: (e) => {
+        if (e.key === "Escape") this.stop();
+      },
       scroll: () => this.positionOverlays(),
     };
-    for (const [type, fn] of Object.entries(listeners)) win.addEventListener(type, fn, true);
+    for (const [type, fn] of Object.entries(listeners))
+      win.addEventListener(type, fn, true);
     doc.documentElement.addEventListener("mouseleave", listeners.mouseleave);
     this.listeners = listeners;
   }
@@ -169,7 +190,8 @@ export default class extends Controller {
   refreshSoon() {
     clearTimeout(this.stateTimer);
     this.stateTimer = setTimeout(() => {
-      if (this.on && this.picked?.isConnected) this.pick(this.picked, { keep: true });
+      if (this.on && this.picked?.isConnected)
+        this.pick(this.picked, { keep: true });
     }, 120);
   }
 
@@ -193,8 +215,12 @@ export default class extends Controller {
     clearTimeout(this.stateTimer);
     if (!this.doc) return;
     try {
-      for (const [type, fn] of Object.entries(this.listeners || {})) this.win.removeEventListener(type, fn, true);
-      this.doc.documentElement.removeEventListener("mouseleave", this.listeners?.mouseleave);
+      for (const [type, fn] of Object.entries(this.listeners || {}))
+        this.win.removeEventListener(type, fn, true);
+      this.doc.documentElement.removeEventListener(
+        "mouseleave",
+        this.listeners?.mouseleave,
+      );
       this.doc.documentElement.classList.remove("te-inspecting");
       this.doc.querySelector("style[data-theme-editor-inspect]")?.remove();
       this.hoverBox?.remove();
@@ -207,7 +233,13 @@ export default class extends Controller {
 
   targetOf(e) {
     const el = e.target;
-    if (!el || el.nodeType !== 1 || el === this.doc.documentElement || el === this.doc.body) return null;
+    if (
+      !el ||
+      el.nodeType !== 1 ||
+      el === this.doc.documentElement ||
+      el === this.doc.body
+    )
+      return null;
     return el;
   }
 
@@ -220,7 +252,12 @@ export default class extends Controller {
       }
       const r = el.getBoundingClientRect();
       box.hidden = false;
-      Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+      Object.assign(box.style, {
+        left: `${r.left}px`,
+        top: `${r.top}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
+      });
     };
     place(this.hoverBox, this.hovered !== this.picked ? this.hovered : null);
     place(this.pickedBox, this.picked);
@@ -231,9 +268,15 @@ export default class extends Controller {
   parsed() {
     const text = this.element.cssEditor.text();
     if (!this.cache || this.cache.text !== text) {
-      const { parseRules, parseSections, variableDefinitions } = this.modules.rules;
+      const { parseRules, parseSections, variableDefinitions } =
+        this.modules.rules;
       const rules = parseRules(text);
-      this.cache = { text, rules, sections: parseSections(text), defs: variableDefinitions(rules) };
+      this.cache = {
+        text,
+        rules,
+        sections: parseSections(text),
+        defs: variableDefinitions(rules),
+      };
     }
     return this.cache;
   }
@@ -244,20 +287,27 @@ export default class extends Controller {
       this.renderHint();
       return;
     }
-    const { matchRules, otherStateRules, inheritedRules } = this.modules.matching;
+    const { matchRules, otherStateRules, inheritedRules } =
+      this.modules.matching;
     const { rules } = this.parsed();
     const previous = keep && this.matches?.[this.index]?.ruleIndex;
     if (el !== this.picked) this.watch(el);
     this.picked = el;
     const matching = matchRules(el, rules, this.win);
-    const others = otherStateRules(el, rules, this.win, new Set(matching.map((m) => m.ruleIndex)));
-    this.matches = [...matching, ...others].sort((a, b) => a.ruleIndex - b.ruleIndex);
+    const others = otherStateRules(
+      el,
+      rules,
+      this.win,
+      new Set(matching.map((m) => m.ruleIndex)),
+    );
+    this.matches = [...matching, ...others].sort(
+      (a, b) => a.ruleIndex - b.ruleIndex,
+    );
     this.inherited = inheritedRules(el, rules, this.win);
     const again = this.matches.findIndex((m) => m.ruleIndex === previous);
     const firstActive = this.matches.findIndex((m) => m.active && !m.state);
     this.index = again >= 0 ? again : Math.max(firstActive, 0);
     const count = matching.length;
-    // COPY: the label on the picked element
     const label = this.doc.createElement("span");
     label.textContent = `${this.modules.matching.describe(el)} · ${count} ${count === 1 ? "rule" : "rules"}`;
     this.pickedBox.replaceChildren(label);
@@ -285,11 +335,13 @@ export default class extends Controller {
   // ── The panel ───────────────────────────────────────────────────────────
 
   renderHint() {
-    // COPY: INSPECT before anything is picked
     this.panelTarget.replaceChildren(
-      h("p", { class: "te-inspect-hint" },
+      h(
+        "p",
+        { class: "te-inspect-hint" },
         h("span", { class: "te-inspect-label" }, "Inspecting"),
-        " Click any element in the preview to see the CSS rules styling it. Hold Shift while clicking to use the page normally. Press Escape or click INSPECTING to exit."),
+        " Click any element in the preview to see the CSS rules that apply to it. Hold Shift while clicking to use the page normally. Press Escape or click INSPECTING to exit.",
+      ),
     );
   }
 
@@ -303,10 +355,20 @@ export default class extends Controller {
 
     // Where the element sits: up to four ancestors above it, each clickable.
     const chain = [];
-    for (let a = el; a && a !== this.doc.body && a !== this.doc.documentElement; a = a.parentElement) chain.unshift(a);
+    for (
+      let a = el;
+      a && a !== this.doc.body && a !== this.doc.documentElement;
+      a = a.parentElement
+    )
+      chain.unshift(a);
     const shown = chain.slice(-5);
-    const crumbs = h("div", { class: "te-inspect-crumbs" }, h("span", { class: "te-inspect-label" }, "Inspecting"));
-    if (chain.length > shown.length) crumbs.append(h("span", { class: "te-crumb-more" }, "…"));
+    const crumbs = h(
+      "div",
+      { class: "te-inspect-crumbs" },
+      h("span", { class: "te-inspect-label" }, "Inspecting"),
+    );
+    if (chain.length > shown.length)
+      crumbs.append(h("span", { class: "te-crumb-more" }, "…"));
     shown.forEach((a, i) => {
       if (i) crumbs.append(h("span", { class: "te-crumb-sep" }, "›"));
       const b = h("button", { type: "button", class: "te-crumb" }, describe(a));
@@ -318,32 +380,64 @@ export default class extends Controller {
     const count = this.matches.length;
     const states = this.matches.filter((m) => m.state).length;
     const nav = h("div", { class: "te-inspect-nav" });
-    // COPY: INSPECT results
     if (count) {
-      const prev = h("button", { type: "button", class: "te-small-button" }, "‹ Prev");
-      const next = h("button", { type: "button", class: "te-small-button" }, "Next ›");
+      const prev = h(
+        "button",
+        { type: "button", class: "te-small-button" },
+        "‹ Prev",
+      );
+      const next = h(
+        "button",
+        { type: "button", class: "te-small-button" },
+        "Next ›",
+      );
       prev.addEventListener("click", () => this.prev());
       next.addEventListener("click", () => this.next());
       nav.append(
-        h("strong", {}, `${this.index + 1} of ${count} ${count === 1 ? "rule" : "rules"}`), prev, next,
-        h("span", { class: "te-inspect-note" },
+        h(
+          "strong",
+          {},
+          `${this.index + 1} of ${count} ${count === 1 ? "rule" : "rules"}`,
+        ),
+        prev,
+        next,
+        h(
+          "span",
+          { class: "te-inspect-note" },
           "in file order · grey: @media condition doesn't match this preview" +
-          (states ? ` · purple: ${states} for another state (Shift-click the page to trigger it)` : "")),
+            (states
+              ? ` · purple: ${states} for another state (Shift-click the page to trigger it)`
+              : ""),
+        ),
       );
     } else {
-      nav.append(h("span", { class: "te-inspect-note" }, `No rule in this theme targets ${describe(el)} directly. Inherited styles are below.`));
+      nav.append(
+        h(
+          "span",
+          { class: "te-inspect-note" },
+          `No rule in this theme targets ${describe(el)} directly. Inherited styles are below.`,
+        ),
+      );
     }
 
     const list = h("ol", { class: "te-inspect-rules" });
     this.matches.forEach((m, i) => {
       const rule = rules[m.ruleIndex];
-      const where = rule.context.map((c) => `@${c.kind} ${c.query}`).join(" · ");
+      const where = rule.context
+        .map((c) => `@${c.kind} ${c.query}`)
+        .join(" · ");
       const note = [m.label, where].filter(Boolean).join(" · ");
-      const row = h("li", {},
-        h("button", { type: "button" },
+      const row = h(
+        "li",
+        {},
+        h(
+          "button",
+          { type: "button" },
           h("span", { class: "te-line" }, String(line(rule.from))),
           h("span", { class: "te-selector" }, m.selector.text),
-          h("span", { class: "te-note" }, note)));
+          h("span", { class: "te-note" }, note),
+        ),
+      );
       if (i === this.index) row.dataset.current = "";
       if (!m.active) row.dataset.inactive = "";
       if (m.state) row.dataset.state = "";
@@ -357,32 +451,69 @@ export default class extends Controller {
     const current = this.matches[this.index];
     if (current) {
       const chips = this.variableChips(rules[current.ruleIndex].decls, line);
-      if (chips.length) parts.push(h("div", { class: "te-inspect-row" }, h("span", { class: "te-inspect-label" }, "Variables"), ...chips));
+      if (chips.length)
+        parts.push(
+          h(
+            "div",
+            { class: "te-inspect-row" },
+            h("span", { class: "te-inspect-label" }, "Variables"),
+            ...chips,
+          ),
+        );
     }
 
     // Inherited: what the element takes from the elements around it.
     for (const inh of this.inherited) {
       const rule = rules[inh.ruleIndex];
-      const row = h("div", { class: "te-inspect-row" },
+      const row = h(
+        "div",
+        { class: "te-inspect-row" },
         h("span", { class: "te-inspect-label" }, "Inherited from"),
-        h("button", { type: "button", class: "te-crumb" }, describe(inh.element)),
-        h("button", { type: "button", class: "te-line te-link" }, String(line(rule.from))));
+        h(
+          "button",
+          { type: "button", class: "te-crumb" },
+          describe(inh.element),
+        ),
+        h(
+          "button",
+          { type: "button", class: "te-line te-link" },
+          String(line(rule.from)),
+        ),
+      );
       row.children[1].addEventListener("click", () => this.pick(inh.element));
-      row.children[2].addEventListener("click", () => editor.reveal(rule.from, rule.from));
-      for (const d of inh.decls) row.append(h("code", {}, `${d.prop}: ${d.value}`));
+      row.children[2].addEventListener("click", () =>
+        editor.reveal(rule.from, rule.from),
+      );
+      for (const d of inh.decls)
+        row.append(h("code", {}, `${d.prop}: ${d.value}`));
       row.append(...this.variableChips(inh.decls, line));
       parts.push(row);
     }
 
     this.panelTarget.replaceChildren(...parts);
-    this.panelTarget.querySelector("[data-current]")?.scrollIntoView({ block: "nearest" });
+    this.panelTarget
+      .querySelector("[data-current]")
+      ?.scrollIntoView({ block: "nearest" });
 
-    editor.setInspectRanges(this.matches.map((m, i) => ({
-      from: rules[m.ruleIndex].from,
-      to: rules[m.ruleIndex].to,
-      kind: i === this.index ? "current" : !m.active ? "dim" : m.state ? "state" : "match",
-    })));
-    if (reveal && current) editor.reveal(rules[current.ruleIndex].from, rules[current.ruleIndex].from);
+    editor.setInspectRanges(
+      this.matches.map((m, i) => ({
+        from: rules[m.ruleIndex].from,
+        to: rules[m.ruleIndex].to,
+        kind:
+          i === this.index
+            ? "current"
+            : !m.active
+              ? "dim"
+              : m.state
+                ? "state"
+                : "match",
+      })),
+    );
+    if (reveal && current)
+      editor.reveal(
+        rules[current.ruleIndex].from,
+        rules[current.ruleIndex].from,
+      );
   }
 
   // "--font-mono → THEME VARIABLES, line 38", for each variable the
@@ -400,8 +531,11 @@ export default class extends Controller {
         const def = defs.get(name)?.[0];
         if (!def) continue;
         const { section } = sectionAt(sections, def.from);
-        const chip = h("button", { type: "button", class: "te-var" },
-          `${name} → ${section ? `${section.name}, ` : ""}line ${line(def.from)}`);
+        const chip = h(
+          "button",
+          { type: "button", class: "te-var" },
+          `${name} → ${section ? `${section.name}, ` : ""}line ${line(def.from)}`,
+        );
         chip.addEventListener("click", () => {
           editor.reveal(def.from, def.from + name.length, { select: true });
           editor.view.focus();

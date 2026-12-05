@@ -34,7 +34,7 @@
                               onsubmit: "return confirm('Reduce variants for unused images and delete variants for images that have been deleted? In-use variants and original images are untouched.');" },
                       class: "uppercase text-[.65rem] text-amber-700 px-1.5 py-0.5 border border-amber-800 bg-amber-200 hover:bg-amber-300 font-mono rounded-xs" %>
         <%# Shown only when ffmpeg is installed and some videos have no web
-            versions yet (or failed last time). COPY: button label + confirm %>
+            versions yet (or failed last time). %>
         <% if @videos_to_optimize.to_i.positive? %>
           <%= button_to "OPTIMIZE VIDEOS (#{@videos_to_optimize})",
                         optimize_videos_admin_medium_index_path,

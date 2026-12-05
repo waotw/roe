@@ -75,8 +75,7 @@
 
     <%# What the imported site called kinds of post, from the classes on each
         post's title (link-post, audio). Rows whose files are set to Page or
-        Skip above are hidden automatically (import_review_controller.js).
-        COPY: kinds of post %>
+        Skip above are hidden automatically (import_review_controller.js). %>
     <% if @review.markup_kinds.any? %>
       <% any_active_kind = @review.markup_kinds.any? { |k| @review.active_markup_count(k.name, @nav_defaults).positive? } %>
       <div class="bg-white shadow p-6 mb-6<%= ' hidden' unless any_active_kind %>" data-test="markup-kinds" data-import-review-target="markupCard">
@@ -100,7 +99,6 @@
       </div>
     <% end %>
 
-    <%# The site's repeated parts (FilesImporter::Frame). COPY: repeated text %>
     <% if @frame&.removed? %>
       <div class="bg-white shadow p-6 mb-6" data-test="frame-offer">
         <h2 class="text-lg font-medium mb-1">Repeated page text</h2>
@@ -120,7 +118,6 @@
         recommended when the target layout is missing, empty, or still Roe's
         shipped default; otherwise save alongside as *.imported.md so the
         active layout stays untouched. Skip is never the default.
-        COPY: navigation and footer offers %>
     <% if @nav.present? %>
       <%
         nav_place = @nav.place.to_s == "sidebar" ? "sidebar" : "header"
@@ -270,8 +267,7 @@
 
     <%# Fonts: files go to site/system/assets/fonts and into fonts.yml (or
         fonts.imported.yml when fonts.yml already names fonts and the reviewer
-        keeps it); hosted fonts go into Custom Code. FilesImporter::FontWriter.
-        COPY: font import %>
+        keeps it); hosted fonts go into Custom Code. FilesImporter::FontWriter. %>
     <% if @fonts.present? %>
       <div class="bg-white shadow p-6 mb-6" data-test="fonts-offer">
         <h2 class="text-lg font-medium mb-1">Fonts</h2>

@@ -1,8 +1,7 @@
 <%# What an import did, shared by File and Feed imports: links updated, old
     addresses kept, media, files skipped and why, and link problems in what
     came in (from the last link check, which an import requests).
-    Locals: import.
-    COPY: import report %>
+    Locals: import. %>
 <% stats = import.stats || {} %>
 <% problems = import_link_problems(import) %>
 <div class="bg-white shadow p-6 mb-6" data-test="import-report">
