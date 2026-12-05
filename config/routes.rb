@@ -388,6 +388,9 @@ Rails.application.routes.draw do
       end
     end
 
+    # An import's report asks for its link check result until it's ready.
+    get "imports/:id/link_check", to: "import_link_checks#show", as: :import_link_check
+
     resources :feed_imports, only: [ :index, :create, :show, :destroy ] do
       collection do
         post :preview

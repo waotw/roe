@@ -6,7 +6,7 @@
   <label class="flex items-center gap-2 text-sm">
     <%= hidden_field_tag :keep_old_addresses, "0", id: nil %>
     <%= check_box_tag :keep_old_addresses, "1", true %>
-    Redirect old URLs<%= " from #{local_assigns[:host]}" if local_assigns[:host].present? %> to their new pages in Roe
+    Redirect imported URLs<%= " from #{local_assigns[:host]}" if local_assigns[:host].present? %> to their new pages in Roe
   </label>
   <p class="text-xs text-gray-500 mt-1 ml-6">
     Saves each item's previous URL in <code>redirect_from:</code>. Once your domain points to this site, visitors using previous links are redirected automatically.
