@@ -117,33 +117,34 @@ Below the rule.
 
 ## Footnotes
 
-A sentence with a second footnote.[^2] The notes themselves are at the bottom of the page.
+A sentence with a second footnote,[^2] a third with quotes,[^3] a fourth with lists,[^4] and a fifth with code.[^5] The notes themselves sit at the bottom of the page, and static tooltip samples appear below them.
 
-### Footnote tooltips
+[^1]: The first footnote. It can hold *formatting*, `inline code`, and [links](#footnotes).
 
-Live tooltips only appear on hover. These static samples use the same `.footnote-tooltip` markup so you can style and inspect them directly.
+[^2]: First paragraph of a multi-paragraph footnote.
 
-<div style="display: flex; flex-direction: column; gap: 1rem; margin: 1rem 0;">
-<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
-<p>A short footnote with <em>emphasis</em>, <code>inline code</code>, and a <a href="#footnotes">link</a>.</p>
-</div>
+    Second paragraph, indented four spaces so it stays inside the same footnote.
 
-<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
-<p>First paragraph of a longer footnote explaining a point from the text.</p>
-<p>Second paragraph to check spacing between consecutive paragraphs inside the tooltip.</p>
-</div>
+[^3]: > A quoted passage inside a footnote, followed by its source.
 
-<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
-<blockquote>
-<p>A quoted passage inside a footnote, followed by its source.</p>
-</blockquote>
-<p>First Author, <em>Work Title</em>.</p>
-<blockquote>
-<p>A second quote in the same footnote to check spacing above and below blockquotes.</p>
-</blockquote>
-<p>Second Author</p>
-</div>
-</div>
+    First Author, *Work Title*.
 
-[^1]: The first footnote. It can hold *formatting* and [links](#footnotes).
-[^2]: The second footnote.
+    > A second quote in the same footnote to check spacing above and below blockquotes.
+
+    Second Author
+
+[^4]: A footnote with a list:
+
+    - First bullet item
+    - Second bullet item with *emphasis*
+    - Third bullet item
+
+    1. First numbered step
+    2. Second numbered step
+
+[^5]: A footnote with a fenced code block:
+
+    ```
+    title: Example
+    status: published
+    ```
