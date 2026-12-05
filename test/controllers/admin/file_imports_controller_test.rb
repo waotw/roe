@@ -121,4 +121,50 @@ class Admin::FileImportsControllerTest < ActionDispatch::IntegrationTest
       assert File.exist?(File.join(dir, "header.md")), "active layout is never deleted"
     end
   end
+
+  test "fonts: the review asks before replacing fonts.yml, the import copies and saves them, and delete takes them back" do
+    before_posts = Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")]
+    before_pages = Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")]
+    fonts_dir = FilesImporter::FontWriter.fonts_dir
+    imported_config = File.join(SiteConfig::SITE_PATH, "fonts.imported.yml")
+    saved = [ SiteConfig::FONTS_FILE, SiteConfig::CUSTOM_CODE_FILE ].index_with { |p| File.exist?(p) ? File.read(p) : nil }
+    mine = { "fonts" => { "body" => { "family" => "Mine", "regular" => "mine.woff2" } }, "themes" => [] }.to_yaml
+    File.write(SiteConfig::FONTS_FILE, mine)
+
+    Dir.mktmpdir do |dir|
+      zip = File.join(dir, "site.zip")
+      Zip::File.open(zip, create: true) do |z|
+        z.get_output_stream("about.html") do |f|
+          f.write %(<html><head><title>About</title><link rel="stylesheet" href="https://use.typekit.net/zzkit1.css"></head><body><main><p>Us</p></main></body></html>)
+        end
+        z.get_output_stream("css/site.css") { |f| f.write %(@font-face { font-family: "ZZ Face"; src: url("../fonts/zz-face.woff2"); }\nbody { font-family: "ZZ Face", serif; color: #222; background: #fff; }) }
+        z.get_output_stream("fonts/zz-face.woff2") { |f| f.write "zz font bytes" }
+      end
+
+      post admin_file_imports_path, params: { file_import: { archive: Rack::Test::UploadedFile.new(zip, "application/zip") } }
+      assert_select "[data-test=fonts-offer] [data-test=font-family]", /ZZ Face.*body font/m
+      assert_select "[data-test=fonts-config-choice] input[name=fonts_config][value=imported][checked]"
+      assert_select "[data-test=fonts-offer] input[name=font_links][checked]"
+      token = css_select("input[name=token]").first["value"]
+
+      post run_admin_file_imports_path, params: { token: token, import_fonts: "1", fonts_config: "imported", font_links: "1" }
+      import = Import.where(source_type: "files").order(:id).last
+      assert_match(/Copied 1 font file and saved their settings as fonts\.imported\.yml\. Added 1 hosted font to Custom Code\./, flash[:notice])
+      assert File.exist?(File.join(fonts_dir, "zz-face.woff2"))
+      assert_equal mine, File.read(SiteConfig::FONTS_FILE), "the fonts in use stay"
+      assert_equal "ZZ Face", SiteFile.read_yaml(imported_config)["fonts"]["body"]["family"]
+      assert_includes SiteConfig.custom_code("head_html"), "https://use.typekit.net/zzkit1.css"
+
+      delete admin_file_import_path(import)
+      assert_not File.exist?(File.join(fonts_dir, "zz-face.woff2"))
+      assert_not File.exist?(imported_config)
+      assert_match(/1 font file/, flash[:notice])
+    end
+  ensure
+    saved&.each { |path, body| body ? File.write(path, body) : FileUtils.rm_f(path) }
+    FileUtils.rm_f(File.join(fonts_dir, "zz-face.woff2")) if fonts_dir
+    FileUtils.rm_f(imported_config) if imported_config
+    (Dir[File.join(RoeSitePaths::SITE_POSTS_PATH, "*.md")] - before_posts.to_a).each { |f| File.delete(f) }
+    (Dir[File.join(RoeSitePaths::SITE_PAGES_PATH, "*.md")] - before_pages.to_a).each { |f| File.delete(f) }
+  end
 end

@@ -70,6 +70,9 @@ export default class extends Controller {
       }
     }
 
+    const sideWrap = this.navBoxTarget.querySelector("[data-nav-side-wrap]")
+    if (sideWrap) sideWrap.classList.toggle("hidden", target !== "sidebar")
+
     this.navBoxTarget.querySelectorAll("[data-nav-active-file]").forEach((el) => {
       el.textContent = `${target}.md`
     })
