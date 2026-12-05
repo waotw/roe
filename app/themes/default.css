@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Default
-   Version: 1.6.2
-   Fingerprint: 11d9b07e
+   Version: 1.6.3
+   Fingerprint: 61c1b1d1
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -1123,11 +1123,33 @@ a.footnote-backlink-number:hover {
   margin-bottom: 0;
 }
 
+.footnote-tooltip ul,
+.footnote-tooltip ol {
+  padding-left: var(--space-4);
+}
+
 .footnote-tooltip code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
   background: var(--color-code-bg);
+  color: var(--color-code-text);
   border-radius: 1px;
   padding: 0rem var(--space-1);
   border: 1px solid var(--color-border);
+}
+
+.footnote-tooltip pre {
+  background-color: var(--color-code-bg);
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}
+
+.footnote-tooltip pre code {
+  background: none;
+  padding: 0;
+  border: none;
 }
 
 /* Poetry block (preserves line breaks, no paragraph margins) */
