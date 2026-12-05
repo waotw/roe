@@ -119,5 +119,31 @@ Below the rule.
 
 A sentence with a second footnote.[^2] The notes themselves are at the bottom of the page.
 
+### Footnote tooltips
+
+Live tooltips only appear on hover. These static samples use the same `.footnote-tooltip` markup so you can style and inspect them directly.
+
+<div style="display: flex; flex-direction: column; gap: 1rem; margin: 1rem 0;">
+<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
+<p>A short footnote with <em>emphasis</em>, <code>inline code</code>, and a <a href="#footnotes">link</a>.</p>
+</div>
+
+<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
+<p>First paragraph of a longer footnote explaining a point from the text.</p>
+<p>Second paragraph to check spacing between consecutive paragraphs inside the tooltip.</p>
+</div>
+
+<div class="footnote-tooltip" style="position: static; display: block; pointer-events: auto;">
+<blockquote>
+<p>A quoted passage inside a footnote, followed by its source.</p>
+</blockquote>
+<p>First Author, <em>Work Title</em>.</p>
+<blockquote>
+<p>A second quote in the same footnote to check spacing above and below blockquotes.</p>
+</blockquote>
+<p>Second Author</p>
+</div>
+</div>
+
 [^1]: The first footnote. It can hold *formatting* and [links](#footnotes).
 [^2]: The second footnote.

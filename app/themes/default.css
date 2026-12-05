@@ -1,8 +1,8 @@
 /* ==== THEME INFO ====
    Roe Theme: Default
-   Version: 1.6.17
-   Fingerprint: c57fae48
-   Bundled with: Roe v0.5.2
+   Version: 1.6.2
+   Fingerprint: 11d9b07e
+   Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
    in place and the admin will detect when a new version
@@ -1100,8 +1100,27 @@ a.footnote-backlink-number:hover {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-.footnote-tooltip p {
-  margin: 0 0 0 0;
+.footnote-tooltip > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.footnote-tooltip > * + * {
+  margin-top: var(--space-2);
+}
+
+.footnote-tooltip blockquote {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-border);
+}
+
+.footnote-tooltip blockquote p {
+  margin-top: 0;
+  margin-bottom: var(--space-1);
+}
+
+.footnote-tooltip blockquote p:last-child {
+  margin-bottom: 0;
 }
 
 .footnote-tooltip code {
