@@ -243,7 +243,7 @@ class FilesImporter::FontExtractor
         links << url if url.match?(HOSTED)
       end
     end
-    links.map { |l| normalize_link(l) }.uniq
+    links.map { |l| normalize_link(l) }.select { |l| l.start_with?("https://") }.uniq
   end
 
   def normalize_link(url)

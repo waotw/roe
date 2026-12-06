@@ -140,14 +140,18 @@ class FilesImporter::FontWriter
       tags << %(<link rel="stylesheet" href="#{CGI.escapeHTML(url)}">)
       result.links_added << url
     end
-    return if result.links_added.empty?
-
     data["themes"] = Array(data["themes"])
-    data["themes"] << @theme unless data["themes"].include?(@theme)
-    data["head_html"] = [ head.rstrip.presence, "<!-- Fonts from the imported site -->", *tags ].compact.join("\n") + "\n"
+    theme_added = !data["themes"].include?(@theme)
+    return if result.links_added.empty? && !theme_added
+
+    data["themes"] << @theme if theme_added
+    if result.links_added.any?
+      data["head_html"] = [ head.rstrip.presence, "<!-- Fonts from the imported site -->", *tags ].compact.join("\n") + "\n"
+    end
     data["footer_html"] = data["footer_html"].to_s
     FileUtils.mkdir_p(File.dirname(path))
     SiteFile.write(path, data.slice("themes", "head_html", "footer_html").merge(data).to_yaml.sub(/\A---\s*\n/, ""))
+    SiteConfig.clear_request_cache!
   end
 
   def custom_key(family, fonts)

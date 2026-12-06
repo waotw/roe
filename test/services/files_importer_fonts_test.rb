@@ -123,6 +123,14 @@ class FilesImporterFontsTest < ActiveSupport::TestCase
       again = FilesImporter::FontWriter.write(fonts, links: true, theme: "site-imported")
       assert_empty again.links_added
       assert_equal code, SiteFile.read_yaml(SiteConfig::CUSTOM_CODE_FILE)
+
+      # Re-importing under a new theme slug still adds that theme to Custom Code's
+      # list even though the stylesheet link is already present.
+      second = FilesImporter::FontWriter.write(fonts, links: true, theme: "site-imported-2")
+      assert_empty second.links_added
+      updated = SiteFile.read_yaml(SiteConfig::CUSTOM_CODE_FILE)
+      assert_equal %w[default site-imported site-imported-2], updated["themes"]
+      assert_equal code["head_html"], updated["head_html"]
     end
   end
 
