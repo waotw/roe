@@ -328,7 +328,13 @@ class MarkdownDoctor
 
     open = {} # marker => line it opened on
     paragraph.each do |line_num, raw|
-      text = raw.gsub(INLINE_CODE_RE, "").gsub(/\\[*_~=]/, "").gsub(/<[^>]*>/, "")
+      # Replace inline code, escaped markers, and HTML tags with a non-space
+      # placeholder ("X") rather than stripping them to "". Stripping to ""
+      # turned "**`code` and such:**" into "** and such:**", which made the
+      # opening "**" look space-padded on both sides (skipped as math/operator),
+      # causing both false positives on valid bold-code and missed warnings on
+      # actually unclosed "**`code` and such".
+      text = raw.gsub(INLINE_CODE_RE, "X").gsub(/\\[*_~=]/, "X").gsub(/<[^>]*>/, "X")
 
       MARKERS.each_key do |marker|
         # Runs of exactly two: `===` (a setext underline, a comparison) and

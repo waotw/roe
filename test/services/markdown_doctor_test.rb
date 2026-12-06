@@ -689,6 +689,18 @@ class MarkdownDoctorTest < ActiveSupport::TestCase
     assert_not_includes types("[x](#nope)\n"), :broken_anchor_link
   end
 
+  test "formatting wrapping inline code is not falsely flagged, while unclosed formatting still is" do
+    assert_empty MarkdownDoctor.diagnose("**`code` and such:**\n")
+    assert_empty MarkdownDoctor.diagnose("**`only code`**\n")
+    assert_empty MarkdownDoctor.diagnose("2 ** 3 and a == b\n")
+
+    unclosed_code = MarkdownDoctor.diagnose("**`code` and such:\n")
+    assert_equal [ :marker_across_lines ], unclosed_code.map { |i| i[:type] }
+
+    unclosed_plain = MarkdownDoctor.diagnose("Some **unclosed bold text\n")
+    assert_equal [ :marker_across_lines ], unclosed_plain.map { |i| i[:type] }
+  end
+
   test "aside and pullquote cards between list items are not flagged" do
     aside = <<~MD
       - ▶ masquerades as ‘I’
