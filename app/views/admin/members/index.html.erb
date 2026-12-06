@@ -13,6 +13,20 @@
     </div>
   </div>
 
+  <% unless Rails.env.production? %>
+    <div class="mt-4 border-l-4 border-amber-400 bg-amber-50 p-4 font-sans text-sm text-amber-900" data-test="local-members-warning">
+      <p>
+        <strong>Manage members on your live site.</strong>
+        The live site is the source of truth for Members. Members are shown here for testing and getting familiar with the tools, but changes you make locally won't carry over to your live site.
+        <% if @live_site_connected && @live_site_url.present? %>
+          <%= link_to "Open live Members ↗", "#{@live_site_url.chomp('/')}/admin/members", target: "_blank", rel: "noopener", class: "underline font-medium hover:text-amber-950" %>
+        <% elsif !@live_site_connected %>
+          When you're ready to go live, see the <%= link_to "Deploy Guide", "/documentation/roe/guide-deploy", class: "underline font-medium hover:text-amber-950" %> and the <%= link_to "Members documentation", "/documentation/roe/members", class: "underline font-medium hover:text-amber-950" %>.
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+
   <!-- Filters & Search -->
   <div class="mt-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center flex-wrap">
 

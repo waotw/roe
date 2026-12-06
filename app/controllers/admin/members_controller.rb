@@ -39,6 +39,11 @@ module Admin
       @show_tier_filter = @has_free && @has_paid
       @has_imported    = Member.imported.exists?
       @show_newsletter_filter = SiteFeature.newsletters_feature_enabled?
+
+      unless Rails.env.production?
+        @live_site_connected = SiteSync::Exchange.can_call_peer?
+        @live_site_url       = @live_site_connected ? SiteSync::Exchange.peer_url : nil
+      end
     end
 
     def show
