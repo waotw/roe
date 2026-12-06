@@ -94,7 +94,33 @@ class FilesImporter::ThemeWriter
       css = apply_vars(css, @theme.tokens)
     end
 
+    css = light_only(css) if @theme.dark_tokens.empty?
     add_site_look(css)
+  end
+
+  # The old site had no dark mode, so the starter theme has none either:
+  # otherwise a visitor whose computer is set to dark gets Roe's dark colours
+  # instead of the site's own (the imported background and text are light-mode
+  # only). The DARK MODE section keeps its heading so it's there to fill in.
+  def light_only(css)
+    css = css.sub(/color-scheme:\s*light dark;/, "color-scheme: light;")
+    out = +""
+    rest = css
+    while (start = rest.index(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/))
+      open = rest.index("{", start)
+      depth = 0
+      stop = (open...rest.length).find do |i|
+        depth += 1 if rest[i] == "{"
+        depth -= 1 if rest[i] == "}"
+        depth.zero?
+      end
+      break unless stop
+
+      out << rest[0...start].sub(/\n+\z/, "\n")
+      rest = rest[(stop + 1)..].sub(/\A\n+/, "\n")
+    end
+    out << rest
+    out.sub("/* ==== DARK MODE ==== */\n", "/* ==== DARK MODE ==== */\n\n/* The imported site had no dark mode, so this theme is light only. */\n")
   end
 
   # Variables Roe's default theme doesn't have (ThemeExtractor::EXTRA_TOKENS)

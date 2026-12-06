@@ -131,6 +131,26 @@ class FilesImporterThemeTest < ActiveSupport::TestCase
     assert_includes css, "--font-body: Georgia, serif;"
     assert_includes css, "--container-width: 720px;"
     assert_includes css, "--color-bg: #101418;"
+    assert_includes css, "color-scheme: light dark;", "the old site had a dark mode, so the theme keeps one"
+  ensure
+    File.delete(path) if path && File.exist?(path)
+  end
+
+  test "a site with no dark mode gets a light-only starter theme, so a dark-mode computer still sees its colours" do
+    theme = FilesImporter::ThemeExtractor::Theme.new(
+      tokens: { "--color-link" => "#323131" }, dark_tokens: {}, sources: [ "style.css" ], font_links: []
+    )
+    filename = FilesImporter::ThemeWriter.write(theme, name: "light-blog", activate: false)
+    path = File.join(RoeSitePaths::SITE_PATH, "theme", filename)
+    css = File.read(path)
+
+    assert_includes css, "color-scheme: light;"
+    assert_not_includes css, "prefers-color-scheme: dark"
+    assert_not_includes css, "--color-bg: #121212;", "Roe's dark background is gone"
+    assert_includes css, "/* ==== DARK MODE ==== */"
+    assert_includes css, "/* ==== BASE ==== */"
+    assert_equal css.count("{"), css.count("}"), "only whole blocks removed"
+    assert_includes css, ".post mark {", "rules outside the dark blocks are kept"
   ensure
     File.delete(path) if path && File.exist?(path)
   end
