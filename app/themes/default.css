@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Default
-   Version: 1.6.4
-   Fingerprint: 6654a505
+   Version: 1.6.5
+   Fingerprint: 2b3d1328
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -2623,6 +2623,22 @@ article .content,
 .home.content {
   position: relative;
   margin-right: auto;
+}
+
+/* An aside and the paragraph it sits beside (.aside-group, added when the
+   post is rendered). On a phone the aside goes after the paragraph; wider
+   screens keep it before, where the float and margin layouts need it. Flex
+   margins don't collapse, so the aside drops its top margin: the paragraph's
+   own bottom margin is the space above it. */
+@media (max-width: 600px) {
+  .aside-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .aside-group > .card-aside {
+    order: 1;
+    margin: 0 0 var(--space-4);
+  }
 }
 
 @media (max-width: 480px) {

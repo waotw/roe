@@ -136,6 +136,9 @@ module HasMarkdownExtensions
     # Merge floated pullquotes
     html = merge_floated_pullquotes(html)
 
+    # Tie each aside to the element it sits beside
+    html = group_asides(html)
+
     # Process images to make them responsive
     html = process_responsive_images(html)
 
@@ -3551,6 +3554,47 @@ module HasMarkdownExtensions
     # tears the card in half. The text inside was rendered to HTML above, so
     # there is nothing here kramdown needs to look at anyway.
     [ "", "{::nomarkdown}", "#{notice}#{open}#{parts.join("\n")}#{close}", "{:/nomarkdown}", "" ].join("\n")
+  end
+
+  # An aside is written just before the paragraph it belongs to, and the
+  # wider layouts depend on that order: the float has to come before the text
+  # that wraps it, and the margin aside lines up with the top of the next
+  # element because it sits just before it. On a phone the aside should come
+  # after its paragraph instead, and CSS can only reorder elements inside a
+  # flex or grid container — so the aside (or a run of them) and the element
+  # after it are wrapped in .aside-group, which the theme turns into a column
+  # with the aside last at phone width. Nothing changes on wider screens:
+  # the wrapper is a plain block there, and the aside stays the paragraph's
+  # sibling, so `.card-aside + p` still matches.
+  def group_asides(html)
+    return html unless html.include?("card-aside")
+
+    doc = Nokogiri::HTML::DocumentFragment.parse(html)
+    doc.css(".card-aside").each do |aside|
+      next if aside.parent&.[]("class").to_s.split.include?("aside-group")
+      # Only the first of a run of asides starts a group.
+      prev = aside.previous_element
+      next if prev && prev["class"].to_s.split.include?("card-aside")
+
+      run = [ aside ]
+      run << run.last.next_element while run.last.next_element&.[]("class").to_s.split.include?("card-aside")
+      target = run.last.next_element
+      next unless target
+
+      group = Nokogiri::XML::Node.new("div", doc)
+      group["class"] = "aside-group"
+      aside.add_previous_sibling(group)
+      nodes = []
+      node = aside
+      while node
+        nodes << node
+        break if node == target
+
+        node = node.next_sibling
+      end
+      nodes.each { |n| group.add_child(n) }
+    end
+    doc.to_html
   end
 
   def aside_link_conflict_warning
