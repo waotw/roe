@@ -52,15 +52,54 @@ export default class extends Controller {
       { threshold: 0 },
     );
     this.observer.observe(this.anchorEl);
+
+    // Safety net for programmatic scroll restores (editor_position_controller):
+    // if scroll jumps past the anchor BEFORE the observer's initial snapshot
+    // fires, the skipped initial callback leaves the drawer stuck closed until
+    // the user scrolls all the way back to the top. Sync directly against the
+    // anchor's viewport rect on scroll/resize and after position-restore settles.
+    this.rafId = null;
+    this.onScroll = () => {
+      if (this.rafId !== null) return;
+      this.rafId = requestAnimationFrame(() => {
+        this.rafId = null;
+        this.sync();
+      });
+    };
+    window.addEventListener("scroll", this.onScroll, { passive: true });
+    window.addEventListener("resize", this.onScroll, { passive: true });
+
+    this.settleTimers = [200, 550].map((ms) => setTimeout(() => this.sync(), ms));
   }
 
   disconnect() {
     if (this.observer) this.observer.disconnect();
+    if (this.onScroll) {
+      window.removeEventListener("scroll", this.onScroll);
+      window.removeEventListener("resize", this.onScroll);
+    }
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.settleTimers) {
+      this.settleTimers.forEach((id) => clearTimeout(id));
+      this.settleTimers = [];
+    }
+  }
+
+  sync() {
+    if (!this.anchorEl) return;
+    const rect = this.anchorEl.getBoundingClientRect();
+    const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+    this.apply(!inView);
   }
 
   // open === true → drawer up; false → tucked below. Persisted so a refresh
   // restores the same state.
   apply(open) {
+    if (this.isOpen === open) return;
+    this.isOpen = open;
     this.element.classList.toggle("translate-y-full", !open);
     sessionStorage.setItem(this.stateKey, open ? "1" : "0");
     // How much of the window's bottom edge the drawer covers. The live
