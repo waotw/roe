@@ -739,8 +739,59 @@ class MarkdownDoctorTest < ActiveSupport::TestCase
     assert_empty MarkdownDoctor.diagnose(implicit_pullquote)
   end
 
+  test "Roe-anji blocks between unordered list items are not flagged, but non-floated ones in ordered lists are" do
+    post_link_unordered = <<~MD
+      - ▶ First item
+      continuation line
+
+      ```card
+      type: post-link
+      post: /posts/on-anarchism.md
+      ```
+
+      - ▶ Second item
+    MD
+
+    gallery_unordered = <<~MD
+      - one
+
+      ```gallery
+      /media/images/a.jpg
+      ```
+
+      - two
+    MD
+
+    post_link_ordered = <<~MD
+      1. First item
+
+      ```card
+      type: post-link
+      post: /posts/on-anarchism.md
+      ```
+
+      2. Second item
+    MD
+
+    aside_ordered = <<~MD
+      1. First item
+
+      ```card
+      type: aside
+      text: Side note
+      ```
+
+      2. Second item
+    MD
+
+    assert_empty MarkdownDoctor.diagnose(post_link_unordered)
+    assert_empty MarkdownDoctor.diagnose(gallery_unordered)
+    assert_empty MarkdownDoctor.diagnose(aside_ordered)
+    assert_equal [ :unindented_fence_in_list ], MarkdownDoctor.diagnose(post_link_ordered).map { |i| i[:type] }
+  end
+
   test "block messages name Roe-anji blocks and code block languages plainly" do
-    card_in_list = MarkdownDoctor.diagnose("- one\n\n```card\ntype: post-link\n```\n\n- two\n")
+    card_in_list = MarkdownDoctor.diagnose("1. one\n\n```card\ntype: post-link\n```\n\n2. two\n")
                                  .find { |i| i[:type] == :unindented_fence_in_list }
     assert_match(/\AThe Card at line 3 breaks out of the list/, card_in_list[:message])
 
