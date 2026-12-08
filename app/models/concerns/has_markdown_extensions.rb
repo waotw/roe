@@ -1106,13 +1106,24 @@ module HasMarkdownExtensions
     %(<div class="collection-header">#{parts.join}</div>)
   end
 
+  COLLECTION_LAYOUT_PART_RE = /\[([a-z_]+)\]/i
+
   def parse_collection_config(text)
     config = {}
+    layout_lines = []
     text.split("\n").each do |line|
-      next if line.strip.empty?
-      key, value = line.split(":", 2).map(&:strip)
+      stripped = line.strip
+      next if stripped.empty?
+
+      if stripped.start_with?("[") && stripped.match?(COLLECTION_LAYOUT_PART_RE)
+        layout_lines << stripped
+        next
+      end
+
+      key, value = stripped.split(":", 2).map(&:strip)
       config[key.to_sym] = value if key && value
     end
+    config[:layout] = layout_lines if layout_lines.any?
     config
   end
 
@@ -1613,7 +1624,7 @@ module HasMarkdownExtensions
     when "glossary"
       render_glossary(items)
     when "links"
-      render_links(items)
+      render_links(items, config)
     when "menu"
       render_menu(items, config)
     when "player", "playlist"
@@ -1630,56 +1641,15 @@ module HasMarkdownExtensions
   end
 
   def render_list(items, config = {})
-    show_author     = collection_truthy?(config[:show_author])
-    show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
-    show_excerpt    = collection_truthy?(config[:show_excerpt], default: false)
-    show_content    = collection_truthy?(config[:show_content], default: false)
-    read_more       = config[:read_more].to_s.strip.presence
-    show_player     = collection_truthy?(config[:show_player], default: false)
-    show_date       = collection_truthy?(config[:show_date], default: true)
-    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    layout_lines = config[:layout] || default_collection_layout(:list, config)
 
     items.map do |item|
       output = []
       output << %(<div class="#{collection_item_classes(item)}" markdown="1">)
       output << ""
-
-      # Title (linked) with optional lock icon
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      # Subtitle
-      if show_subtitle && item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
-      # Inline audio/video player (bare)
-      if show_player && (player_html = collection_item_player(item))
-        output << player_html
-        output << ""
-      end
-
-      # Excerpt (+ optional read-more link) or inline full body
-      append_collection_item_body(output, item, show_excerpt: show_excerpt, show_content: show_content, read_more: read_more)
-
-      # Meta row: date, optionally with " • author" appended
-      date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
-      author_str = show_author ? item_author(item) : nil
-      if date_str || author_str
-        parts = []
-        parts << "<span class=\"item-date\">#{date_str}</span>" if date_str
-        parts << "<span class=\"item-author\">#{author_str}</span>" if author_str
-        output << parts.join(" • ")
-        output << "{: .item-meta}"
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "</div>"
       output << ""
-
       output.join("\n")
     end.join("\n")
   end
@@ -1688,24 +1658,19 @@ module HasMarkdownExtensions
   # excerpt and a featured image. Like every content template, author is off
   # by default; pass `show_author: true` to add it. Subtitle, excerpt, and date
   # default on and can each be turned off. The image shows whenever the item
-  # has one (no toggle).
+  # has one (no toggle), unless an inline `[image]` part places it inside the
+  # body instead.
   #
   # Media indicators (play / headphones for video / audio / podcast posts)
   # are added next to the title by decorate_title — same as every other
   # collection template. No icon overlay on the image.
   def render_full(items, config = {})
-    show_author     = collection_truthy?(config[:show_author])
-    show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
-    show_excerpt    = collection_truthy?(config[:show_excerpt], default: true)
-    show_content    = collection_truthy?(config[:show_content], default: false)
-    read_more       = config[:read_more].to_s.strip.presence
-    show_player     = collection_truthy?(config[:show_player], default: false)
-    show_date       = collection_truthy?(config[:show_date], default: true)
-    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    layout_lines = config[:layout] || default_collection_layout(:full, config)
+    inline_image = layout_lines.any? { |l| l.match?(/\[image\]/i) }
 
     items.map do |item|
       image_url = item.respond_to?(:image) ? item.image : nil
-      has_image = image_url.present?
+      has_image = !inline_image && image_url.present?
       alt = (item.title || "").to_s.gsub('"', "&quot;")
 
       output = []
@@ -1719,35 +1684,7 @@ module HasMarkdownExtensions
 
       output << '  <div class="item-body" markdown="1">'
       output << ""
-
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      if show_subtitle && item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
-      if show_player && (player_html = collection_item_player(item))
-        output << player_html
-        output << ""
-      end
-
-      append_collection_item_body(output, item, show_excerpt: show_excerpt, show_content: show_content, read_more: read_more)
-
-      date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
-      author_str = show_author ? item_author(item) : nil
-      if date_str || author_str
-        parts = []
-        parts << "<span class=\"item-date\">#{date_str}</span>" if date_str
-        parts << "<span class=\"item-author\">#{author_str}</span>" if author_str
-        output << "  #{parts.join(" • ")}"
-        output << "  {: .item-meta}"
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "  </div>"
       output << "</div>"
       output << ""
@@ -1756,18 +1693,156 @@ module HasMarkdownExtensions
     end.join("\n")
   end
 
-  def append_collection_item_body(output, item, show_excerpt:, show_content:, read_more:)
-    has_excerpt = item.respond_to?(:excerpt) && item.excerpt.present?
-    if show_excerpt && has_excerpt
-      output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
-      output << ""
-      if read_more.present? && collection_item_has_page?(item)
-        output << %(<p class="item-read-more"><a href="#{collection_item_permalink(item)}">#{ERB::Util.html_escape(read_more)}</a></p>)
+  # Expresses each feed template's default item structure in the exact same
+  # `[part]` layout syntax that authors can write inline in a collection block.
+  def default_collection_layout(template, config)
+    return [ "[title]", "[subtitle]" ] if template == :links
+
+    show_author   = collection_truthy?(config[:show_author])
+    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
+    show_excerpt  = collection_truthy?(config[:show_excerpt], default: template == :full)
+    show_content  = collection_truthy?(config[:show_content], default: false)
+    show_player   = collection_truthy?(config[:show_player], default: false)
+    show_date     = collection_truthy?(config[:show_date], default: true)
+    read_more     = config[:read_more].to_s.strip.presence
+
+    lines = [ "[title]" ]
+    lines << "[subtitle]" if show_subtitle
+
+    meta_parts = []
+    meta_parts << "[date]" if show_date
+    meta_parts << "[author]" if show_author
+    lines << meta_parts.join(" • ") if meta_parts.any?
+
+    lines << "[player]" if show_player
+    lines << "[excerpt]" if show_excerpt
+    lines << "[content]" if show_content
+    lines << "[read_more]" if read_more && show_excerpt
+    lines
+  end
+
+  # Render a sequence of `[part]` layout lines for one collection item.
+  # Coordinates `[excerpt]`, `[content]`, and `[read_more]` so a mixed feed
+  # (e.g. excerpted podcast episodes + full-body articles/link posts) shows
+  # either `[excerpt]` + `[read_more]` OR `[content]`, never both.
+  def render_collection_item_lines(output, item, layout_lines, config)
+    has_excerpt_part = layout_lines.any? { |l| l.match?(/\[excerpt\]/i) }
+    item_has_excerpt = item.respond_to?(:excerpt) && item.excerpt.present?
+    rendered_content = false
+
+    layout_lines.each do |line|
+      tokens = line.scan(COLLECTION_LAYOUT_PART_RE).flatten.map(&:downcase)
+      next if tokens.empty?
+
+      if tokens.length == 1 && line.strip.match?(/\A\[[a-z_]+\]\z/i)
+        part = tokens.first
+        next if part == "content" && has_excerpt_part && item_has_excerpt
+        next if part == "read_more" && (rendered_content || (has_excerpt_part && !item_has_excerpt))
+
+        html = render_collection_part(part, item, config, standalone: true)
+        next if html.blank?
+
+        rendered_content = true if part == "content"
+        output << html
+        output << ""
+      else
+        html = render_collection_inline_line(line, item, config)
+        next if html.blank?
+
+        output << html
         output << ""
       end
-    elsif show_content && item != self && item.respond_to?(:content) && item.content.to_s.strip.present?
-      output << %(<div class="item-content">#{item.to_html}</div>)
-      output << ""
+    end
+  end
+
+  def render_collection_inline_line(line, item, config)
+    # Split into alternating [literal, part_name, literal, ...]; drop empty
+    # parts along with the separator that connected them to a missing neighbor.
+    segments = []
+    rest = line.strip
+    while (m = rest.match(COLLECTION_LAYOUT_PART_RE))
+      segments << { kind: :sep, text: m.pre_match } unless m.pre_match.empty?
+      segments << { kind: :part, name: m[1].downcase }
+      rest = m.post_match
+    end
+    segments << { kind: :sep, text: rest } unless rest.empty?
+
+    rendered_parts = []
+    pending_sep = nil
+    part_names = []
+
+    segments.each do |seg|
+      if seg[:kind] == :sep
+        pending_sep = seg[:text] if rendered_parts.any?
+      else
+        value = render_collection_part(seg[:name], item, config, standalone: false)
+        next if value.blank?
+
+        rendered_parts << pending_sep if pending_sep
+        rendered_parts << value
+        part_names << seg[:name]
+        pending_sep = nil
+      end
+    end
+
+    return nil if rendered_parts.empty?
+
+    joined = rendered_parts.join
+    if (part_names - %w[date author]).empty?
+      "#{joined}\n{: .item-meta}"
+    else
+      %(<p class="item-line">#{joined}</p>)
+    end
+  end
+
+  def render_collection_part(name, item, config, standalone:)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+
+    case name
+    when "title"
+      title_html = decorate_title(item)
+      if standalone
+        "### [#{title_html}](#{item_path(item)})\n{: .item-title}"
+      else
+        %(<a class="item-title" href="#{item_path(item)}">#{title_html}</a>)
+      end
+    when "subtitle"
+      return nil unless item.respond_to?(:subtitle) && item.subtitle.present?
+
+      standalone ? %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>) : %(<span class="item-subtitle">#{FieldText.html(item.subtitle)}</span>)
+    when "date"
+      date_str = collection_item_date(item, show_date: true, show_link_dates: show_link_dates)
+      return nil unless date_str
+
+      html = %(<span class="item-date">#{date_str}</span>)
+      standalone ? "#{html}\n{: .item-meta}" : html
+    when "author"
+      author_str = item_author(item)
+      return nil unless author_str
+
+      html = %(<span class="item-author">#{author_str}</span>)
+      standalone ? "#{html}\n{: .item-meta}" : html
+    when "player"
+      collection_item_player(item)
+    when "excerpt"
+      return nil unless item.respond_to?(:excerpt) && item.excerpt.present?
+
+      %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
+    when "content"
+      return nil if item == self || !item.respond_to?(:content) || item.content.to_s.strip.empty?
+
+      %(<div class="item-content">#{item.to_html}</div>)
+    when "read_more"
+      return nil unless collection_item_has_page?(item)
+
+      label = config[:read_more].to_s.strip.presence || "Read more »"
+      %(<p class="item-read-more"><a href="#{collection_item_permalink(item)}">#{ERB::Util.html_escape(label)}</a></p>)
+    when "image"
+      image_url = item.respond_to?(:image) ? item.image : nil
+      return nil if image_url.blank?
+
+      alt = (item.title || "").to_s.gsub('"', "&quot;")
+      %(<a class="item-image" href="#{item_path(item)}">#{ResponsiveImageRenderer.render(image_url, alt: alt)}</a>)
     end
   end
 
@@ -1963,27 +2038,16 @@ module HasMarkdownExtensions
     "<dl class=\"glossary-list\">\n#{items_html.join("\n")}\n</dl>"
   end
 
-  def render_links(items)
+  def render_links(items, config = {})
+    layout_lines = config[:layout] || default_collection_layout(:links, config)
+
     items.map do |item|
       output = []
-      output << '<div class="collection-item" markdown="1">'
+      output << %(<div class="#{collection_item_classes(item)}" markdown="1">)
       output << ""
-
-      # Title (linked) with optional lock icon
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      # Subtitle
-      if item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "</div>"
       output << ""
-
       output.join("\n")
     end.join("\n")
   end
@@ -2999,7 +3063,7 @@ module HasMarkdownExtensions
   # `show_active` toggles the current-page `active` class on a menu (see
   # render_menu / LayoutHelper#add_active_nav_class). It's a layout-only
   # option with no builder field, so it lives here rather than in the schema.
-  COLLECTION_EXTRA_KEYS = %w[part scope search show_active].freeze
+  COLLECTION_EXTRA_KEYS = %w[layout part scope search show_active].freeze
 
   # Every option Roe understands, grouped by the block it belongs to. Built from
   # the same schemas that drive the builder modals, so there's no second

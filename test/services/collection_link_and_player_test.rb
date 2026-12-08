@@ -163,4 +163,53 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
   ensure
     full_post&.destroy
   end
+
+  test "default list layout renders date above player and excerpt" do
+    html = render_collection_block("source: posts\ntemplate: list\nshow_player: true\nshow_excerpt: true")
+
+    ep_start = html.index("/posts/episode-one")
+    ep_html = html[ep_start, html.index("/posts/regular-essay") - ep_start]
+    assert_operator ep_html.index("June 02, 2026"), :<, ep_html.index("item-player")
+    assert_operator ep_html.index("item-player"), :<, ep_html.index("Listen to episode one.")
+  end
+
+  test "inline [part] layout lines control order, turn parts on, and group inline meta cleanly" do
+    @article.update!(metadata: @article.metadata.merge("author" => "Ben"))
+    @link_post.update!(metadata: @link_post.metadata.merge("author" => "Ben"))
+
+    html = render_collection_block(<<~YAML.strip)
+      source: posts
+      read_more: show notes »
+
+      [author] · [date]
+      [title]
+      [player]
+      [excerpt]
+      [content]
+      [read_more]
+    YAML
+
+    # Regular essay: author · date appears BEFORE title
+    essay_chunk = html[html.index("Regular Essay") - 250, 500]
+    assert_includes essay_chunk, '<span class="item-author">Ben</span> · <span class="item-date">June 01, 2026</span>'
+    assert_operator essay_chunk.index("Ben"), :<, essay_chunk.index("Regular Essay")
+
+    # Link post has no date by default → orphaned " · " separator is dropped
+    link_chunk = html[0, html.index("Cool External Link")]
+    assert_includes link_chunk, '<span class="item-author">Ben</span>'
+    assert_not_includes link_chunk, "Ben</span> ·"
+
+    # Inline [player] and [excerpt] turned on without show_player/show_excerpt flags
+    assert_includes html, "item-player"
+    assert_includes html, "card-player-bare"
+    assert_includes html, "Listen to episode one."
+    assert_match(%r{<p class="item-read-more"><a href="/posts/episode-one">show notes[[:space:]]»</a></p>}, html)
+  end
+
+  test "inline [part] layout works on links template too" do
+    html = render_collection_block("source: posts\ntemplate: links\n\n[title]\n[excerpt]")
+
+    assert_includes html, "Short essay excerpt."
+    assert_not_includes html, "June 01, 2026"
+  end
 end
