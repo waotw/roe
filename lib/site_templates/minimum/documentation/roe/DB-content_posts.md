@@ -35,6 +35,7 @@ Posts are dated content that appears in feeds and collections. They're the prima
 - Podcast episodes
 - Music tracks
 - Video or audio posts
+- External link posts
 
 Posts are ordered by date (newest first by default) and appear in your RSS/Atom feeds automatically.
 
@@ -49,6 +50,7 @@ Set the `post_type` in your metadata to control how a post is displayed:
 | `music` | Tracks, grouped into releases — see [Music](/documentation/roe/settings-music) |
 | `audio` | Non-podcast audio posts |
 | `video` | Video posts with player |
+| `link` | External link posts — the title links straight to the `link` URL, and dates stay hidden in collections by default |
 
 Changing the post type in the editor reveals different metadata properties. For example, `podcast` shows `episode_number`, `duration`, and `audio` file properties.
 
@@ -71,7 +73,8 @@ status: published
 | Property | Description |
 |-------|-------------|
 | `date` | Publish date with time in `2026-08-25T10:31Z` format. Controls sort order. |
-| `post_type` | `article`, `podcast`, `music`, `audio`, or `video` |
+| `post_type` | `article`, `podcast`, `music`, `audio`, `video`, or `link` |
+| `link` | External URL (for `link` posts) |
 | `author` | Post author (defaults to site author if not set) |
 | `podcast` | Which podcast feed this belongs to (for podcast episodes) |
 | `audio` | Audio file path (for podcast/audio posts) |

@@ -79,7 +79,7 @@ Posts are dated content — blog articles, podcast episodes, audio, and video. I
 | Property | Values | Description |
 |-------|--------|-------------|
 | `date` | `YYYY-MM-DD` | Publish date. Controls sort order in collections and feeds. Required for published posts. |
-| `post_type` | `article` `podcast` `music` `audio` `video` | Controls the post layout and which extra properties appear. Defaults to `article`. |
+| `post_type` | `article` `podcast` `music` `audio` `video` `link` | Controls the post layout and which extra properties appear. Defaults to `article`. |
 | `author` | Any text | Post author. Defaults to the site-wide author if not set. |
 
 ### Audience (when Members is enabled)
@@ -161,6 +161,14 @@ A track, grouped into a release. Needs the Music feature on — see [Settings �
 | `guid` | — | Unique track identifier. **Set automatically — do not edit.** |
 
 ==Note:== Published tracks get a locked `guid` for the same reason podcast episodes do. A release can be published as a podcast feed, since podcast apps use it to track which episodes a listener has already downloaded.
+
+### `link`
+
+An external link post. In collections, its title links straight to the `link` URL and its date is hidden by default (while still using `date` for chronological sorting). Adds:
+
+| Property | Required | Description |
+|-------|----------|-------------|
+| `link` | Yes | External URL this post links to (e.g., `https://example.com`). |
 
 ---
 

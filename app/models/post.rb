@@ -165,6 +165,17 @@ class Post < ApplicationRecord
       ],
       scaffold: [ :content ],
       create_fields: %w[video]
+    },
+    link: {
+      label: "Link",
+      description: "External link post — title links straight to the URL",
+      icon: "🔗",
+      metadata_fields: [
+        { name: "link", type: :text, required: true, label: "Link URL",
+          hint: "External URL this post links to (e.g., https://example.com)" }
+      ],
+      scaffold: [ :content ],
+      create_fields: %w[link]
     }
   }.freeze
 
@@ -385,7 +396,18 @@ class Post < ApplicationRecord
 
   # Additional post-specific scopes
   scope :by_type, ->(post_type) {
-    where("json_extract(metadata, '$.post_type') = ?", post_type)
+    if post_type.to_s == "article"
+      where("COALESCE(json_extract(metadata, '$.post_type'), 'article') = ?", "article")
+    else
+      where("json_extract(metadata, '$.post_type') = ?", post_type)
+    end
+  }
+  scope :by_types, ->(post_types) {
+    types = Array(post_types).map(&:to_s)
+    where("COALESCE(json_extract(metadata, '$.post_type'), 'article') IN (?)", types)
+  }
+  scope :excluding_type, ->(post_type) {
+    where("COALESCE(json_extract(metadata, '$.post_type'), 'article') != ?", post_type.to_s)
   }
 
   scope :regular_posts, -> {
@@ -714,6 +736,14 @@ class Post < ApplicationRecord
 
   def post_type
     metadata["post_type"] || "article"  # Default to article if not specified
+  end
+
+  def link
+    metadata["link"].to_s.strip.presence
+  end
+
+  def link_post?
+    post_type == "link"
   end
 
   def self.required_fields_for_type(post_type)

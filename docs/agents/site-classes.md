@@ -159,6 +159,7 @@ the source. "new" means not in v0.4.1.
 | `collection-grid-3` | 0.4.1 | `(dynamic)` | ✓ | ✓ | 2 | /documentation-all |
 | `collection-header` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1070` | ✓ | ✓ | 3 | / |
 | `collection-item` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:145` | ✓ | ✓ | 29 | / |
+| `collection-item-link` | new | `app/models/concerns/has_markdown_extensions.rb:1756` |  |  |  | link posts in collections |
 | `collection-menu` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1899` | ✓ | ✓ | 118 | / |
 | `collection-menu-horizontal` | 0.4.1 | `(dynamic)` | ✓ | ✓ | 118 | / |
 | `collection-menu-item` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1883` | ✓ | ✓ | 118 | / |
@@ -277,6 +278,7 @@ the source. "new" means not in v0.4.1.
 | `item-excerpt` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1662` | ✓ | ✓ | 5 | /admin/themes/reference/collections |
 | `item-image` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1641` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
 | `item-meta` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1606` | ✓ | ✓ | 15 | / |
+| `item-player` | new | `app/models/concerns/has_markdown_extensions.rb:1771` |  |  |  | inline player in collections (`show_player: true`) |
 | `item-subtitle` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1594` | ✓ | ✓ | 18 | / |
 | `item-title` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1420` | ✓ | ✓ | 31 | / |
 | `large-card-excerpt-link` | 0.4.1 | `app/views/cards/_post_link_large.html.erb:35` | ✓ | ✓ | 5 | /admin/themes/reference/cards |

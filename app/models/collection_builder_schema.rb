@@ -143,12 +143,20 @@ module CollectionBuilderSchema
       depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
 
     { key: "show_date", type: :boolean, label: "Show date",
-      hint: "Show each item's date. On by default.",
+      hint: "Show each item's date. On by default (hidden on link posts unless Show link dates is on).",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
+
+    { key: "show_link_dates", type: :boolean, label: "Show link dates",
+      hint: "Show dates on link posts. Off by default (link posts still sort by date).",
       depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
 
     { key: "show_excerpt", type: :boolean, label: "Show excerpt",
-      hint: "Show each item's excerpt. On by default. Full template only.",
-      depends_on: { field: "template", value: "full" } },
+      hint: "Show each item's excerpt. Off by default for list; on for full.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "show_player", type: :boolean, label: "Show player",
+      hint: "Show each item's audio or video player inline when present. Off by default.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
 
     { key: "show_more", type: :boolean, label: "\"View all\" link",
       hint: "Add a link to the full listing below the collection. Posts only.",

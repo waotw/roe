@@ -166,7 +166,8 @@ module ContentMetadataSchema
         required: SiteFeature.newsletters_enabled?
       },
 
-      # Media fields — required flag comes from Post::POST_TYPES for the current type
+      # Media & link fields — required flag comes from Post::POST_TYPES for the current type
+      "link" => { type: :text, label: "link", hint: "External URL this post links to (e.g., https://example.com)", required: required_for_type.call("link") },
       "audio" => { type: :text, label: "audio", hint: "Example: /media/audio/audio-file.mp3", required: required_for_type.call("audio") },
       "video" => { type: :text, label: "video", hint: "Example: /media/video/video-file.mp4, or a YouTube link", required: required_for_type.call("video") },
       # Editable either way: with auto duration on, Roe replaces it on save

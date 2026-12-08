@@ -44,7 +44,7 @@ You won't need most of these. Start with a bare block and add options only as yo
 | [`collection`](#build-a-menu-in-your-header-footer-or-sidebar) | No       | Comma-separated names; gathers content tagged with a matching `collection:` field |
 | `category`                                      | No       | Filter products by category                                                       |
 | `podcast`                                       | No       | Filter posts by podcast key/name                                                  |
-| `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`,`audio`, `video` or `all`     |
+| `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`, `audio`, `video`, `link`, or `all`. Comma-separated; prefix with `-` to exclude (e.g. `post_type: -link`) |
 | [`related`](#show-related-content)              | No       | `true` shows items linked via frontmatter `related:`                              |
 | `show_unlisted`                                 | No       | `true` includes unlisted posts or pages                                           |
 
@@ -78,12 +78,14 @@ The [`menu`](#build-a-menu-in-your-header-footer-or-sidebar) template is the one
 | `limit`          | No       | Number or `all` — defaults to [collection config](/admin/configs/collections/edit) or 10                             |
 | `offset`         | No       | Skip first `N` items, e.g., `offset: 10`                                                                             |
 | `heading`        | No       | Section heading above collection                                                                                     |
-| `show_author`    | No       | `true` = show author name                                                                                            |
-| `show_date`      | No       | `true` = show date                                                                                                   |
-| `show_subtitle`  | No       | `true` = show subtitle                                                                                               |
-| `show_excerpt`   | No       | `true` = show excerpt                                                                                                |
-| `show_more`      | No       | `true` = Add "View all" link to full [collection pagination](/documentation/roe/collections_pagination) (posts only) |
-| `show_more_text` | No       | Custom text for `show_more link` (default "View all")                                                                |
+| `show_author`     | No       | `true` = show author name                                                                                              |
+| `show_date`       | No       | `true` = show date (hidden on `link` posts unless `show_link_dates: true`)                                             |
+| `show_link_dates` | No       | `true` = show dates on `link` posts (off by default; link posts still sort by date)                                    |
+| `show_subtitle`   | No       | `true` = show subtitle                                                                                                 |
+| `show_excerpt`    | No       | `true` = show excerpt (`list` defaults off; `full` defaults on)                                                        |
+| `show_player`     | No       | `true` = show each item's audio or video player inline when present (`list` and `full`; off by default)                |
+| `show_more`       | No       | `true` = Add "View all" link to full [collection pagination](/documentation/roe/collections_pagination) (posts only)   |
+| `show_more_text`  | No       | Custom text for `show_more link` (default "View all")                                                                  |
 
 ### Products
 

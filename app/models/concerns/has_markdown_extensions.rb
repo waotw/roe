@@ -1622,13 +1622,16 @@ module HasMarkdownExtensions
   end
 
   def render_list(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
-    show_date     = collection_truthy?(config[:show_date], default: true)
+    show_author     = collection_truthy?(config[:show_author])
+    show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
+    show_excerpt    = collection_truthy?(config[:show_excerpt], default: false)
+    show_player     = collection_truthy?(config[:show_player], default: false)
+    show_date       = collection_truthy?(config[:show_date], default: true)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
 
     items.map do |item|
       output = []
-      output << '<div class="collection-item" markdown="1">'
+      output << %(<div class="#{collection_item_classes(item)}" markdown="1">)
       output << ""
 
       # Title (linked) with optional lock icon
@@ -1643,8 +1646,20 @@ module HasMarkdownExtensions
         output << ""
       end
 
+      # Inline audio/video player
+      if show_player && (player_html = collection_item_player(item))
+        output << player_html
+        output << ""
+      end
+
+      # Excerpt
+      if show_excerpt && item.respond_to?(:excerpt) && item.excerpt.present?
+        output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
+        output << ""
+      end
+
       # Meta row: date, optionally with " • author" appended
-      date_str = show_date ? item_date(item) : nil
+      date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
       author_str = show_author ? item_author(item) : nil
       if date_str || author_str
         parts = []
@@ -1672,10 +1687,12 @@ module HasMarkdownExtensions
   # are added next to the title by decorate_title — same as every other
   # collection template. No icon overlay on the image.
   def render_full(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
-    show_excerpt  = collection_truthy?(config[:show_excerpt], default: true)
-    show_date     = collection_truthy?(config[:show_date], default: true)
+    show_author     = collection_truthy?(config[:show_author])
+    show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
+    show_excerpt    = collection_truthy?(config[:show_excerpt], default: true)
+    show_player     = collection_truthy?(config[:show_player], default: false)
+    show_date       = collection_truthy?(config[:show_date], default: true)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
 
     items.map do |item|
       image_url = item.respond_to?(:image) ? item.image : nil
@@ -1683,7 +1700,7 @@ module HasMarkdownExtensions
       alt = (item.title || "").to_s.gsub('"', "&quot;")
 
       output = []
-      output << '<div class="collection-item">'
+      output << %(<div class="#{collection_item_classes(item)}">)
 
       if has_image
         output << %Q(  <a class="item-image" href="#{item_path(item)}">)
@@ -1704,12 +1721,17 @@ module HasMarkdownExtensions
         output << ""
       end
 
+      if show_player && (player_html = collection_item_player(item))
+        output << player_html
+        output << ""
+      end
+
       if show_excerpt && item.respond_to?(:excerpt) && item.excerpt.present?
         output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
         output << ""
       end
 
-      date_str = show_date ? item_date(item) : nil
+      date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
       author_str = show_author ? item_author(item) : nil
       if date_str || author_str
         parts = []
@@ -1726,6 +1748,27 @@ module HasMarkdownExtensions
 
       output.join("\n")
     end.join("\n")
+  end
+
+  def collection_item_classes(item)
+    classes = [ "collection-item" ]
+    if item.respond_to?(:link_post?) && item.link_post?
+      classes << "collection-item-link" << "post-type-link"
+    end
+    classes.join(" ")
+  end
+
+  def collection_item_date(item, show_date:, show_link_dates: false)
+    return nil unless show_date
+    return nil if item.respond_to?(:link_post?) && item.link_post? && !show_link_dates
+
+    item_date(item)
+  end
+
+  def collection_item_player(item)
+    return nil unless item.respond_to?(:template_player_kind) && item.template_player_kind.present?
+
+    %(<div class="item-player">#{item.template_player_card_html}</div>)
   end
 
   # Returns :play / :headphones / nil based on post type and media fields.
@@ -1822,12 +1865,13 @@ module HasMarkdownExtensions
   end
 
   def render_compact(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_date     = collection_truthy?(config[:show_date], default: true)
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: false)
+    show_author     = collection_truthy?(config[:show_author])
+    show_date       = collection_truthy?(config[:show_date], default: true)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    show_subtitle   = collection_truthy?(config[:show_subtitle], default: false)
 
     items_html = items.map do |item|
-      date_str   = show_date ? item_date(item) : nil
+      date_str   = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
       author_str = show_author ? item_author(item) : nil
 
       # Subtitle: explicit config override > item's subtitle field
@@ -2593,6 +2637,8 @@ module HasMarkdownExtensions
 
   def item_path(item)
     if item.is_a?(Post)
+      return item.link if item.link_post? && item.link.present?
+
       "/posts/#{item.url_name}"
     elsif item.is_a?(Documentation)
       item.public_url
