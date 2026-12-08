@@ -94,9 +94,11 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
     assert_includes html, "June 05, 2026"
   end
 
-  test "post_type: -link excludes link posts while keeping articles and media posts" do
+  test "post_type: -link excludes link posts while keeping articles and media posts, with no dev warning" do
+    @host_page.define_singleton_method(:show_block_warnings?) { true }
     html = render_collection_block("source: posts\npost_type: -link\ntemplate: list")
 
+    assert_not_includes html, "Unknown post_type"
     assert_not_includes html, "Cool External Link"
     assert_includes html, "Regular Essay"
     assert_includes html, "/posts/demo-video"

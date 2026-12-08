@@ -1278,14 +1278,17 @@ module HasMarkdownExtensions
       end
     end
 
-    # Validate post_type in dev — catches typos like 'articles' instead of 'article'
+    # Validate post_type in dev — catches typos like 'articles' or '-links'
     if show_block_warnings? && post_type.present? && source == "posts"
       valid_types = Post.post_type_options
-      unless valid_types.include?(post_type)
+      unknown = post_type.to_s.split(",").map(&:strip).reject(&:empty?).reject { |t| t == "all" }
+                         .map { |t| t.delete_prefix("-") }
+                         .reject { |t| valid_types.include?(t) }
+      if unknown.any?
         return [ [], 0, dev_warning(
           "Unknown post_type",
-          "'#{post_type}' is not a recognised post type.",
-          "Valid types: #{valid_types.join(', ')}"
+          "'#{unknown.first}' is not a recognised post type.",
+          "Valid types: #{valid_types.join(', ')} (prefix with '-' to exclude)"
         ) ]
       end
     end
