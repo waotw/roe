@@ -112,14 +112,55 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
     assert_includes with_excerpt, "Why this link is worth reading."
   end
 
-  test "show_player: true renders inline audio and video players on list collections" do
+  test "show_player: true renders bare inline audio and video players on list collections" do
     without_player = render_collection_block("source: posts\ntemplate: list")
     assert_not_includes without_player, "item-player"
 
     with_player = render_collection_block("source: posts\ntemplate: list\nshow_player: true")
     assert_includes with_player, "item-player"
+    assert_includes with_player, "card-player-bare"
     assert_includes with_player, "youtube-nocookie.com/embed/dQw4w9WgXcQ"
     assert_includes with_player, 'loading="lazy"'
     assert_includes with_player, "/media/audio/ep1.mp3"
+    # Bare player omits title bar, artwork, and prev/next controls
+    assert_not_includes with_player, "player-now"
+    assert_not_includes with_player, "player-prev"
+    assert_not_includes with_player, "player-next"
+    assert_not_includes with_player, "player-figure"
+  end
+
+  test "read_more adds a permalink below excerpts and skips bodyless link posts" do
+    html = render_collection_block("source: posts\ntemplate: list\nshow_excerpt: true\nread_more: show notes »")
+
+    assert_match(%r{<p class="item-read-more"><a href="/posts/episode-one">show notes[[:space:]]»</a></p>}, html)
+    assert_match(%r{<p class="item-read-more"><a href="/posts/regular-essay">show notes[[:space:]]»</a></p>}, html)
+    assert_not_includes html, 'href="/posts/cool-link"'
+  end
+
+  test "show_content renders full body inline when a post has no excerpt, while excerpted posts show excerpt + read_more" do
+    full_post = Post.create!(
+      file_path: "posts/full-essay.md",
+      metadata: {
+        "title" => "Full Essay",
+        "url_name" => "full-essay",
+        "status" => "published",
+        "date" => "2026-06-04"
+      },
+      content: "Full inline **body** paragraph."
+    )
+
+    html = render_collection_block("source: posts\ntemplate: list\nshow_excerpt: true\nshow_content: true\nread_more: show notes »")
+
+    # No excerpt → full body rendered inline, no read_more link
+    assert_includes html, '<div class="item-content">'
+    assert_includes html, "Full inline <strong>body</strong> paragraph."
+    assert_not_includes html, '<p class="item-read-more"><a href="/posts/full-essay">'
+
+    # Has excerpt → excerpt + read_more link, not full body
+    assert_includes html, "Short essay excerpt."
+    assert_match(%r{<p class="item-read-more"><a href="/posts/regular-essay">show notes[[:space:]]»</a></p>}, html)
+    assert_not_includes html, "Body of essay."
+  ensure
+    full_post&.destroy
   end
 end

@@ -325,6 +325,14 @@ module HasMarkdownExtensions
     render_player_card(config).html_safe
   end
 
+  # Bare player for inline collection items (`show_player: true`): just the
+  # audio transport or video player, with no title bar, artwork, or prev/next.
+  def collection_player_card_html
+    config = { type: "player", bare: true }
+    config[:video] = video.to_s.strip if respond_to?(:template_player_kind) && template_player_kind == :video
+    render_player_card(config).html_safe
+  end
+
   # A music or podcast page's player (`release:` / `podcast:`): the card with
   # nothing of its own to play, which plays the playlist after it on the
   # page. Empty when the theme can't draw the player; each track then plays
@@ -1625,6 +1633,8 @@ module HasMarkdownExtensions
     show_author     = collection_truthy?(config[:show_author])
     show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
     show_excerpt    = collection_truthy?(config[:show_excerpt], default: false)
+    show_content    = collection_truthy?(config[:show_content], default: false)
+    read_more       = config[:read_more].to_s.strip.presence
     show_player     = collection_truthy?(config[:show_player], default: false)
     show_date       = collection_truthy?(config[:show_date], default: true)
     show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
@@ -1646,17 +1656,14 @@ module HasMarkdownExtensions
         output << ""
       end
 
-      # Inline audio/video player
+      # Inline audio/video player (bare)
       if show_player && (player_html = collection_item_player(item))
         output << player_html
         output << ""
       end
 
-      # Excerpt
-      if show_excerpt && item.respond_to?(:excerpt) && item.excerpt.present?
-        output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
-        output << ""
-      end
+      # Excerpt (+ optional read-more link) or inline full body
+      append_collection_item_body(output, item, show_excerpt: show_excerpt, show_content: show_content, read_more: read_more)
 
       # Meta row: date, optionally with " • author" appended
       date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
@@ -1690,6 +1697,8 @@ module HasMarkdownExtensions
     show_author     = collection_truthy?(config[:show_author])
     show_subtitle   = collection_truthy?(config[:show_subtitle], default: true)
     show_excerpt    = collection_truthy?(config[:show_excerpt], default: true)
+    show_content    = collection_truthy?(config[:show_content], default: false)
+    read_more       = config[:read_more].to_s.strip.presence
     show_player     = collection_truthy?(config[:show_player], default: false)
     show_date       = collection_truthy?(config[:show_date], default: true)
     show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
@@ -1726,10 +1735,7 @@ module HasMarkdownExtensions
         output << ""
       end
 
-      if show_excerpt && item.respond_to?(:excerpt) && item.excerpt.present?
-        output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
-        output << ""
-      end
+      append_collection_item_body(output, item, show_excerpt: show_excerpt, show_content: show_content, read_more: read_more)
 
       date_str = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
       author_str = show_author ? item_author(item) : nil
@@ -1750,6 +1756,31 @@ module HasMarkdownExtensions
     end.join("\n")
   end
 
+  def append_collection_item_body(output, item, show_excerpt:, show_content:, read_more:)
+    has_excerpt = item.respond_to?(:excerpt) && item.excerpt.present?
+    if show_excerpt && has_excerpt
+      output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
+      output << ""
+      if read_more.present? && collection_item_has_page?(item)
+        output << %(<p class="item-read-more"><a href="#{collection_item_permalink(item)}">#{ERB::Util.html_escape(read_more)}</a></p>)
+        output << ""
+      end
+    elsif show_content && item != self && item.respond_to?(:content) && item.content.to_s.strip.present?
+      output << %(<div class="item-content">#{item.to_html}</div>)
+      output << ""
+    end
+  end
+
+  def collection_item_has_page?(item)
+    !(item.respond_to?(:link_post?) && item.link_post? && item.content.to_s.strip.empty?)
+  end
+
+  def collection_item_permalink(item)
+    return "/posts/#{item.url_name}" if item.is_a?(Post)
+
+    item_path(item)
+  end
+
   def collection_item_classes(item)
     classes = [ "collection-item" ]
     if item.respond_to?(:link_post?) && item.link_post?
@@ -1768,7 +1799,7 @@ module HasMarkdownExtensions
   def collection_item_player(item)
     return nil unless item.respond_to?(:template_player_kind) && item.template_player_kind.present?
 
-    %(<div class="item-player">#{item.template_player_card_html}</div>)
+    %(<div class="item-player">#{item.collection_player_card_html}</div>)
   end
 
   # Returns :play / :headphones / nil based on post type and media fields.
@@ -2136,6 +2167,7 @@ module HasMarkdownExtensions
   # is a `playlist` collection the transport adopts: the first one after it on
   # the page, else the first on the page.
   def render_player_card(config, preview: false)
+    bare = config[:bare] == true
     # A card naming only a video plays that video, not the post's audio.
     own_audio = config[:video].blank? && respond_to?(:audio) ? audio.to_s.strip.presence : nil
     audio_src = config[:audio].presence || own_audio
@@ -2150,6 +2182,8 @@ module HasMarkdownExtensions
         partial: "shared/video_player",
         locals: { src: video_src, label: label, extra_class: "player-video" }
       )
+      return %Q(<div class="card-player card-player-video card-player-bare">#{video}</div>) if bare
+
       return %Q(<div class="card-player card-player-video">#{video}#{player_duration_html(config)}#{player_extras_html(config)}</div>)
     end
 
@@ -2174,6 +2208,13 @@ module HasMarkdownExtensions
     # each play by themselves.
     unless PlayerThemeCheck.styled?
       return "" if audio_src.blank?
+      if bare
+        return <<~HTML
+          <div class="card-player card-player-plain card-player-bare">
+            <audio class="player-native" controls preload="metadata">#{sources_html}</audio>
+          </div>
+        HTML
+      end
       return <<~HTML
         <div class="card-player card-player-plain">
           <div class="player-now">#{player_episode_label_html(config)}<span class="player-now-title">#{title_html}</span></div>
@@ -2181,6 +2222,29 @@ module HasMarkdownExtensions
           #{player_duration_html(config)}
           #{player_chapters_html(config)}
           #{player_extras_html(config)}
+        </div>
+      HTML
+    end
+
+    if bare
+      return "" if audio_src.blank?
+      return <<~HTML
+        <div class="card-player card-player-bare" data-player="audio" data-player-skip="15"#{member_upgrade_value}>
+          <div class="player-body">
+            <div class="player-main">
+              <audio class="player-native" data-player-part="media" controls preload="metadata">#{sources_html}</audio>
+              <div class="player-transport" data-player-ui hidden>
+                <button type="button" class="player-toggle" data-player-part="play" data-playing="false" aria-label="Play"></button>
+                <span class="player-time player-time-current" data-player-part="current">0:00</span>
+                <div class="player-progress" data-player-part="progress" role="slider" aria-label="Seek" tabindex="0">
+                  <div class="player-progress-fill" data-player-part="fill"></div>
+                  <div class="player-progress-handle" data-player-part="handle"></div>
+                </div>
+                <span class="player-time player-time-duration" data-player-part="duration">0:00</span>
+                <button type="button" class="player-speed" data-player-part="speed" aria-label="Playback speed">1×</button>
+              </div>
+            </div>
+          </div>
         </div>
       HTML
     end

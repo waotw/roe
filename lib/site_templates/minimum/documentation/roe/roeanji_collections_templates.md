@@ -33,8 +33,9 @@ The `list` template looks like the feed on most blogs and newsletters. Each item
 
 - `title`
 - `subtitle` — on by default; `show_subtitle: false` to hide it
-- `player` — off by default; `show_player: true` shows audio or video players inline for posts that have one
-- `excerpt` — off by default; `show_excerpt: true` to show it
+- `player` — off by default; `show_player: true` shows a bare audio or video player inline for posts that have one
+- `excerpt` — off by default; `show_excerpt: true` to show it (add `read_more: show notes »` to link to the post page below the excerpt)
+- `content` — off by default; `show_content: true` renders the full post body inline for items without an `excerpt`
 - `date` — on by default; `show_date: false` to hide it (hidden on `link` posts unless `show_link_dates: true`)
 - `author` — off by default; `show_author: true` to show it
 
@@ -57,8 +58,9 @@ The `full` template adds an image and an excerpt to the feed. Each item shows:
 - `image` — whenever the item has one
 - `title`
 - `subtitle` — on by default; `show_subtitle: false` to hide it
-- `player` — off by default; `show_player: true` shows audio or video players inline for posts that have one
-- `excerpt` — on by default; `show_excerpt: false` to hide it
+- `player` — off by default; `show_player: true` shows a bare audio or video player inline for posts that have one
+- `excerpt` — on by default; `show_excerpt: false` to hide it (add `read_more: Read more »` to link to the post page below the excerpt)
+- `content` — off by default; `show_content: true` renders the full post body inline for items without an `excerpt`
 - `date` — on by default; `show_date: false` to hide it (hidden on `link` posts unless `show_link_dates: true`)
 - `author` — off by default; `show_author: true` to show it
 

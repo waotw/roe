@@ -274,11 +274,13 @@ the source. "new" means not in v0.4.1.
 | `is-unavailable` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:2488` |  |  | 0 |  |
 | `item-author` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1604` | ✓ | ✓ | 6 | /blog |
 | `item-body` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1646` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
+| `item-content` | new | `app/models/concerns/has_markdown_extensions.rb:1769` |  |  |  | inline full body in collections (`show_content: true`) |
 | `item-date` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1603` | ✓ | ✓ | 17 | / |
 | `item-excerpt` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1662` | ✓ | ✓ | 5 | /admin/themes/reference/collections |
 | `item-image` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1641` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
 | `item-meta` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1606` | ✓ | ✓ | 15 | / |
-| `item-player` | new | `app/models/concerns/has_markdown_extensions.rb:1771` |  |  |  | inline player in collections (`show_player: true`) |
+| `item-player` | new | `app/models/concerns/has_markdown_extensions.rb:1802` |  |  |  | bare inline player in collections (`show_player: true`) |
+| `item-read-more` | new | `app/models/concerns/has_markdown_extensions.rb:1765` |  |  |  | read-more link below excerpt (`read_more:`) |
 | `item-subtitle` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1594` | ✓ | ✓ | 18 | / |
 | `item-title` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1420` | ✓ | ✓ | 31 | / |
 | `large-card-excerpt-link` | 0.4.1 | `app/views/cards/_post_link_large.html.erb:35` | ✓ | ✓ | 5 | /admin/themes/reference/cards |

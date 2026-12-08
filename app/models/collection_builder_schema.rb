@@ -154,8 +154,16 @@ module CollectionBuilderSchema
       hint: "Show each item's excerpt. Off by default for list; on for full.",
       depends_on: { field: "template", in: [ "", "list", "full" ] } },
 
+    { key: "show_content", type: :boolean, label: "Show full content",
+      hint: "Show each item's full body inline when it has no excerpt. Off by default.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "read_more", type: :text, label: "Read more link",
+      hint: "Optional link text below each excerpt (e.g. \"Read more »\" or \"show notes »\"). Links to the post page.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
     { key: "show_player", type: :boolean, label: "Show player",
-      hint: "Show each item's audio or video player inline when present. Off by default.",
+      hint: "Show each item's bare audio or video player inline when present. Off by default.",
       depends_on: { field: "template", in: [ "", "list", "full" ] } },
 
     { key: "show_more", type: :boolean, label: "\"View all\" link",
