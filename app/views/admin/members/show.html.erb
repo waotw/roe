@@ -72,21 +72,10 @@
           </div>
         <% end %>
 
-        <%# Both tokens are regenerated when an account is deleted, so what's
-            stored belongs to nobody and can't sign anyone in. Showing it just
-            invites the question of whose it is. %>
+        <%# Media token is regenerated when an account is deleted, so what's
+            stored belongs to nobody. Raw access_token is an internal salt for
+            signed single-use sign-in links and is never shown directly. %>
         <% unless @member.anonymized? %>
-        <div class="sm:col-span-2">
-          <dt class="text-sm font-medium text-gray-500 uppercase">Access Token</dt>
-          <dd class="mt-1 text-sm text-gray-900 font-mono bg-gray-50 p-2 border border-gray-200 rounded-xs break-all">
-            <%= @member.access_token %>
-          </dd>
-          <p class="mt-1 text-xs text-gray-500 font-sans">
-            <mark>Signs this member in.</mark> It's the magic-link token — treat it like a password
-            and keep it out of anything shareable.
-          </p>
-        </div>
-
         <div class="sm:col-span-2">
           <dt class="text-sm font-medium text-gray-500 uppercase">Media Token</dt>
           <dd class="mt-1 text-sm text-gray-900 font-mono bg-gray-50 p-2 border border-gray-200 rounded-xs break-all">
@@ -203,6 +192,57 @@
 
           <% end %>
         </div>
+
+        <!-- Sign-in link & reset -->
+        <% unless @member.anonymized? %>
+          <% if @member.active? %>
+            <div class="border-t border-gray-200 pt-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <h4 class="text-sm font-medium text-gray-900">Sign-in Link</h4>
+                  <p class="text-sm text-gray-500 font-sans">
+                    Creates a single-use sign-in link valid for 7 days. Useful if they can't get email or you're handing over access directly.
+                  </p>
+                </div>
+                <%= button_to "Create Sign-in Link", create_sign_in_link_admin_member_path(@member),
+                    method: :post,
+                    data: { test: "member-create-sign-in-link" },
+                    class: "inline-flex items-center uppercase text-sm px-3 py-2 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs whitespace-nowrap cursor-pointer" %>
+              </div>
+              <% if flash[:sign_in_link].present? %>
+                <div class="mt-3 flex items-center gap-2 bg-gray-50 border border-gray-300 p-2 rounded-xs"
+                     data-controller="clipboard"
+                     data-clipboard-success-label-value="Copied"
+                     data-test="member-sign-in-link-box">
+                  <input type="text" readonly value="<%= flash[:sign_in_link] %>"
+                         class="flex-1 bg-transparent font-mono text-xs text-gray-900 focus:outline-none select-all"
+                         data-clipboard-target="source"
+                         data-test="member-sign-in-link-input">
+                  <button type="button"
+                          data-clipboard-target="trigger"
+                          data-action="click->clipboard#copy"
+                          class="uppercase text-xs px-2 py-1 border border-gray-800 bg-white hover:bg-gray-100 font-mono rounded-xs cursor-pointer">
+                    Copy
+                  </button>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="flex items-center justify-between border-t border-gray-200 pt-4 gap-4">
+            <div>
+              <h4 class="text-sm font-medium text-gray-900">Reset Sign-in</h4>
+              <p class="text-sm text-gray-500 font-sans">
+                Cancels any outstanding sign-in links for this member. Unsubscribe links and private feed URLs keep working.
+              </p>
+            </div>
+            <%= button_to "Reset Sign-in", reset_sign_in_admin_member_path(@member),
+                method: :patch,
+                data: { test: "member-reset-sign-in" },
+                class: "inline-flex items-center uppercase text-sm px-3 py-2 border border-gray-800 bg-white hover:bg-gray-100 font-mono rounded-xs whitespace-nowrap cursor-pointer",
+                form: { data: { turbo_confirm: "Cancel all outstanding sign-in links for this member?" } } %>
+          </div>
+        <% end %>
 
         <!-- Delete -->
         <%# What this button does depends on the member, so it has to say which.

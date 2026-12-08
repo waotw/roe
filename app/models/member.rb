@@ -26,8 +26,23 @@ class Member < ApplicationRecord
   # Password authentication (only for paid tier)
   has_secure_password validations: false
 
-  # Auto-generate access token on create
-  # has_secure_token :access_token
+  # Single-use magic link (24 hours). Bound to `access_token` so signing in
+  # (which rotates `access_token`) or an admin reset immediately invalidates
+  # every previously issued sign-in link.
+  generates_token_for :sign_in, expires_in: 24.hours do
+    access_token
+  end
+
+  # Admin-generated single-use sign-in link (valid 7 days — e.g. helping a
+  # member or granting access when email is off). Bound to `access_token` so
+  # using it or resetting sign-in invalidates it too.
+  generates_token_for :admin_sign_in, expires_in: 7.days do
+    access_token
+  end
+
+  # Dedicated newsletter unsubscribe token (no expiry). Purpose-scoped so it
+  # can never be swapped into /signin/:token to sign a member in.
+  generates_token_for :unsubscribe
 
   # Validations
   validates :email, presence: true,
@@ -94,7 +109,30 @@ class Member < ApplicationRecord
   before_create :ensure_media_token
 
   def regenerate_token!
-    update!(access_token: self.class.generate_password)
+    update!(access_token: SecureRandom.urlsafe_base64(32))
+  end
+
+  def generate_sign_in_token
+    generate_token_for(:sign_in)
+  end
+
+  def generate_admin_sign_in_token
+    generate_token_for(:admin_sign_in)
+  end
+
+  def self.find_by_sign_in_token(token)
+    return nil if token.blank?
+
+    find_by_token_for(:sign_in, token) || find_by_token_for(:admin_sign_in, token)
+  end
+
+  # Accepts the dedicated signed :unsubscribe token, with a read-only legacy
+  # fallback to the old raw access_token so unsubscribe links in newsletters
+  # sent before this change keep working (to unsubscribe only — never sign-in).
+  def self.find_by_unsubscribe_token(token)
+    return nil if token.blank?
+
+    find_by_token_for(:unsubscribe, token) || find_by(access_token: token)
   end
 
   # Placeholder identity for a deleted account. `.invalid` is reserved by
@@ -286,9 +324,7 @@ class Member < ApplicationRecord
   end
 
   def generate_unsubscribe_token
-    self.access_token ||= generate_memorable_token
-    save if changed?
-    access_token
+    generate_token_for(:unsubscribe)
   end
 
   # Instance methods
@@ -509,7 +545,7 @@ class Member < ApplicationRecord
   def format_money(cents, currency) = MemberPayments.money(cents, currency)
 
   def generate_memorable_token
-    self.access_token ||= self.class.generate_password
+    self.access_token ||= SecureRandom.urlsafe_base64(32)
   end
 
   def set_subscribed_at

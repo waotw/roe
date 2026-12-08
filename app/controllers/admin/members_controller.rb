@@ -2,7 +2,8 @@ module Admin
   class MembersController < Admin::BaseController
     before_action :set_member, only: [ :show, :edit, :update, :destroy,
                                        :upgrade_to_paid, :downgrade_to_free,
-                                       :cancel_membership, :reactivate_membership ]
+                                       :cancel_membership, :reactivate_membership,
+                                       :create_sign_in_link, :reset_sign_in ]
 
     # A deleted account is a record, not a member. There's no one left to
     # upgrade, bill or sign in, and editing it would put a name and address
@@ -12,7 +13,8 @@ module Admin
     # since a hidden button is still a reachable URL.
     before_action :reject_deleted_account, only: [ :edit, :update, :destroy,
                                                    :upgrade_to_paid, :downgrade_to_free,
-                                                   :cancel_membership, :reactivate_membership ]
+                                                   :cancel_membership, :reactivate_membership,
+                                                   :create_sign_in_link, :reset_sign_in ]
 
     def index
       @members = Member.order(created_at: :desc)
@@ -129,6 +131,24 @@ module Admin
     def reactivate_membership
       @member.reactivate!
       redirect_to admin_member_path(@member), notice: "Membership reactivated"
+    end
+
+    # Generate a single-use sign-in link valid for 7 days (replaces copying raw
+    # access_token, which no longer signs anyone in).
+    def create_sign_in_link
+      unless @member.active?
+        return redirect_to admin_member_path(@member), alert: "Only active members can receive a sign-in link."
+      end
+
+      link = token_signin_url(@member.generate_admin_sign_in_token, host: request.base_url)
+      flash[:sign_in_link] = link
+      redirect_to admin_member_path(@member), notice: "Single-use sign-in link created (valid for 7 days)."
+    end
+
+    # Invalidate every outstanding sign-in link for this member.
+    def reset_sign_in
+      @member.regenerate_token!
+      redirect_to admin_member_path(@member), notice: "Sign-in links reset. Any previous sign-in links for this member will no longer work."
     end
 
     # ── Bulk actions ─────────────────────────────────────────────────────────

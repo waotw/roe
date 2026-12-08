@@ -14,7 +14,7 @@ class Members::AccountPasswordChangeTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in_member(member)
-    get "/signin/#{member.access_token}"
+    get "/signin/#{member.generate_sign_in_token}"
   end
 
   test "changes the password with correct current password" do

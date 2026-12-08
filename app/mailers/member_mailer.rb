@@ -3,7 +3,7 @@ class MemberMailer
     def magic_link(member)
       site_name = SiteConfig.get("title") || "the site"
       signin_url = Rails.application.routes.url_helpers.token_signin_url(
-        member.access_token,
+        member.generate_sign_in_token,
         host: site_url
       )
 

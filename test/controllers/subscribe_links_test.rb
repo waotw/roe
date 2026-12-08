@@ -91,7 +91,7 @@ class SubscribeLinksTest < ActionDispatch::IntegrationTest
   test "a paid member gets one-tap add buttons, iOS only" do
     show_with_links(audience: "paid")
     m = Member.create!(email: "sl@example.com", name: "SL", tier: :paid, status: :active)
-    get "/signin/#{m.access_token}"
+    get "/signin/#{m.generate_sign_in_token}"
     get "/posts/sl-ep"
 
     assert_match(/href="podcast:\/\/[^"]*private\.xml[^"]*token=/, subscribe_block)
@@ -108,7 +108,7 @@ class SubscribeLinksTest < ActionDispatch::IntegrationTest
   test "the copy-able feed link is still there alongside" do
     show_with_links(audience: "paid")
     m = Member.create!(email: "sl2@example.com", name: "SL", tier: :paid, status: :active)
-    get "/signin/#{m.access_token}"
+    get "/signin/#{m.generate_sign_in_token}"
     get "/posts/sl-ep"
 
     assert_match(/data-copy-on-mobile/, subscribe_block)

@@ -338,6 +338,8 @@ Rails.application.routes.draw do
         patch :downgrade_to_free
         patch :cancel_membership
         patch :reactivate_membership
+        post :create_sign_in_link
+        patch :reset_sign_in
       end
       collection do
         post :bulk_destroy

@@ -16,7 +16,7 @@ class Members::AccountDeletionTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in
-    get "/signin/#{member.access_token}"
+    get "/signin/#{member.generate_sign_in_token}"
   end
 
   test "the account page offers deletion" do

@@ -32,7 +32,7 @@ class Members::AccountFeedsTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in_member(member)
-    get "/signin/#{member.access_token}"
+    get "/signin/#{member.generate_sign_in_token}"
   end
 
   test "a paid member sees their feed URL" do
@@ -106,6 +106,7 @@ class Members::AccountFeedsTest < ActionDispatch::IntegrationTest
     paid_show_with_episode
     m = Member.create!(email: "r@example.com", name: "R", tier: :paid, status: :active)
     sign_in_member(m)
+    m.reload
     old_media, old_access = m.media_token, m.access_token
 
     post regenerate_media_token_path

@@ -11,6 +11,12 @@ module MemberAuthentication
   def set_current_member
     if session[:member_id]
       Current.member = Member.find_by(id: session[:member_id])
+      if Current.member
+        # Slide the 60-day session cookie forward at most once a day so active
+        # members stay signed in without rewriting the cookie on every request.
+        last_seen = session[:member_seen_at].to_i
+        session[:member_seen_at] = Time.current.to_i if last_seen < 1.day.ago.to_i
+      end
     end
   end
 
