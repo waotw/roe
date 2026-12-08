@@ -116,14 +116,49 @@ export default class extends Controller {
     style.textContent = `
       #te-hover, #te-picked { position: fixed; z-index: 2147483646; pointer-events: none; box-sizing: border-box; }
       #te-hover { outline: 1px dashed #2563eb; background: rgb(37 99 235 / 0.06); }
+      #te-hover-tag { position: absolute; left: -1px; bottom: 100%; white-space: nowrap;
+        font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1d4ed8;
+        background: #eff6ff; border: 1px solid #93c5fd; padding: 0 5px; }
+      #te-hover.te-flip #te-hover-tag { bottom: auto; top: 100%; }
       #te-picked { outline: 2px solid #2563eb; }
-      #te-picked span { position: absolute; left: -2px; bottom: 100%; white-space: nowrap;
-        font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #fff; background: #2563eb; padding: 0 6px; }
-      html.te-inspecting, html.te-inspecting * { cursor: crosshair !important; }`;
+      #te-picked-wrap { position: absolute; left: -2px; bottom: 100%; pointer-events: auto;
+        font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: default; }
+      #te-picked.te-flip-badge #te-picked-wrap { bottom: auto; top: 100%; }
+      #te-picked.te-align-right #te-picked-wrap { left: auto; right: -2px; }
+      #te-picked-badge { display: inline-block; white-space: nowrap; color: #fff;
+        background: #2563eb; padding: 0 6px; user-select: none; }
+      #te-tree { display: none; position: absolute; left: 0; top: 100%; padding-top: 2px;
+        z-index: 2147483647; }
+      #te-picked.te-tree-up #te-tree { top: auto; bottom: 100%; padding-top: 0; padding-bottom: 2px; }
+      #te-picked.te-align-right #te-tree { left: auto; right: 0; }
+      #te-picked-wrap:hover #te-tree { display: block; }
+      #te-tree-grid { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px;
+        align-items: start; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+        border-radius: 3px; padding: 5px 8px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+        white-space: nowrap; }
+      .te-tree-col { display: flex; flex-direction: column; gap: 2px; }
+      .te-tree-head { font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em;
+        color: #94a3b8; padding: 0 4px 1px; }
+      .te-tree-btn { display: block; text-align: left; font: inherit; line-height: inherit;
+        margin: 0; box-sizing: border-box; color: #93c5fd; background: transparent; border: 0;
+        border-radius: 2px; padding: 1px 4px; cursor: pointer !important; max-width: 150px;
+        overflow: hidden; text-overflow: ellipsis; }
+      .te-tree-btn:hover { background: #334155; color: #fff; }
+      .te-tree-cur { display: block; font-weight: 700; line-height: inherit; margin: 0;
+        box-sizing: border-box; color: #fff; background: #2563eb; border-radius: 2px;
+        padding: 1px 4px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+      .te-tree-none { display: block; line-height: inherit; margin: 0; box-sizing: border-box;
+        color: #64748b; padding: 1px 4px; }
+      html.te-inspecting, html.te-inspecting * { cursor: crosshair !important; }
+      html.te-inspecting #te-picked-wrap, html.te-inspecting #te-picked-wrap * { cursor: default !important; }
+      html.te-inspecting #te-picked-wrap .te-tree-btn { cursor: pointer !important; }`;
     doc.head.append(style);
     doc.documentElement.classList.add("te-inspecting");
     this.hoverBox = doc.createElement("div");
     this.hoverBox.id = "te-hover";
+    this.hoverTag = doc.createElement("span");
+    this.hoverTag.id = "te-hover-tag";
+    this.hoverBox.append(this.hoverTag);
     this.pickedBox = doc.createElement("div");
     this.pickedBox.id = "te-picked";
     this.pickedBox.hidden = true;
@@ -131,6 +166,13 @@ export default class extends Controller {
 
     const listeners = {
       mousemove: (e) => {
+        if (e.target.closest?.("#te-picked-wrap")) {
+          if (this.hovered) {
+            this.hovered = null;
+            this.positionOverlays();
+          }
+          return;
+        }
         const el = this.targetOf(e);
         if (el !== this.hovered) {
           this.hovered = el;
@@ -143,6 +185,7 @@ export default class extends Controller {
       },
       click: (e) => {
         if (this.passing) return;
+        if (e.target.closest?.("#te-picked-wrap")) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         const el = this.targetOf(e);
@@ -153,6 +196,7 @@ export default class extends Controller {
       // A press would start a drag, focus a field or submit on some
       // controls before the click arrives.
       mousedown: (e) => {
+        if (e.target.closest?.("#te-picked-wrap")) return;
         if (!this.passing) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -252,6 +296,10 @@ export default class extends Controller {
       }
       const r = el.getBoundingClientRect();
       box.hidden = false;
+      box.classList.toggle("te-flip", r.top < 24);
+      box.classList.toggle("te-flip-badge", r.top < 24);
+      box.classList.toggle("te-tree-up", r.top > this.win.innerHeight - 180);
+      box.classList.toggle("te-align-right", r.left > this.win.innerWidth / 2);
       Object.assign(box.style, {
         left: `${r.left}px`,
         top: `${r.top}px`,
@@ -259,7 +307,11 @@ export default class extends Controller {
         height: `${r.height}px`,
       });
     };
-    place(this.hoverBox, this.hovered !== this.picked ? this.hovered : null);
+    const hoverTarget = this.hovered !== this.picked ? this.hovered : null;
+    if (hoverTarget && this.hoverTag) {
+      this.hoverTag.textContent = this.modules.matching.describe(hoverTarget);
+    }
+    place(this.hoverBox, hoverTarget);
     place(this.pickedBox, this.picked);
   }
 
@@ -287,7 +339,7 @@ export default class extends Controller {
       this.renderHint();
       return;
     }
-    const { matchRules, otherStateRules, inheritedRules } =
+    const { matchRules, otherStateRules, inheritedRules, parentLayoutRules } =
       this.modules.matching;
     const { rules } = this.parsed();
     const previous = keep && this.matches?.[this.index]?.ruleIndex;
@@ -303,16 +355,119 @@ export default class extends Controller {
     this.matches = [...matching, ...others].sort(
       (a, b) => a.ruleIndex - b.ruleIndex,
     );
+    this.parentLayout = parentLayoutRules(el, rules, this.win);
     this.inherited = inheritedRules(el, rules, this.win);
     const again = this.matches.findIndex((m) => m.ruleIndex === previous);
     const firstActive = this.matches.findIndex((m) => m.active && !m.state);
     this.index = again >= 0 ? again : Math.max(firstActive, 0);
-    const count = matching.length;
-    const label = this.doc.createElement("span");
-    label.textContent = `${this.modules.matching.describe(el)} · ${count} ${count === 1 ? "rule" : "rules"}`;
-    this.pickedBox.replaceChildren(label);
+    this.buildPickedOverlay(el, matching.length);
     this.positionOverlays();
     this.render({ reveal: !keep });
+  }
+
+  inspectableChild(el) {
+    return this.inspectableChildren(el)[0] || null;
+  }
+
+  inspectableChildren(el) {
+    if (!el) return [];
+    return [...el.children].filter(
+      (c) =>
+        c.id !== "te-hover" &&
+        c.id !== "te-picked" &&
+        c.tagName !== "SCRIPT" &&
+        c.tagName !== "STYLE",
+    );
+  }
+
+  buildPickedOverlay(el, count) {
+    const { describe } = this.modules.matching;
+    const doc = this.doc;
+    const mk = (tag, cls, text) => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    const wrap = mk("div");
+    wrap.id = "te-picked-wrap";
+
+    const badge = mk(
+      "span",
+      null,
+      `${describe(el)} · ${count} ${count === 1 ? "rule" : "rules"}`,
+    );
+    badge.id = "te-picked-badge";
+
+    const tree = mk("div");
+    tree.id = "te-tree";
+    const grid = mk("div");
+    grid.id = "te-tree-grid";
+
+    const pickBtn = (target, prefix = "") => {
+      const label = describe(target);
+      const btn = mk("button", "te-tree-btn", `${prefix}${label}`);
+      btn.type = "button";
+      btn.title = label;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.pick(target);
+      });
+      return btn;
+    };
+
+    // Left column: Parent
+    const parentCol = mk("div", "te-tree-col");
+    parentCol.append(mk("span", "te-tree-head", "Parent"));
+    const parent =
+      el.parentElement &&
+      el.parentElement !== doc.body &&
+      el.parentElement !== doc.documentElement
+        ? el.parentElement
+        : null;
+    parentCol.append(
+      parent ? pickBtn(parent, "↑ ") : mk("span", "te-tree-none", "—"),
+    );
+
+    // Middle column: Selected
+    const midCol = mk("div", "te-tree-col");
+    midCol.append(mk("span", "te-tree-head", "Selected"));
+    const cur = mk("span", "te-tree-cur", describe(el));
+    cur.title = describe(el);
+    midCol.append(cur);
+
+    // Right column: Distinct direct children (growing downward)
+    const childCol = mk("div", "te-tree-col");
+    childCol.append(mk("span", "te-tree-head", "Children"));
+    const allChildren = this.inspectableChildren(el);
+    if (allChildren.length) {
+      const seen = new Set();
+      const uniqueChildren = [];
+      for (const c of allChildren) {
+        const d = describe(c);
+        if (seen.has(d)) continue;
+        seen.add(d);
+        uniqueChildren.push(c);
+      }
+      const maxChildren = 6;
+      uniqueChildren
+        .slice(0, maxChildren)
+        .forEach((c) => childCol.append(pickBtn(c, "↳ ")));
+      if (uniqueChildren.length > maxChildren) {
+        childCol.append(
+          mk("span", "te-tree-none", `+${uniqueChildren.length - maxChildren} more`),
+        );
+      }
+    } else {
+      childCol.append(mk("span", "te-tree-none", "—"));
+    }
+
+    grid.append(parentCol, midCol, childCol);
+    tree.append(grid);
+    wrap.append(badge, tree);
+    this.pickedBox.replaceChildren(wrap);
   }
 
   prev() {
@@ -337,10 +492,14 @@ export default class extends Controller {
   renderHint() {
     this.panelTarget.replaceChildren(
       h(
-        "p",
-        { class: "te-inspect-hint" },
-        h("span", { class: "te-inspect-label" }, "Inspecting"),
-        " Click any element in the preview to see the CSS rules that apply to it. Hold Shift while clicking to use the page normally. Press Escape or click INSPECTING to exit.",
+        "div",
+        { class: "te-inspect-header" },
+        h(
+          "p",
+          { class: "te-inspect-hint" },
+          h("span", { class: "te-inspect-label" }, "Inspecting"),
+          " Click any element in the preview to see the CSS rules that apply to it. Hold Shift while clicking to use the page normally. Press Escape or click INSPECTING to exit.",
+        ),
       ),
     );
   }
@@ -376,6 +535,32 @@ export default class extends Controller {
       else b.addEventListener("click", () => this.pick(a));
       crumbs.append(b);
     });
+
+    // Direct child elements (Option 2): let you step DOWN from a container
+    // like .site-sidebar into .collection-menu without pixel-hunting.
+    const directChildren = this.inspectableChildren(el);
+    if (directChildren.length) {
+      const seenDesc = new Set();
+      const picked = [];
+      for (const c of directChildren) {
+        const d = describe(c);
+        if (seenDesc.has(d)) continue;
+        seenDesc.add(d);
+        picked.push(c);
+        if (picked.length === 3) break;
+      }
+      crumbs.append(h("span", { class: "te-crumb-sep" }, "›"));
+      picked.forEach((c, i) => {
+        if (i) crumbs.append(h("span", { class: "te-crumb-sep" }, "·"));
+        const b = h(
+          "button",
+          { type: "button", class: "te-crumb te-crumb-child" },
+          describe(c),
+        );
+        b.addEventListener("click", () => this.pick(c));
+        crumbs.append(b);
+      });
+    }
 
     const count = this.matches.length;
     const states = this.matches.filter((m) => m.state).length;
@@ -445,52 +630,75 @@ export default class extends Controller {
       list.append(row);
     });
 
-    const parts = [crumbs, nav, list];
+    const header = h("div", { class: "te-inspect-header" }, crumbs, nav);
+    const body = h("div", { class: "te-inspect-body" });
+
+    if (count) body.append(list);
 
     // The variables the current rule uses, each a link to where it's set.
     const current = this.matches[this.index];
     if (current) {
       const chips = this.variableChips(rules[current.ruleIndex].decls, line);
       if (chips.length)
-        parts.push(
+        body.append(
           h(
             "div",
-            { class: "te-inspect-row" },
+            { class: "te-inspect-row te-inspect-vars" },
             h("span", { class: "te-inspect-label" }, "Variables"),
             ...chips,
           ),
         );
     }
 
-    // Inherited: what the element takes from the elements around it.
-    for (const inh of this.inherited) {
-      const rule = rules[inh.ruleIndex];
-      const row = h(
+    const buildAncestorGroup = (heading, entries) => {
+      if (!entries?.length) return null;
+      const group = h(
         "div",
-        { class: "te-inspect-row" },
-        h("span", { class: "te-inspect-label" }, "Inherited from"),
-        h(
-          "button",
-          { type: "button", class: "te-crumb" },
-          describe(inh.element),
-        ),
-        h(
-          "button",
-          { type: "button", class: "te-line te-link" },
-          String(line(rule.from)),
-        ),
+        { class: "te-inspect-group" },
+        h("div", { class: "te-inspect-group-head" }, heading),
       );
-      row.children[1].addEventListener("click", () => this.pick(inh.element));
-      row.children[2].addEventListener("click", () =>
-        editor.reveal(rule.from, rule.from),
-      );
-      for (const d of inh.decls)
-        row.append(h("code", {}, `${d.prop}: ${d.value}`));
-      row.append(...this.variableChips(inh.decls, line));
-      parts.push(row);
-    }
+      for (const item of entries) {
+        const rule = rules[item.ruleIndex];
+        const row = h(
+          "div",
+          { class: "te-inspect-row" },
+          h(
+            "button",
+            { type: "button", class: "te-crumb" },
+            describe(item.element),
+          ),
+          h(
+            "button",
+            { type: "button", class: "te-line te-link" },
+            String(line(rule.from)),
+          ),
+        );
+        row.children[0].addEventListener("click", () => this.pick(item.element));
+        row.children[1].addEventListener("click", () =>
+          editor.reveal(rule.from, rule.from),
+        );
+        for (const d of item.decls)
+          row.append(h("code", {}, `${d.prop}: ${d.value}`));
+        row.append(...this.variableChips(item.decls, line));
+        group.append(row);
+      }
+      return group;
+    };
 
-    this.panelTarget.replaceChildren(...parts);
+    // Spacing & layout from immediate parent containers (e.g. gap on
+    // ul.collection-menu when you clicked an <a> inside it).
+    const layoutGroup = buildAncestorGroup("Layout on parent", this.parentLayout);
+    if (layoutGroup) body.append(layoutGroup);
+
+    // Inherited: what the element takes from the elements around it.
+    const inheritedGroup = buildAncestorGroup("Inherited from", this.inherited);
+    if (inheritedGroup) body.append(inheritedGroup);
+
+    if (body.childElementCount) {
+      this.panelTarget.replaceChildren(header, body);
+    } else {
+      this.panelTarget.replaceChildren(header);
+    }
     this.panelTarget
       .querySelector("[data-current]")
       ?.scrollIntoView({ block: "nearest" });
