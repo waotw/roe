@@ -458,18 +458,16 @@ class Post < ApplicationRecord
   # the order is set. Legacy/custom types found in existing content follow,
   # alphabetically, so nothing a site already uses disappears from the picker.
   def self.post_type_options
-    base = Rails.cache.fetch("post_type_options/v2", expires_in: 1.hour) do
-      known = POST_TYPES.keys.map(&:to_s)
-      known + (all_post_types - known).sort
-    end
+    known = POST_TYPES.keys.map(&:to_s)
+    existing = Rails.cache.fetch("post_type_options/existing/v1", expires_in: 1.hour) { all_post_types }
+    base = known + (existing - known).sort
 
     # Hide a feature-gated type when its feature is off — but keep it if a post
     # already uses it, so an existing type never vanishes from the picker.
     # Filtered outside the cache so toggling a feature takes effect immediately.
-    in_use = all_post_types
     base.reject do |type|
       gate = FEATURE_GATED_TYPES[type]
-      gate && !SiteFeature.public_send(gate) && !in_use.include?(type)
+      gate && !SiteFeature.public_send(gate) && !existing.include?(type)
     end
   end
 
@@ -624,7 +622,7 @@ class Post < ApplicationRecord
       post.save!
 
       # Invalidate post_type cache if metadata changed
-      Rails.cache.delete("post_type_options/v2") if post.saved_changes.key?("metadata")
+      Rails.cache.delete("post_type_options/existing/v1") if post.saved_changes.key?("metadata")
     rescue => e
       Rails.logger.error "Failed to save #{file_path}: #{e.message}"
       puts "\n  ✗ Error saving: #{File.basename(file_path)} - #{e.message}\n"
