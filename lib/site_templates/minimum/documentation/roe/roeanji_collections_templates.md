@@ -73,6 +73,31 @@ The `links` template is a plain list of links — to pages on your site or anywh
 
 A common use: tag a set of posts with `tags: links`, then point a `links` Collection at that tag to show only those. That way you can keep "link posts" out of your main feed and gather them here instead.
 
+## Custom item layouts
+
+For `list`, `full`, and `links` collections, you can control the exact parts and order by adding `[part]` lines right inside the `collection` block — the same syntax used in Content Layouts:
+
+````markdown
+```collection
+source: posts
+limit: 10
+read_more: show notes »
+
+[title]
+[date] • [author]
+[player]
+[excerpt]
+[content]
+[read_more]
+```
+````
+
+Available parts: `[title]`, `[number]` (`episode_number` or `track_number`), `[subtitle]`, `[date]`, `[author]`, `[player]`, `[excerpt]`, `[content]`, `[read_more]`, and `[image]`.
+
+- Writing a part in the layout turns it on in that exact spot — you don't need `show_player: true` or `show_excerpt: true` alongside it.
+- Put two parts on the same line with any separator (like `[author] · [date]`); if one side is blank, the separator is dropped automatically.
+- When both `[excerpt]` and `[content]` appear, items with an `excerpt` show the excerpt (and `[read_more]`), while items without an `excerpt` show their full body inline.
+
 ## What are the special templates?
 
 ### When to use the `menu` template

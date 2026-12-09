@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Bare
-   Version: 1.5.5
-   Fingerprint: a2573c44
+   Version: 1.5.6
+   Fingerprint: ede7f8fb
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -2495,6 +2495,9 @@ article .content,
   padding: var(--space-3) var(--space-4) var(--space-1) var(--space-4);
   --player-progress: 0;
 }
+.card-player.card-player-bare {
+  padding: var(--space-2) var(--space-4);
+}
 
 /* ⏮ ⏭ under a podcast episode's or music track's player card: the episode
    or track before and after it. Previous on the left, next on the right. */
@@ -2560,20 +2563,38 @@ article .content,
   margin-bottom: var(--space-0);
 }
 .player-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  box-sizing: content-box;
   border: 0;
-  padding: 0;
+  padding: 0.45rem;
+  margin: -0.45rem;
   background: none;
   color: inherit;
   font: inherit;
+  line-height: 1;
   cursor: pointer;
-  position: relative;
-  top: -1px;
 }
 .player-toggle::before {
-  content: "\25B6";
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 0.12em;
+  border-style: solid;
+  border-width: 0.42em 0 0.42em 0.7em;
+  border-color: transparent transparent transparent currentColor;
 }
 .player-toggle[data-playing="true"]::before {
-  content: "\23F8";
+  width: 0.64em;
+  height: 0.8em;
+  margin-left: 0;
+  border-width: 0 0.22em;
+  border-color: currentColor;
+  box-sizing: border-box;
 }
 .card-player button.player-speed {
   border: 1px solid var(--color-border);
@@ -2627,8 +2648,12 @@ article .content,
   pointer-events: none;
 }
 .player-progress-handle::before {
-  content: "\25CF";
-  font-size: 0.8em;
+  content: "";
+  display: block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: currentColor;
 }
 .card-player .player-video {
   width: 100%;
@@ -2746,7 +2771,8 @@ article .content,
     height: 2rem;
   }
   .card-player .player-progress-handle::before {
-    font-size: 1.1em;
+    width: 0.75em;
+    height: 0.75em;
   }
   .card-player .player-time-duration {
     order: 3;

@@ -86,6 +86,7 @@ The [`menu`](#build-a-menu-in-your-header-footer-or-sidebar) template is the one
 | `show_content`    | No       | `true` = show each item's full body inline when it has no `excerpt` (`list` and `full`; off by default)                |
 | `read_more`       | No       | Link text below each excerpt (e.g. `show notes »` or `Read more »`); links to the post page (`list` and `full`)        |
 | `show_player`     | No       | `true` = show each item's bare audio or video player inline when present (`list` and `full`; off by default)           |
+| `show_icons`      | No       | `false` = hide audio/video icons next to post titles (on by default)                                                   |
 | `show_more`       | No       | `true` = Add "View all" link to full [collection pagination](/documentation/roe/collections_pagination) (posts only)   |
 | `show_more_text`  | No       | Custom text for `show_more link` (default "View all")                                                                  |
 
