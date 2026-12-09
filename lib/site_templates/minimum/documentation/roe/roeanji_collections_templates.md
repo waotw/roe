@@ -92,10 +92,11 @@ read_more: show notes »
 ```
 ````
 
-Available parts: `[title]`, `[number]` (`episode_number` or `track_number`), `[subtitle]`, `[date]`, `[author]`, `[player]`, `[excerpt]`, `[content]`, `[read_more]`, and `[image]`.
+Available parts: `[title]`, `[number]` (`episode_number` or `track_number`), `[episode]` (`episode_number` only), `[track]` (`track_number` only), `[subtitle]`, `[date]`, `[author]`, `[player]`, `[excerpt]`, `[content]`, `[read_more]`, and `[image]`.
 
 - Writing a part in the layout turns it on in that exact spot — you don't need `show_player: true` or `show_excerpt: true` alongside it.
 - Put two parts on the same line with any separator (like `[author] · [date]`); if one side is blank, the separator is dropped automatically.
+- Wrap a part with outer brackets to attach conditional text that only appears when the part exists — for example `[EP: [episode]] [title] [date]` prints `EP: 09` on podcast episodes and nothing on regular articles.
 - When both `[excerpt]` and `[content]` appear, items with an `excerpt` show the excerpt (and `[read_more]`), while items without an `excerpt` show their full body inline.
 
 ## What are the special templates?

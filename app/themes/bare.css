@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Bare
-   Version: 1.5.6
-   Fingerprint: ede7f8fb
+   Version: 1.5.7
+   Fingerprint: 2aaee7d2
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -1292,6 +1292,12 @@ p.collection-more a {
 .collection .item-title {
   color: var(--color-heading);
   font-weight: 700;
+}
+
+.collection .collection-item-link .item-title::after {
+  content: " \2197";
+  color: var(--color-muted);
+  font-weight: 400;
 }
 
 .collection .item-subtitle,

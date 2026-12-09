@@ -1107,6 +1107,10 @@ module HasMarkdownExtensions
   end
 
   COLLECTION_LAYOUT_PART_RE = /\[([a-z_]+)\]/i
+  # Matches either a conditional wrapper group like `[EP: [episode]]` or a plain
+  # `[part]` token. A wrapper group only renders (with its literal prefix/suffix)
+  # when the inner part is non-empty.
+  COLLECTION_LAYOUT_TOKEN_RE = /\[([^\[\]]*)\[([a-z_]+)\]([^\[\]]*)\]|\[([a-z_]+)\]/i
 
   def parse_collection_config(text)
     config = {}
@@ -1759,13 +1763,18 @@ module HasMarkdownExtensions
   end
 
   def render_collection_inline_line(line, item, config)
-    # Split into alternating [literal, part_name, literal, ...]; drop empty
-    # parts along with the separator that connected them to a missing neighbor.
+    # Split into alternating [literal, token, literal, ...]; drop empty parts
+    # (including conditional `[prefix [part] suffix]` groups) along with the
+    # separator that connected them to a missing neighbor.
     segments = []
     rest = line.strip
-    while (m = rest.match(COLLECTION_LAYOUT_PART_RE))
+    while (m = rest.match(COLLECTION_LAYOUT_TOKEN_RE))
       segments << { kind: :sep, text: m.pre_match } unless m.pre_match.empty?
-      segments << { kind: :part, name: m[1].downcase }
+      if m[2]
+        segments << { kind: :group, prefix: m[1], name: m[2].downcase, suffix: m[3] }
+      else
+        segments << { kind: :part, name: m[4].downcase }
+      end
       rest = m.post_match
     end
     segments << { kind: :sep, text: rest } unless rest.empty?
@@ -1781,8 +1790,14 @@ module HasMarkdownExtensions
         value = render_collection_part(seg[:name], item, config, standalone: false)
         next if value.blank?
 
+        rendered = if seg[:kind] == :group
+          "#{ERB::Util.html_escape(seg[:prefix])}#{value}#{ERB::Util.html_escape(seg[:suffix])}"
+        else
+          value
+        end
+
         rendered_parts << pending_sep if pending_sep
-        rendered_parts << value
+        rendered_parts << rendered
         part_names << seg[:name]
         pending_sep = nil
       end
@@ -1814,6 +1829,18 @@ module HasMarkdownExtensions
       end
     when "number"
       num = item.respond_to?(:metadata) ? (item.metadata["episode_number"].presence || item.metadata["track_number"].presence) : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
+    when "episode"
+      num = item.respond_to?(:metadata) ? item.metadata["episode_number"].presence : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
+    when "track"
+      num = item.respond_to?(:metadata) ? item.metadata["track_number"].presence : nil
       return nil unless num
 
       html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)

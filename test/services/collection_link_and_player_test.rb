@@ -232,4 +232,30 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
     no_icons_html = render_collection_block("source: posts\ntemplate: list\nshow_icons: false")
     assert_not_includes no_icons_html, "title-media-icon"
   end
+
+  test "conditional wrapper [EP: [episode]] renders prefix only on episodes and [track] only on tracks" do
+    @audio_post.update!(metadata: @audio_post.metadata.merge("episode_number" => "09"))
+    track_post = Post.create!(
+      file_path: "posts/track-one.md",
+      metadata: {
+        "title" => "Opening Track",
+        "url_name" => "opening-track",
+        "post_type" => "music",
+        "track_number" => "01",
+        "audio" => "/media/audio/t1.mp3",
+        "status" => "published",
+        "date" => "2026-06-04"
+      },
+      content: ""
+    )
+
+    html = render_collection_block("source: posts\nshow_icons: false\n\n[EP: [episode]] [Track [track]] [title] [date]")
+
+    assert_match(%r{<h3 class="item-title">\s*EP: <span class="item-number">09</span> <a href="/posts/episode-one">Episode One</a> <span class="item-date">June 02, 2026</span>\s*</h3>}, html)
+    assert_match(%r{<h3 class="item-title">\s*Track <span class="item-number">01</span> <a href="/posts/opening-track">Opening Track</a> <span class="item-date">June 04, 2026</span>\s*</h3>}, html)
+    assert_match(%r{<h3 class="item-title">\s*<a href="/posts/regular-essay">Regular Essay</a> <span class="item-date">June 01, 2026</span>\s*</h3>}, html)
+    assert_not_includes html, "EP: <a"
+  ensure
+    track_post&.destroy
+  end
 end
