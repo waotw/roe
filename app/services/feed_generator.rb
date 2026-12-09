@@ -233,9 +233,15 @@ class FeedGenerator
               # Music has no episode_number — a track's place in the running
               # order is its track_number, which is the same idea. A podcast
               # episode never carries one, so the fallback can't misfire.
+              # Apple Podcasts requires positive integers (e.g. 1, not "01"),
+              # so parse leading-zero strings like "01" / "001" for the feed
+              # while preserving the author's display string on the site.
               episode_number = post.metadata["episode_number"].presence || post.metadata["track_number"].presence
-              xml["itunes"].episode episode_number if episode_number.present?
-              xml["itunes"].season post.metadata["season"] if post.metadata["season"].present?
+              episode_int = episode_number.to_s.strip.to_i
+              xml["itunes"].episode episode_int if episode_number.present? && episode_int.positive?
+              season_val = post.metadata["season"]
+              season_int = season_val.to_s.strip.to_i
+              xml["itunes"].season season_int if season_val.present? && season_int.positive?
               xml["itunes"].episodeType post.metadata["episode_type"] || "full"
 
               # Episode artwork (optional override). The original, same as the

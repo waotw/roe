@@ -924,7 +924,9 @@ export default class extends Controller {
       return '""';
     }
 
-    if (!isNaN(strValue) && strValue.trim() !== "") {
+    // Keep leading-zero strings ("01", "001", "010") quoted so YAML preserves
+    // the exact formatting instead of stripping zeros or parsing octal.
+    if (!isNaN(strValue) && strValue.trim() !== "" && !/^0\d/.test(strValue.trim())) {
       return strValue;
     }
 
