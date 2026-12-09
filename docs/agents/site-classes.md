@@ -279,6 +279,7 @@ the source. "new" means not in v0.4.1.
 | `item-excerpt` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1662` | ✓ | ✓ | 5 | /admin/themes/reference/collections |
 | `item-image` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1641` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
 | `item-meta` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1606` | ✓ | ✓ | 15 | / |
+| `item-number` | new | `app/models/concerns/has_markdown_extensions.rb:1819` |  |  |  | episode/track number in inline layouts (`[number]`) |
 | `item-player` | new | `app/models/concerns/has_markdown_extensions.rb:1802` |  |  |  | bare inline player in collections (`show_player: true`) |
 | `item-read-more` | new | `app/models/concerns/has_markdown_extensions.rb:1765` |  |  |  | read-more link below excerpt (`read_more:`) |
 | `item-subtitle` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1594` | ✓ | ✓ | 18 | / |

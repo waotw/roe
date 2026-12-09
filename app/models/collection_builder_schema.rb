@@ -166,6 +166,10 @@ module CollectionBuilderSchema
       hint: "Show each item's bare audio or video player inline when present. Off by default.",
       depends_on: { field: "template", in: [ "", "list", "full" ] } },
 
+    { key: "show_icons", type: :boolean, label: "Show media icons",
+      hint: "Show audio/video icons next to post titles. On by default.",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full", "links" ] } },
+
     { key: "show_more", type: :boolean, label: "\"View all\" link",
       hint: "Add a link to the full listing below the collection. Posts only.",
       depends_on: { field: "source", value: "posts" } },

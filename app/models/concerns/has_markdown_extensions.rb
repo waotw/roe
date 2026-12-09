@@ -1793,6 +1793,8 @@ module HasMarkdownExtensions
     joined = rendered_parts.join
     if (part_names - %w[date author]).empty?
       "#{joined}\n{: .item-meta}"
+    elsif part_names.include?("title")
+      %(<h3 class="item-title">#{joined}</h3>)
     else
       %(<p class="item-line">#{joined}</p>)
     end
@@ -1800,15 +1802,22 @@ module HasMarkdownExtensions
 
   def render_collection_part(name, item, config, standalone:)
     show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    show_icons      = collection_truthy?(config[:show_icons], default: true)
 
     case name
     when "title"
-      title_html = decorate_title(item)
+      title_html = decorate_title(item, show_icons: show_icons)
       if standalone
         "### [#{title_html}](#{item_path(item)})\n{: .item-title}"
       else
-        %(<a class="item-title" href="#{item_path(item)}">#{title_html}</a>)
+        %(<a href="#{item_path(item)}">#{title_html}</a>)
       end
+    when "number"
+      num = item.respond_to?(:metadata) ? (item.metadata["episode_number"].presence || item.metadata["track_number"].presence) : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
     when "subtitle"
       return nil unless item.respond_to?(:subtitle) && item.subtitle.present?
 
@@ -1978,6 +1987,7 @@ module HasMarkdownExtensions
     show_date       = collection_truthy?(config[:show_date], default: true)
     show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
     show_subtitle   = collection_truthy?(config[:show_subtitle], default: false)
+    show_icons      = collection_truthy?(config[:show_icons], default: true)
 
     items_html = items.map do |item|
       date_str   = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
@@ -2000,7 +2010,7 @@ module HasMarkdownExtensions
 
       subtitle_html = subtitle_str.present? ? " — <span class=\"item-subtitle\">#{subtitle_str}</span>" : ""
 
-      title_html = decorate_title(item)
+      title_html = decorate_title(item, show_icons: show_icons)
       link_html = "<a href=\"#{item_path(item)}\">#{title_html}</a>"
       "<li><span class=\"item-title\">#{link_html}</span>#{subtitle_html}#{meta_html}</li>"
     end
@@ -2906,12 +2916,14 @@ module HasMarkdownExtensions
   # audio, play for video/podcast-with-video). Returns plain title when
   # neither applies. The last word + icons share a nowrap span so they
   # don't break across lines.
-  def decorate_title(item)
+  def decorate_title(item, show_icons: true)
     title = item.title || "Untitled"
     icons = []
 
-    media_type = collection_media_icon(item)
-    icons << title_media_icon(media_type) if media_type
+    if show_icons
+      media_type = collection_media_icon(item)
+      icons << title_media_icon(media_type) if media_type
+    end
 
     icons << paid_lock_icon if show_paid_indicator?(item)
 

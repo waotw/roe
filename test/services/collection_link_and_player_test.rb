@@ -214,4 +214,22 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
     assert_includes html, "Short essay excerpt."
     assert_not_includes html, "June 01, 2026"
   end
+
+  test "[number] - [title] links only the title and drops the separator on unnumbered posts" do
+    @audio_post.update!(metadata: @audio_post.metadata.merge("episode_number" => "09"))
+
+    html = render_collection_block("source: posts\nshow_icons: false\n\n[number] - [title]")
+
+    assert_match(%r{<h3 class="item-title">\s*<span class="item-number">09</span> - <a href="/posts/episode-one">Episode One</a>\s*</h3>}, html)
+    assert_includes html, '<h3 class="item-title"><a href="/posts/regular-essay">Regular Essay</a></h3>'
+    assert_not_includes html, "title-media-icon"
+  end
+
+  test "show_icons: false hides audio and video icons on titles while default keeps them" do
+    default_html = render_collection_block("source: posts\ntemplate: list")
+    assert_includes default_html, "title-media-icon"
+
+    no_icons_html = render_collection_block("source: posts\ntemplate: list\nshow_icons: false")
+    assert_not_includes no_icons_html, "title-media-icon"
+  end
 end
