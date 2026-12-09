@@ -73,7 +73,7 @@ class ContentLayout
 
     def date_html
       date = @post.date
-      date.respond_to?(:strftime) ? %(<span class="post-date">#{date.strftime("%B %d, %Y")}</span>) : ""
+      date.respond_to?(:strftime) ? %(<span class="post-date">#{DateFormatter.format(date)}</span>) : ""
     end
 
     # An episode with no author of its own has its show's, as on its page.

@@ -258,4 +258,17 @@ class CollectionLinkAndPlayerTest < ActiveSupport::TestCase
   ensure
     track_post&.destroy
   end
+
+  test "date_format overrides date display in collections for both presets and human tokens" do
+    preset_html = render_collection_block("source: posts\ntemplate: list\ndate_format: short_uk")
+    assert_includes preset_html, "1 Jun 2026"
+    assert_includes preset_html, "2 Jun 2026"
+
+    token_html = render_collection_block("source: posts\ndate_format: DD MMM YYYY\n\n[title] [date]")
+    assert_includes token_html, "01 Jun 2026"
+    assert_includes token_html, "02 Jun 2026"
+
+    compact_html = render_collection_block("source: posts\ntemplate: compact\ndate_format: iso")
+    assert_includes compact_html, "2026-06-01"
+  end
 end

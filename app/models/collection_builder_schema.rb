@@ -150,6 +150,11 @@ module CollectionBuilderSchema
       hint: "Show dates on link posts. Off by default (link posts still sort by date).",
       depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
 
+    { key: "date_format", type: :select, label: "Date format",
+      options: -> { DateFormatter.select_options },
+      hint: "Override the site's default date format for this collection. You can also type a custom pattern like DD MMM YYYY directly in the block.",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full", "links" ] } },
+
     { key: "show_excerpt", type: :boolean, label: "Show excerpt",
       hint: "Show each item's excerpt. Off by default for list; on for full.",
       depends_on: { field: "template", in: [ "", "list", "full" ] } },

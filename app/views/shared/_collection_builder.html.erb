@@ -46,7 +46,8 @@
                     class="cb-input w-full font-mono text-sm p-2 border border-gray-300 <%= select_chevron %> <%= 'cb-empty' if value.blank? %>">
               <option value="">—</option>
               <% CollectionBuilderSchema.options_for(field).each do |opt| %>
-                <option value="<%= opt %>"<%= ' selected' if value == opt %>><%= opt %></option>
+                <% opt_label, opt_value = opt.is_a?(Array) ? opt : [ opt, opt ] %>
+                <option value="<%= opt_value %>"<%= ' selected' if value == opt_value %>><%= opt_label %></option>
               <% end %>
             </select>
 

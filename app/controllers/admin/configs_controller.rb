@@ -316,6 +316,13 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (SiteConfig.auto_duration?).
           default: true,
           hint: "Let Roe handle the duration settings for audio and video files"
+        },
+        "date_format" => {
+          type: :select,
+          label: "Date format",
+          options: DateFormatter.select_options,
+          default: DateFormatter::DEFAULT_PRESET,
+          hint: "How dates appear on posts and in collections. Individual collections can override this with date_format."
         }
       }
     },

@@ -1850,7 +1850,7 @@ module HasMarkdownExtensions
 
       standalone ? %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>) : %(<span class="item-subtitle">#{FieldText.html(item.subtitle)}</span>)
     when "date"
-      date_str = collection_item_date(item, show_date: true, show_link_dates: show_link_dates)
+      date_str = collection_item_date(item, show_date: true, show_link_dates: show_link_dates, date_format: config[:date_format])
       return nil unless date_str
 
       html = %(<span class="item-date">#{date_str}</span>)
@@ -1903,11 +1903,11 @@ module HasMarkdownExtensions
     classes.join(" ")
   end
 
-  def collection_item_date(item, show_date:, show_link_dates: false)
+  def collection_item_date(item, show_date:, show_link_dates: false, date_format: nil)
     return nil unless show_date
     return nil if item.respond_to?(:link_post?) && item.link_post? && !show_link_dates
 
-    item_date(item)
+    item_date(item, date_format: date_format)
   end
 
   def collection_item_player(item)
@@ -1956,20 +1956,12 @@ module HasMarkdownExtensions
   # Build the "date • author" meta line for collection items. Author is
   # only included when show_author is truthy AND the post (or site
   # config) actually has an author to show.
-  def collection_item_meta(item, show_author: false)
+  def collection_item_meta(item, show_author: false, date_format: nil)
     parts = []
 
     if item.respond_to?(:date) && item.date
-      date = item.date
-      # Handle both Date objects and strings
-      if date.is_a?(String)
-        begin
-          date = Date.parse(date)
-        rescue
-          date = nil
-        end
-      end
-      parts << date.strftime("%B %d, %Y") if date
+      formatted = DateFormatter.format(item.date, date_format)
+      parts << formatted if formatted
     end
 
     if show_author
@@ -1981,18 +1973,10 @@ module HasMarkdownExtensions
     parts.join(" • ")
   end
 
-  def item_date(item)
+  def item_date(item, date_format: nil)
     return nil unless item.respond_to?(:date) && item.date
 
-    date = item.date
-    if date.is_a?(String)
-      begin
-        date = Date.parse(date)
-      rescue
-        date = nil
-      end
-    end
-    date&.strftime("%B %d, %Y")
+    DateFormatter.format(item.date, date_format)
   end
 
   def item_author(item)
@@ -2017,7 +2001,7 @@ module HasMarkdownExtensions
     show_icons      = collection_truthy?(config[:show_icons], default: true)
 
     items_html = items.map do |item|
-      date_str   = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates)
+      date_str   = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates, date_format: config[:date_format])
       author_str = show_author ? item_author(item) : nil
 
       # Subtitle: explicit config override > item's subtitle field
