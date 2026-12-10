@@ -101,7 +101,7 @@ The page then uses the `music-page` or `podcast-page` [content layout](/document
 | Cover | Artwork |
 | Release name | Podcast name |
 | Artist and release date | Author |
-| Subscribe links, if the release has a feed | [Subscribe links](/documentation/roe/podcasts#subscribe-section) |
+| Feed links, if the release has a feed | [Subscribe links](/documentation/roe/podcasts#subscribe-section) and feed links |
 | A player and the tracks | A player and the episodes |
 | The page's writing | The page's writing |
 

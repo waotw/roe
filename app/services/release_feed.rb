@@ -43,6 +43,15 @@ class ReleaseFeed
     tracks.none? { |t| t.audience != "paid" }
   end
 
+  # Whether this release has any paid content — either the release itself is
+  # marked paid, or at least one published track is paid. Gates Private RSS
+  # Feed links so free releases never advertise a paid feed.
+  def has_paid_content?
+    return true if release["audience"].to_s.strip == "paid"
+
+    tracks.any? { |t| t.audience == "paid" }
+  end
+
   # Published tracks on this release, in running order. Tracks without a
   # number sort last rather than jumping to the front on a nil compare.
   def tracks

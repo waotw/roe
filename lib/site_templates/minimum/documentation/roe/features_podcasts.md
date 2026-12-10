@@ -104,7 +104,7 @@ You don't write these yourself; Roe sets and maintains them.
 
 ## Subscribe Section
 
-Every podcast episode page shows a **subscribe section** — links to your show on the podcast apps, plus the RSS feed. You can also place it on an ordinary page (see [Podcast Pages](#podcast-pages) below).
+Podcast pages and episodes show two separate boxes by default: **`[subscribe]`** for external podcast apps (Apple Podcasts, Overcast, Pocket Casts, Spotify, YouTube, Amazon Music) and **`[feed links]`** for your RSS feed. Leave either one out of your layout if you only want the other. You can also place them on an ordinary page (see [Podcast Pages](#podcast-pages) below).
 
 ### App / service links (podcast.yml)
 

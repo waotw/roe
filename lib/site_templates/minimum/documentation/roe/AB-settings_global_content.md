@@ -25,6 +25,7 @@ Your Global Content Settings cover content formatting and search. Edit them in [
 
 - `Respect single line breaks` — Markdown normally needs two trailing spaces or a blank line to start a new line. Turn this on to treat every single line break as a line break.
 - `Heading links` — Show a copy-link icon when hovering a heading on your public site (desktop only). Click it to copy a link straight to that section.
+- `Date format` — Choose how dates appear on posts and in collections (e.g. `August 15, 2012`, `15 Aug 2012`, `2012-08-15`). Individual collections can override this with `date_format`.
 
 ## Players
 

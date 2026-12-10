@@ -52,7 +52,8 @@ class ContentLayout
     def email? = @mode == :email
 
     def part(name)
-      case name
+      base_name, arg = ContentLayout.split_part(name)
+      case base_name
       when "title"      then email? ? %(<h1>#{h(@post.title.presence || "Untitled")}</h1>) : ""
       when "subtitle"   then @post.subtitle.present? ? %(<p class="post-subtitle">#{FieldText.html(@post.subtitle)}</p>) : ""
       when "date"       then email? ? date_html : ""
@@ -62,12 +63,13 @@ class ContentLayout
       when "image"      then image_html
       when "player"     then player_html
       when "body"       then email? ? %(<div class="post-content">\n#{@body_html}\n</div>) : @body_html
-      when "feed_links" then email? ? links_paragraph("feed-links", feed_links) : ""
-      when "subscribe"  then email? ? links_paragraph("podcast-subscribe", subscribe_links) : ""
+      when "feed_links" then email? ? links_paragraph("feed-links", feed_links(arg)) : ""
+      when "subscribe"  then email? ? links_paragraph("podcast-subscribe", subscribe_links(arg)) : ""
+      when "join"       then ""
       when "excerpt"    then @post.excerpt.present? ? %(<p class="post-excerpt">#{FieldText.html(@post.excerpt)}</p>) : ""
       when "tags"       then @post.tags.any? ? %(<p class="post-tags">#{h(@post.tags.join(", "))}</p>) : ""
       when *ContentLayout::BUILT_PARTS then "" # site-only: episodes, buy_button, …
-      else field_html(name)
+      else field_html(base_name)
       end
     end
 
@@ -133,7 +135,16 @@ class ContentLayout
 
     # The post's public feed: the show's, the release's, or the site's. The
     # paid feeds belong to one member, so they stay on the site.
-    def feed_links
+    def feed_links(arg = nil)
+      if arg.present?
+        return [ [ "RSS", "/feed.xml" ] ] if arg == "site"
+        return [ [ "RSS", arg ] ] if arg.start_with?("/")
+        return [ [ "RSS", "/podcast/#{arg}.xml" ] ] if PodcastConfig.get(arg).present? && PodcastConfig.public_feed?(arg)
+        return [ [ "RSS", "/music/#{arg}.xml" ] ] if ReleaseConfig.feed_enabled?(arg) && !ReleaseFeed.new(arg).paid?
+
+        return []
+      end
+
       case @post.post_type
       when "podcast"
         key = @post.metadata["podcast"].to_s.strip
@@ -148,13 +159,11 @@ class ContentLayout
       end
     end
 
-    def subscribe_links
-      key = @post.metadata["podcast"].to_s.strip
+    def subscribe_links(arg = nil)
+      key = arg.presence || @post.metadata["podcast"].to_s.strip
       return [] if key.blank?
 
-      links = PodcastConfig.subscribe_links(PodcastConfig.get(key)).map { |link| [ link[:label], link[:url] ] }
-      links << [ "RSS Feed", "/podcast/#{key}.xml" ] if PodcastConfig.public_feed?(key)
-      links
+      PodcastConfig.subscribe_links(PodcastConfig.get(key)).map { |link| [ link[:label], link[:url] ] }
     end
 
     def links_paragraph(css_class, links)

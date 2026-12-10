@@ -140,6 +140,16 @@ class PodcastConfig
     published_episodes(key).any? { |episode| episode.audience != "paid" }
   end
 
+  # Whether this show has any paid content — either the show itself is marked
+  # paid, or at least one published episode is paid. Gates Private RSS Feed
+  # links so free shows with no paid episodes never advertise a paid feed.
+  def self.has_paid_content?(key)
+    return false if key.to_s.strip.blank?
+    return true if get(key)&.dig("audience").to_s.strip == "paid"
+
+    published_episodes(key).any? { |episode| episode.audience == "paid" }
+  end
+
   def self.published_episodes(key)
     Post
       .published

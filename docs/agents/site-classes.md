@@ -170,6 +170,7 @@ the source. "new" means not in v0.4.1.
 | `collection-page-heading` | 0.4.1 | `app/views/collections/show.html.erb:2` | ✓ | ✓ | 2 | /collections |
 | `compact` | 0.4.1 | `app/helpers/seo_helper.rb:99` | ✓ | ✓ | 3 | /admin/themes/reference/collections |
 | `content` | 0.4.1 | `app/helpers/application_helper.rb:6` | ✓ | ✓ | 117 | / |
+| `content-join` | new | `app/views/content_layouts/parts/_join.html.erb:6` |  |  | 0 |  |
 | `detail-row` | 0.4.1 | `app/views/members/accounts/show.html.erb:10` |  |  | 0 |  |
 | `docs-back-link` | 0.4.1 | `app/views/documentation/show.html.erb:1` | ✓ | ✓ | 15 | /documentation/roe/about-file-first-approach |
 | `docs-bundled-note` | 0.4.1 | `app/views/documentation/show.html.erb:5` |  |  | 0 |  |

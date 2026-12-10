@@ -201,8 +201,9 @@ class ContentLayout
     end
 
     def sample(part)
+      base_part, _arg = ContentLayout.split_part(part)
       k = @kind
-      case part
+      case base_part
       when "title"         then %(<h1 class="#{k}-title">Title</h1>)
       when "subtitle"      then %(<p class="#{k}-subtitle">Subtitle</p>)
       when "date"          then %(<time class="#{k}-date">March 5, 2026</time>)
@@ -211,6 +212,7 @@ class ContentLayout
       when "feed_links"    then %(<div class="feed-links"><a class="feed-link">RSS</a></div>)
       when "player"        then %(<div class="post-player">…player…</div>)
       when "subscribe"     then %(<div class="podcast-subscribe">…subscribe links…</div>)
+      when "join"          then %(<div class="content-join"><a class="btn-primary">Join</a></div>)
       when "playlist"      then %(<div class="collection playlist">…playlist…</div>)
       when "podcast_title" then %(<h1 class="podcast-page-title">Show name</h1>)
       when "release_title" then %(<h1 class="release-page-title">Release name</h1>)
@@ -341,8 +343,9 @@ class ContentLayout
     end
 
     def part_help(part)
+      base_part, _arg = ContentLayout.split_part(part)
       n = noun
-      case part
+      case base_part
       when "title"         then "The #{n}'s title, from `title:`."
       when "subtitle"      then "The #{n}'s subtitle, from `subtitle:`. Nothing when it has none."
       when "date"          then "The #{n}'s date, from `date:`."
@@ -353,7 +356,7 @@ class ContentLayout
         else
           "The #{n}'s image, from `image:`."
         end
-      when "feed_links"    then "RSS links: the show's feed for an episode, the release's for a track, the site's for an article."
+      when "feed_links"    then "RSS links: the show's feed for a podcast, the release's for music, or the site's for an article. Pass a key to pick a specific feed (e.g. `[feed links: my-show]`)."
       when "player"
         if @kind == "page"
           "The player for the release's tracks or the podcast's episodes. It plays the [playlist] after it."
@@ -361,7 +364,8 @@ class ContentLayout
           "The player for the post's `audio:` or `video:`. Left out when the [body] already has a player card."
         end
       when "body"          then "The #{n}'s content: everything below its frontmatter. A layout has one [body]."
-      when "subscribe"     then "Subscribe links: Podcast and RSS links"
+      when "subscribe"     then "External platform/app links (Apple Podcasts, Overcast, Pocket Casts, Spotify, YouTube)."
+      when "join"          then "Membership/newsletter sign-up button (shown when Members is enabled). Optional label: `[join: Subscribe]`."
       when "playlist"      then "The podcast's episodes or the release's tracks. Episodic shows run newest first, serial shows oldest first, releases in track order. Folded on a post, open on a page. [player] plays it; without one, each track links to its post. Left out when the `[body]` has its own playlist."
       when "podcast_title" then "The name of the podcast in this page's metadata (`podcast:`)."
       when "artist"        then "The artist: the track's own `artist:`, else its release's, else the one in Music settings, else the site author. Styled like [author], with its own `artist` class."

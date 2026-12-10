@@ -1,36 +1,97 @@
-<%# RSS links for this post's feed: the show's for an episode, the release's
-    for a track that has one, the site's for articles and newsletters. The
-    paid feed only for admins and paid, active members. Nothing when there's
-    no feed. %>
-<% if kind == "post" %>
-  <% links = capture do %>
-    <% if record.post_type == "podcast" && record.metadata["podcast"].present? %>
-      <% key = record.metadata["podcast"] %>
-      <%# Same rule the feed itself uses — a paid show with free episodes
-          has a public feed, so it gets a link. %>
-      <% if authenticated? || PodcastConfig.public_feed?(key) %>
-        <a href="/podcast/<%= key %>.xml" class="feed-link" target="_blank" title="RSS Feed">RSS</a>
-      <% end %>
-      <% if authenticated? %>
-        <a href="/podcast/<%= key %>/private.xml" class="feed-link feed-link-private" target="_blank" title="Private RSS Feed (Paid)">RSS (Paid)</a>
-      <% elsif current_member&.paid? && current_member&.active? %>
-        <a href="/podcast/<%= key %>/private.xml?token=<%= current_member.media_token %>" class="feed-link feed-link-private" target="_blank" title="Private RSS Feed (Paid)">RSS (Paid)</a>
-      <% end %>
-    <% elsif record.post_type == "music" && ReleaseConfig.feed_enabled?(record.metadata["release"]) %>
-      <% release_key = record.metadata["release"] %>
-      <% if authenticated? || !ReleaseFeed.new(release_key).paid? %>
-        <a href="/music/<%= release_key %>.xml" class="feed-link" target="_blank" title="RSS Feed">RSS</a>
-      <% end %>
-      <% if authenticated? %>
-        <a href="/music/<%= release_key %>/private.xml" class="feed-link feed-link-private" target="_blank" title="Private RSS Feed (Paid)">RSS (Paid)</a>
-      <% elsif current_member&.paid? && current_member&.active? %>
-        <a href="/music/<%= release_key %>/private.xml?token=<%= current_member.media_token %>" class="feed-link feed-link-private" target="_blank" title="Private RSS Feed (Paid)">RSS (Paid)</a>
-      <% end %>
-    <% elsif record.post_type.in?(%w[newsletter article]) %>
-      <a href="/feed.xml" class="feed-link" target="_blank" title="RSS Feed">RSS</a>
+<%# RSS feed links for posts and pages:
+    - [feed links]        — auto-detects the podcast feed (for episodes or podcast pages),
+                            music release feed (for tracks or release pages), or site feed
+                            (for articles and newsletters).
+    - [feed links: <key>] — targets a specific podcast key, music release key, "site",
+                            or a custom feed path starting with "/".
+    Private RSS links are shown only when the podcast or release actually has paid
+    content AND the viewer is an admin or an active paid member. %>
+<% feed_arg = local_assigns[:arg].to_s.strip.presence %>
+<% target_type = nil %>
+<% target_key  = nil %>
+<% custom_url  = nil %>
+
+<% if feed_arg.present? %>
+  <% if feed_arg == "site" %>
+    <% target_type = :site %>
+  <% elsif feed_arg.start_with?("/") %>
+    <% target_type = :custom; custom_url = feed_arg %>
+  <% elsif PodcastConfig.get(feed_arg).present? %>
+    <% target_type = :podcast; target_key = feed_arg %>
+  <% elsif ReleaseConfig.feed_enabled?(feed_arg) %>
+    <% target_type = :music; target_key = feed_arg %>
+  <% end %>
+<% elsif kind == "post" %>
+  <% if record.post_type == "podcast" && record.metadata["podcast"].present? %>
+    <% target_type = :podcast; target_key = record.metadata["podcast"].to_s.strip %>
+  <% elsif record.post_type == "music" && ReleaseConfig.feed_enabled?(record.metadata["release"]) %>
+    <% target_type = :music; target_key = record.metadata["release"].to_s.strip %>
+  <% elsif record.post_type.in?(%w[newsletter article]) %>
+    <% target_type = :site %>
+  <% end %>
+<% elsif kind == "page" %>
+  <% if record.metadata["podcast"].present? && context[:podcast_config] %>
+    <% target_type = :podcast; target_key = record.metadata["podcast"].to_s.strip %>
+  <% elsif record.metadata["release"].present? && ReleaseConfig.feed_enabled?(record.metadata["release"]) %>
+    <% target_type = :music; target_key = record.metadata["release"].to_s.strip %>
+  <% end %>
+<% end %>
+
+<% links = capture do %>
+  <% case target_type %>
+  <% when :podcast %>
+    <% show_public = authenticated? || PodcastConfig.public_feed?(target_key) %>
+    <% private_url =
+         if !PodcastConfig.has_paid_content?(target_key)
+           nil
+         elsif authenticated?
+           "/podcast/#{target_key}/private.xml"
+         elsif current_member&.paid? && current_member&.active?
+           "/podcast/#{target_key}/private.xml?token=#{current_member.media_token}"
+         end %>
+    <% if show_public %>
+      <a href="/podcast/<%= target_key %>.xml" class="feed-link" target="_blank" rel="noopener"
+         title="RSS Feed" data-copy-on-mobile><%= kind == "page" ? "RSS Feed" : "RSS" %></a>
     <% end %>
+    <% if private_url.present? %>
+      <a href="<%= private_url %>" class="feed-link feed-link-private" target="_blank" rel="noopener"
+         title="Private RSS Feed (Paid)" data-copy-on-mobile><%= kind == "page" ? "Private RSS Feed (Paid)" : "RSS (Paid)" %></a>
+      <% if kind == "page" %>
+        <% full_private = "#{SiteConfig.site_url.to_s.chomp('/')}#{private_url}" %>
+        <a href="podcast://<%= full_private.sub(%r{\Ahttps?://}, '') %>"
+           class="feed-link feed-link-app" data-platforms="ios" hidden>Add to Apple Podcasts</a>
+        <a href="overcast://x-callback-url/add?url=<%= CGI.escape(full_private) %>"
+           class="feed-link feed-link-app" data-platforms="ios" hidden>Add to Overcast</a>
+      <% end %>
+    <% end %>
+  <% when :music %>
+    <% release_feed = ReleaseFeed.new(target_key) %>
+    <% show_public = authenticated? || !release_feed.paid? %>
+    <% private_url =
+         if !release_feed.has_paid_content?
+           nil
+         elsif authenticated?
+           "/music/#{target_key}/private.xml"
+         elsif current_member&.paid? && current_member&.active?
+           "/music/#{target_key}/private.xml?token=#{current_member.media_token}"
+         end %>
+    <% if show_public %>
+      <a href="/music/<%= target_key %>.xml" class="feed-link" target="_blank" rel="noopener"
+         title="RSS Feed" data-copy-on-mobile><%= kind == "page" ? "RSS Feed" : "RSS" %></a>
+    <% end %>
+    <% if private_url.present? %>
+      <a href="<%= private_url %>" class="feed-link feed-link-private" target="_blank" rel="noopener"
+         title="Private RSS Feed (Paid)" data-copy-on-mobile><%= kind == "page" ? "Private RSS Feed (Paid)" : "RSS (Paid)" %></a>
+    <% end %>
+  <% when :site %>
+    <a href="/feed.xml" class="feed-link" target="_blank" rel="noopener"
+       title="RSS Feed" data-copy-on-mobile><%= kind == "page" ? "RSS Feed" : "RSS" %></a>
+  <% when :custom %>
+    <a href="<%= custom_url %>" class="feed-link" target="_blank" rel="noopener"
+       title="RSS Feed" data-copy-on-mobile><%= kind == "page" ? "RSS Feed" : "RSS" %></a>
   <% end %>
-  <% if links.present? %>
-    <div class="feed-links"><%= links %></div>
-  <% end %>
+<% end %>
+
+<% if links.present? %>
+  <div class="feed-links" data-controller="subscribe-links"><%= links %></div>
 <% end %>

@@ -125,6 +125,12 @@ When the sidebar holds a `menu` Collection, its links take the orientation that 
 
 If your sidebar is the site navigation and should stay on screen, `mobile: top` is the usual choice.
 
+### Named sidebars
+
+You can create extra sidebars for specific pages or sections. On **Admin → Layouts**, type a name (such as `podcast`) and click **Duplicate sidebar** — or click the duplicate icon on the `Sidebar` row and rename it in the editor. Roe creates `site/layout/sidebar-<name>.md` (for example `site/layout/sidebar-podcast.md`).
+
+To use a named sidebar on a page or post, add `sidebar: podcast` in its metadata (or pick it from the `sidebar` dropdown in the metadata editor). Set `sidebar: none` to hide the sidebar on a single page. A named sidebar inherits `position`, `mobile`, and `mobile_style` from `sidebar.md` unless it sets its own.
+
 ## Content Layouts
 
 Roe uses sensible defaults, but if you would like to customize the layout of your pages and posts, you can enable content layouts here: [Settings → Roe → Content](/admin/configs/content/edit?focus=content_layouts)
@@ -173,13 +179,21 @@ post-header:
 
 This gives this block the CSS class `post-header`. You can also add a CSS class to a row. Notice `post-meta:` in the example above. It wraps the `[date]` and `[author]` boxes in a `<div>` with the class of `post-meta`.
 
+### Feed, subscribe, and membership boxes
+
+Three boxes cover following and joining, with no overlap:
+
+- **`[feed links]`** — Your own RSS feeds (works on both posts and pages: podcast feed, music release feed, or site feed; private paid feed links appear only when the show or release has paid content). Pass a key to target a specific feed anywhere: `[feed links: my-show]`, `[feed links: site]`, or `[feed links: /custom.xml]`.
+- **`[subscribe]`** — External app and platform links from Podcast settings (Apple Podcasts, Overcast, Pocket Casts, Spotify, YouTube, Amazon Music). Pass a key to target a specific show: `[subscribe: my-show]`.
+- **`[join]`** — Membership and newsletter sign-up button (shown when Members is enabled). Customize the button text with `[join: Become a member]`.
+
 ### Music and podcast boxes
 
 Music and podcast layouts have extra boxes, in their own section of BOXES: RELEASE or PODCAST. Each shows a detail from [Settings → Music](/admin/configs/music/edit) or [Settings → Podcasts](/admin/configs/podcast/edit), and renders nothing when that detail isn't set.
 
 - **Release:** `[release title]`, `[artist]`, `[release date]`, `[cover]`, `[synopsis]`, `[genre]`, `[label]`, `[copyright]`
-- **Podcast:** `[podcast title]`, `[creator]`, `[artwork]`, `[description]`, `[category]`, `[podcast link]`, `[copyright]`
-- **Both:** `[subscribe]`, `[player]`, `[playlist]`
+- **Podcast:** `[podcast title]`, `[creator]`, `[artwork]`, `[description]`, `[category]`, `[podcast link]`, `[copyright]`, `[subscribe]`
+- **Both:** `[feed links]`, `[player]`, `[playlist]`
 
 They work on music tracks, podcast episodes, and pages with `release:` or `podcast:`.
 

@@ -81,6 +81,7 @@ The [`menu`](#build-a-menu-in-your-header-footer-or-sidebar) template is the one
 | `show_author`     | No       | `true` = show author name                                                                                              |
 | `show_date`       | No       | `true` = show date (hidden on `link` posts unless `show_link_dates: true`)                                             |
 | `show_link_dates` | No       | `true` = show dates on `link` posts (off by default; link posts still sort by date)                                    |
+| `date_format`     | No       | Override the site's date format — a preset (`long`, `day_month_year`, `short_us`, `short_uk`, `iso`, `numeric_us`, `numeric_uk`, `month_year`) or a pattern like `DD MMM YYYY` |
 | `show_subtitle`   | No       | `true` = show subtitle                                                                                                 |
 | `show_excerpt`    | No       | `true` = show excerpt (`list` defaults off; `full` defaults on)                                                        |
 | `show_content`    | No       | `true` = show each item's full body inline when it has no `excerpt` (`list` and `full`; off by default)                |

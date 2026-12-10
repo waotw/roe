@@ -106,7 +106,7 @@ class ContentLayoutExplainTest < ActiveSupport::TestCase
   def choices(name) = ContentLayout::Explain.new(name, "").box_choices.map { |c| c[:name] }
 
   test "each type offers its parts first, then its other fields, in one list" do
-    assert_equal %w[title subtitle date author image feed_links excerpt tags body], choices("article")
+    assert_equal %w[title subtitle date author image feed_links excerpt tags body link], choices("article")
     assert_equal %w[image title subtitle price buy_button description tags body category variant], choices("product")
     assert_equal %w[title body], choices("documentation")
     assert_includes choices("podcast"), "playlist"
