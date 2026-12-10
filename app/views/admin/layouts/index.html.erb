@@ -2,8 +2,20 @@
   <h1 class="text-3xl font-bold text-gray-900 font-sans">Layouts</h1>
   <p class="mt-2 text-sm text-gray-700 font-sans">Edit header and footer that appear on all pages.</p>
 
-  <h2 class="mt-8 text-xl font-bold text-gray-900 font-sans">Site</h2>
-  <p class="mt-1 text-sm text-gray-700 font-sans">The global layout elements.</p>
+  <div class="mt-8 flex items-end justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 font-sans">Site</h2>
+      <p class="mt-1 text-sm text-gray-700 font-sans">The global layout elements.</p>
+    </div>
+    <% if Sidebar.exists? %>
+      <%= form_with url: admin_duplicate_layout_sidebar_path, method: :post, class: "flex items-center gap-2 font-mono" do |f| %>
+        <%= f.text_field :name, placeholder: "podcast", required: true, pattern: "[a-z0-9][a-z0-9_-]*",
+              title: "Lowercase letters, numbers, - and _",
+              class: "text-sm px-2 py-1 border border-gray-300 w-44" %>
+        <%= f.submit "Duplicate sidebar", class: "text-sm px-3 py-1 bg-blue-100 border border-blue-600 hover:bg-blue-200 text-blue-700 rounded-xs cursor-pointer uppercase" %>
+      <% end %>
+    <% end %>
+  </div>
 
   <%# Same style as the Content table below (and the Products table), with
       no groups. %>
@@ -41,6 +53,9 @@
                   <%= link_to icon_svg("edit", class: "w-[1.1rem] h-[1.1rem]"), layout[:path],
                         class: "text-slate-400 hover:text-blue-700", title: "Edit", "aria-label": "Edit" %>
                   <% if layout[:file] == "sidebar" %>
+                    <%= button_to icon_svg("duplicate", class: "w-[1.1rem] h-[1.1rem]"), admin_duplicate_layout_sidebar_path, method: :post,
+                          form: { class: "inline-flex" },
+                          class: "text-slate-400 hover:text-blue-700 cursor-pointer", title: "Duplicate", "aria-label": "Duplicate" %>
                     <%# Sidebar is the only layout file that's optional.
                         Header and footer ship with every site. %>
                     <button type="button"
@@ -60,6 +75,33 @@
                                 method: :post,
                                 class: "uppercase text-xs px-1.5 py-0.5 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs cursor-pointer" %>
                 <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+        <% Array(@named_sidebars).each do |sb| %>
+          <tr data-test="named-sidebar">
+            <td class="whitespace-nowrap py-4 pl-6 md:pl-4 pr-4 text-sm font-medium">
+              <%= link_to "Sidebar: #{sb[:name]}", sb[:path], class: "text-blue-600 hover:text-blue-900" %>
+            </td>
+            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-500"><%= sb[:filename] %></td>
+            <td class="whitespace-nowrap px-4 py-4 text-sm">
+              <span class="inline-flex bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">active</span>
+            </td>
+            <td class="relative w-full whitespace-nowrap py-4 pl-3 md:pr-4 pr-6 text-right text-sm font-medium">
+              <div class="flex items-center justify-end gap-2">
+                <%= link_to icon_svg("edit", class: "w-[1.1rem] h-[1.1rem]"), sb[:path],
+                      class: "text-slate-400 hover:text-blue-700", title: "Edit", "aria-label": "Edit" %>
+                <button type="button"
+                        data-action="delete"
+                        data-resource-id="<%= sb[:filename] %>"
+                        data-resource-title="<%= sb[:filename] %>"
+                        data-resource-type="named-sidebar"
+                        data-delete-url="<%= admin_destroy_named_sidebar_path(name: sb[:name]) %>"
+                        class="cursor-pointer text-slate-400 hover:text-red-700"
+                        title="Delete" aria-label="Delete">
+                  <%= icon_svg("delete", class: "w-[1.1rem] h-[1.1rem]") %>
+                </button>
               </div>
             </td>
           </tr>
@@ -180,6 +222,14 @@
              resource_type: 'sidebar',
              delete_path: admin_destroy_layout_sidebar_path,
              delete_message: "This will permanently delete <code class=\"bg-gray-100 px-1\">site/layout/sidebar.md</code>. The sidebar will stop rendering on every page until you recreate it.".html_safe %>
+
+  <% if Array(@named_sidebars).any? %>
+    <%= render 'shared/delete_file_modal',
+               resource: nil,
+               resource_type: 'named-sidebar',
+               delete_path: admin_destroy_named_sidebar_path(name: @named_sidebars.first[:name]),
+               delete_message: "This will permanently delete this named sidebar from <code class=\"bg-gray-100 px-1\">site/layout/</code>. Pages referencing it will fall back to <code class=\"bg-gray-100 px-1\">sidebar.md</code>.".html_safe %>
+  <% end %>
 
   <% if Array(@extra_layouts).any? %>
     <%= render 'shared/delete_file_modal',

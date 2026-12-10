@@ -143,6 +143,10 @@ Rails.application.routes.draw do
     get "layout/sidebar/edit", to: "layouts#edit_sidebar"
     patch "layout/sidebar", to: "layouts#update_sidebar"
     delete "layout/sidebar", to: "layouts#destroy_sidebar", as: "destroy_layout_sidebar"
+    post   "layout/sidebar/duplicate",   to: "layouts#duplicate_sidebar",     as: "duplicate_layout_sidebar"
+    get    "layout/sidebars/:name/edit", to: "layouts#edit_named_sidebar",    as: "edit_named_sidebar",    constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
+    patch  "layout/sidebars/:name",      to: "layouts#update_named_sidebar",  as: "named_sidebar",         constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
+    delete "layout/sidebars/:name",      to: "layouts#destroy_named_sidebar", as: "destroy_named_sidebar", constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
     get    "layouts/extra/:filename/edit", to: "layouts#edit_extra",    as: "edit_extra_layout",    constraints: { filename: /[^\/]+/ }
     patch  "layouts/extra/:filename",      to: "layouts#update_extra",  as: "extra_layout",         constraints: { filename: /[^\/]+/ }
     delete "layouts/extra/:filename",      to: "layouts#destroy_extra", as: "destroy_extra_layout", constraints: { filename: /[^\/]+/ }

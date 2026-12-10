@@ -20,6 +20,9 @@ class Admin::LayoutsController < Admin::BaseController
       { name: "Footer", file: "footer", path: admin_layout_footer_edit_path, exists: LayoutFiles.exist?("footer") },
       { name: "Sidebar", file: "sidebar", path: admin_layout_sidebar_edit_path, exists: LayoutFiles.exist?("sidebar") }
     ]
+    @named_sidebars = Sidebar.names.map do |name|
+      { name: name, filename: "sidebar-#{name}.md", path: admin_edit_named_sidebar_path(name: name) }
+    end
     @extra_layouts = LayoutFiles.extra_files.map do |filename|
       { name: extra_layout_label(filename), filename: filename, path: admin_edit_extra_layout_path(filename: filename) }
     end
@@ -81,6 +84,90 @@ class Admin::LayoutsController < Admin::BaseController
       flash[:trigger_refresh] = true
     else
       flash[:alert] = "Sidebar file was already gone"
+    end
+    redirect_to admin_layouts_path
+  end
+
+  def duplicate_sidebar
+    raw_name = params[:name].to_s.strip.downcase
+    auto_named = raw_name.blank?
+    name = raw_name.presence || Sidebar.next_duplicate_name
+    target_path = Sidebar.named_path(name)
+
+    unless target_path
+      flash[:alert] = "Sidebar name can only use letters, numbers, hyphens, and underscores."
+      return redirect_to admin_layouts_path
+    end
+
+    if File.exist?(target_path)
+      flash[:alert] = "sidebar-#{name}.md already exists."
+      return redirect_to admin_layouts_path
+    end
+
+    source = Sidebar.exists? ? File.read(Sidebar.path) : default_layout_content("sidebar")
+    File.write(target_path, source.gsub(/\r\n/, "\n"))
+    flash[:notice] = "Created sidebar-#{name}.md"
+    flash[:trigger_refresh] = true
+    redirect_to admin_edit_named_sidebar_path(name: name, rename: (1 if auto_named))
+  end
+
+  def edit_named_sidebar
+    name = params[:name].to_s.strip.downcase
+    path = Sidebar.named_path(name)
+    unless path && File.exist?(path)
+      flash[:alert] = "Sidebar not found"
+      return redirect_to admin_layouts_path
+    end
+
+    @layout_name = "Sidebar: #{name}"
+    @file_key = "sidebar-#{name}"
+    @named_sidebar_name = name
+    @form_url = admin_named_sidebar_path(name: name)
+    @content = File.read(path)
+    render :edit
+  end
+
+  def update_named_sidebar
+    name = params[:name].to_s.strip.downcase
+    path = Sidebar.named_path(name)
+    unless path && File.exist?(path)
+      flash[:alert] = "Sidebar not found"
+      return redirect_to admin_layouts_path
+    end
+
+    File.write(path, params[:content].gsub(/\r\n/, "\n"))
+
+    new_name = params[:sidebar_name].to_s.strip.downcase
+    if new_name.present? && new_name != name
+      new_path = Sidebar.named_path(new_name)
+      if new_path.nil?
+        flash[:alert] = "Saved content, but sidebar name can only use letters, numbers, hyphens, and underscores."
+        return redirect_to admin_edit_named_sidebar_path(name: name)
+      elsif File.exist?(new_path)
+        flash[:alert] = "Saved content, but sidebar-#{new_name}.md already exists."
+        return redirect_to admin_edit_named_sidebar_path(name: name)
+      end
+
+      File.rename(path, new_path)
+      name = new_name
+      flash[:notice] = "Renamed to sidebar-#{name}.md and saved"
+    else
+      flash[:notice] = "Sidebar (#{name}) updated"
+    end
+
+    flash[:trigger_refresh] = true
+    redirect_to admin_edit_named_sidebar_path(name: name)
+  end
+
+  def destroy_named_sidebar
+    name = params[:name].to_s.strip.downcase
+    path = Sidebar.named_path(name)
+    if path && File.exist?(path)
+      File.delete(path)
+      flash[:notice] = "Deleted sidebar-#{name}.md"
+      flash[:trigger_refresh] = true
+    else
+      flash[:alert] = "Sidebar was already gone"
     end
     redirect_to admin_layouts_path
   end

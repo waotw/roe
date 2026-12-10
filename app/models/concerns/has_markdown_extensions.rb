@@ -1547,15 +1547,33 @@ module HasMarkdownExtensions
     CollectionQuery.sort_keyword?(value)
   end
 
-  # A literal link in a menu's `order:` list — `[RSS](/feed.xml)` or an
-  # outside URL — standing in for a page. Quacks enough like one for
-  # render_menu: a title and a path, nothing else.
-  MenuLink = Struct.new(:title, :path, keyword_init: true) do
+  # A literal link (or multi-link slot like `[iTunes](/itunes) | [Feed](/feed)`)
+  # in a menu's `order:` list — standing in for a page. Quacks enough like one
+  # for render_menu: a title and a path (or pre-built html), nothing else.
+  MenuLink = Struct.new(:title, :path, :html, keyword_init: true) do
     def url_name = nil
   end
 
-  # `[text](target)` — markdown link syntax, matched whole.
-  MENU_LINK_RE = /\A\[([^\]]*)\]\(([^)\s]+)\)\z/
+  # `[text](target)` — markdown link syntax, matched whole or inline.
+  MENU_LINK_RE        = /\A\[([^\]]*)\]\(([^)\s]+)\)\z/
+  MENU_INLINE_LINK_RE = /\[([^\]]*)\]\(([^)\s]+)\)/
+
+  # Render an entry containing one or more inline markdown links with literal
+  # separator text between them (e.g. `[iTunes](/itunes) | [Feed](/feed)`),
+  # escaping all literal text and link labels/targets.
+  def render_menu_inline_links(entry)
+    out = +""
+    rest = entry.to_s
+    while (m = rest.match(MENU_INLINE_LINK_RE))
+      out << ERB::Util.html_escape(m.pre_match)
+      label = ERB::Util.html_escape(m[1].strip)
+      href  = ERB::Util.html_escape(m[2])
+      out << %(<a href="#{href}">#{label}</a>)
+      rest = m.post_match
+    end
+    out << ERB::Util.html_escape(rest)
+    out
+  end
 
   # Split a menu's `order:` on commas, but not on commas inside a
   # markdown link's brackets or parentheses, so `[Hi, there](/x)` stays
@@ -1595,10 +1613,12 @@ module HasMarkdownExtensions
       missing  = []
 
       # Each entry is a page's url_name or, in the same position, an inline
-      # markdown link — a feed, an outside site, anything that isn't a page.
+      # markdown link (or multiple links separated by text like `[iTunes](/a) | [Feed](/b)`).
       listed = split_menu_order(order_list).filter_map do |entry|
         if (m = MENU_LINK_RE.match(entry))
           MenuLink.new(title: m[1].strip, path: m[2])
+        elsif entry.match?(MENU_INLINE_LINK_RE)
+          MenuLink.new(html: render_menu_inline_links(entry))
         else
           ItemName.pick(entry, all) || (missing << entry; nil)
         end
@@ -2086,9 +2106,13 @@ module HasMarkdownExtensions
     style = "vertical" unless %w[horizontal vertical].include?(style)
 
     lis = items.map do |item|
-      title = ERB::Util.html_escape(item.title.presence || "Untitled")
-      href  = item.is_a?(MenuLink) ? ERB::Util.html_escape(item.path) : item_path(item)
-      %Q(  <li class="collection-menu-item"><a href="#{href}">#{title}</a></li>)
+      if item.is_a?(MenuLink) && item.html.present?
+        %Q(  <li class="collection-menu-item">#{item.html}</li>)
+      else
+        title = ERB::Util.html_escape(item.title.presence || "Untitled")
+        href  = item.is_a?(MenuLink) ? ERB::Util.html_escape(item.path) : item_path(item)
+        %Q(  <li class="collection-menu-item"><a href="#{href}">#{title}</a></li>)
+      end
     end.join("\n")
 
     # `show_active:` explicitly overrides the file-level highlight default for
