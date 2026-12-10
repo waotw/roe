@@ -25,16 +25,13 @@ class ContentWatcher
     # list now, so they can't drift.
     CONTENT_EXTENSIONS = %w[md yml].freeze
 
-    # Keep in step with what the media browser accepts on upload
-    # (Admin::MediumController#determine_media_type) and what ContentSync moves.
-    # bmp was accepted by both of those and missing here, so a .bmp deleted from
-    # disk stayed in the media browser — the bug this list is now shaped to
-    # prevent, found while closing the report of it for video.
-    MEDIA_EXTENSIONS = %w[
-      jpg jpeg png gif webp svg bmp
-      mp3 m4a wav ogg flac aac
-      mp4 webm ogv mov avi mkv
-    ].freeze
+    # Derived directly from Medium's extension lists so upload, sync, and the
+    # watcher can never drift (including heic/heif dropped directly into site/media).
+    MEDIA_EXTENSIONS = (
+      Medium::IMAGE_EXTENSIONS +
+      Medium::AUDIO_EXTENSIONS +
+      Medium::VIDEO_EXTENSIONS
+    ).freeze
 
     ALLOWED_EXTENSIONS = (CONTENT_EXTENSIONS + MEDIA_EXTENSIONS).freeze
 

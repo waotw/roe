@@ -10,7 +10,10 @@ class Members::AccountFeedsTest < ActionDispatch::IntegrationTest
   # than inherited from whichever earlier test happened to write a members.yml
   # into the shared test site — this file failed on its own and passed in the
   # full suite, which is the wrong way round.
-  setup { SiteFeature.stubs(:members_enabled?).returns(true) }
+  setup do
+    SiteConfig.reload!
+    SiteFeature.stubs(:members_enabled?).returns(true)
+  end
 
   teardown do
     path = SiteConfig::FEATURES_PATH.join("podcast.yml")

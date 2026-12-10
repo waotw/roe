@@ -17,9 +17,18 @@ export default class extends Controller {
   connect() {
     // Load state from URL params or localStorage
     const params = new URLSearchParams(window.location.search);
-    const type = this.serverModeValue
+    let type = this.serverModeValue
       ? params.get("type") || "all"
       : params.get("type") || localStorage.getItem("posts_filter_type") || "all";
+    if (
+      this.tabTargets.length > 0 &&
+      !this.tabTargets.some((t) => t.dataset.type === type)
+    ) {
+      type = this.tabTargets.some((t) => t.dataset.type === "all")
+        ? "all"
+        : this.tabTargets[0].dataset.type;
+      localStorage.removeItem("posts_filter_type");
+    }
     const status = this.serverModeValue
       ? params.get("status") || "all"
       : params.get("status") ||

@@ -1399,6 +1399,17 @@ class StaticGenerator
       path, sep, tail = href.partition(/[?#]/)
       suffix = "#{sep}#{tail}"
 
+      # Editor-generated internal post links (/p/123 or /p/123#heading) rely on
+      # a Rails redirect route that doesn't exist in static HTML. Resolve them
+      # straight to the post's static .html path while preserving the #anchor.
+      if (m = path.match(%r{\A/p/(\d+)\z}))
+        slug = static_post_slug_for_id(m[1].to_i)
+        if slug.present?
+          link["href"] = "#{prefix}posts/#{slug}.html#{suffix}"
+          next
+        end
+      end
+
       clean_href = path[1..-1]
 
       # Keep root path as-is (don't convert / to /index.html)
@@ -1408,6 +1419,11 @@ class StaticGenerator
         link["href"] = "#{prefix}#{clean_href}.html#{suffix}"
       end
     end
+  end
+
+  def static_post_slug_for_id(id)
+    @static_post_slugs ||= Post.all.each_with_object({}) { |p, h| h[p.id] = p.url_name if p.url_name.present? }
+    @static_post_slugs[id]
   end
 
   def add_generator_meta(doc)

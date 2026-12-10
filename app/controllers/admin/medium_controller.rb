@@ -605,25 +605,14 @@ class Admin::MediumController < Admin::BaseController
   end
 
   def determine_media_type(extension)
-    ext = extension.downcase
+    media_type = Medium.media_type_for_extension(extension)
+    return media_type if media_type
 
-    case ext
-    when "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp"
-      "images"
-    when "mp3", "m4a", "wav", "ogg", "flac", "aac"
-      "audio"
-    when "mp4", "webm", "ogv", "mov", "avi", "mkv"
-      "video"
-    when "woff", "woff2", "ttf", "otf"
-      "fonts"
-    else
-      # Fail loudly rather than silently misclassifying. Previously this
-      # returned "images" so a .pdf upload would land at /media/images/
-      # with media_type: "images" — wrong data quietly persisted to the
-      # DB and exposed in the picker. Better to surface the gap to the
-      # user. Tracked for 0.0.2: see "other" bucket scope discussion.
-      raise "Unsupported file type: .#{ext}. Roe currently supports images (jpg/png/gif/webp/svg/bmp), audio (mp3/m4a/wav/ogg/flac/aac), video (mp4/webm/ogv/mov/avi/mkv), and fonts (woff/woff2/ttf/otf)."
-    end
+    # Fail loudly rather than silently misclassifying. Previously this
+    # returned "images" so a .pdf upload would land at /media/images/
+    # with media_type: "images" — wrong data quietly persisted to the
+    # database. Anything outside the known extensions is rejected.
+    raise "Unsupported file type: .#{extension}"
   end
 
   def sanitize_media_filename(filename)

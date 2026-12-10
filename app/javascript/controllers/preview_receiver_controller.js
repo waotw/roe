@@ -19,6 +19,11 @@ export default class extends Controller {
     // this name) reuse this tab instead of opening a new one.
     window.name = this.idValue;
 
+    // Intercept same-page hash links (e.g. footnote #fn:1 / #fnref:1) so Turbo
+    // never turns them into a GET /preview#fn:1 that wipes unsaved edits.
+    this.boundHashClick = (event) => this.handleHashClick(event);
+    this.element.addEventListener("click", this.boundHashClick);
+
     this.channel = new BroadcastChannel(`preview-${this.idValue}`);
     this.channel.onmessage = (event) => this.handleMessage(event);
 
@@ -38,7 +43,33 @@ export default class extends Controller {
   }
 
   disconnect() {
+    if (this.boundHashClick) {
+      this.element.removeEventListener("click", this.boundHashClick);
+    }
     if (this.channel) this.channel.close();
+  }
+
+  handleHashClick(event) {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+
+    const rawId = link.getAttribute("href").slice(1);
+    if (!rawId) return;
+
+    let id = rawId;
+    try {
+      id = decodeURIComponent(rawId);
+    } catch (_e) {
+      // Keep rawId if malformed percent-encoding.
+    }
+
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    history.replaceState(null, "", `#${rawId}`);
   }
 
   handleMessage(event) {

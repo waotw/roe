@@ -1258,16 +1258,7 @@ export default class extends Controller {
     }
 
     const textarea = this.textareaTarget;
-    const style = window.getComputedStyle(textarea);
-    const lineHeight =
-      parseInt(style.lineHeight) || parseInt(style.fontSize) * 1.5;
-    const paddingTop = parseInt(style.paddingTop) || 0;
-
-    const linesBefore = textarea.value
-      .substring(0, position)
-      .split("\n").length;
-    const cursorY = paddingTop + (linesBefore - 1) * lineHeight;
-
+    const cursorY = this.measureTextareaOffsetY(textarea, position);
     const textareaRect = textarea.getBoundingClientRect();
     const cursorDocumentY = window.scrollY + textareaRect.top + cursorY;
 
@@ -1278,6 +1269,36 @@ export default class extends Controller {
     // Reset the input-lock baseline to where we just landed so the
     // next input event doesn't snap the page back.
     this.scrollBeforeInput = window.scrollY;
+  }
+
+  // Exact visual Y-offset of `position` inside a wrapped plain textarea using
+  // a brief off-screen mirror with identical typography and width.
+  measureTextareaOffsetY(textarea, position) {
+    const style = window.getComputedStyle(textarea);
+    const mirror = document.createElement("div");
+    const props = [
+      "boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom",
+      "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth",
+      "borderLeftWidth", "fontFamily", "fontSize", "fontWeight", "fontStyle",
+      "letterSpacing", "lineHeight", "tabSize", "textIndent",
+    ];
+    mirror.style.position = "absolute";
+    mirror.style.visibility = "hidden";
+    mirror.style.top = "-9999px";
+    mirror.style.left = "-9999px";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.wordWrap = "break-word";
+    mirror.style.overflowWrap = "break-word";
+    props.forEach((p) => { mirror.style[p] = style[p]; });
+
+    mirror.textContent = textarea.value.substring(0, position);
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const y = marker.offsetTop;
+    mirror.remove();
+    return y;
   }
 
   handleFootnoteEnter(event) {

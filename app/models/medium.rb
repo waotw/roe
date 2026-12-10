@@ -1,4 +1,17 @@
 class Medium < ApplicationRecord
+  IMAGE_EXTENSIONS = %w[png jpg jpeg webp gif svg bmp heic heif].freeze
+  AUDIO_EXTENSIONS = %w[mp3 m4a wav ogg flac aac].freeze
+  VIDEO_EXTENSIONS = %w[mp4 webm ogv mov avi mkv].freeze
+  FONT_EXTENSIONS  = %w[woff woff2 ttf otf].freeze
+
+  def self.media_type_for_extension(extension)
+    case extension.to_s.delete_prefix(".").downcase
+    when *IMAGE_EXTENSIONS then "images"
+    when *FONT_EXTENSIONS  then "fonts"
+    when *AUDIO_EXTENSIONS then "audio"
+    when *VIDEO_EXTENSIONS then "video"
+    end
+  end
   has_many :media_references, dependent: :destroy
   # `source: :referenceable` with a type is how a polymorphic through-association
   # narrows to one class. Kept because the media browser lists posts by name;
@@ -313,17 +326,7 @@ class Medium < ApplicationRecord
       self.media_type = File.extname(file_path).delete_prefix(".").downcase
     end
 
-    extension = media_type&.downcase
-
-    case extension
-    when "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "heic", "heif"
-      self.media_type = "images"
-    when "woff", "woff2", "ttf", "otf"
-      self.media_type = "fonts"
-    when "mp3", "m4a", "wav", "ogg", "flac", "aac"
-      self.media_type = "audio"
-    when "mp4", "webm", "ogv", "mov", "avi", "mkv"
-      self.media_type = "video"
-    end
+    resolved = self.class.media_type_for_extension(media_type)
+    self.media_type = resolved if resolved
   end
 end

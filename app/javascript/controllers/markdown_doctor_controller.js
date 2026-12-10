@@ -313,14 +313,37 @@ export default class extends Controller {
       .slice(0, line - 1)
       .reduce((sum, l) => sum + l.length + 1, 0);
 
-    textarea.focus();
+    textarea.focus({ preventScroll: true });
     textarea.setSelectionRange(offset, offset + (lines[line - 1]?.length || 0));
 
-    // The textarea grows to fit its content (overflow-hidden), so the page
-    // scrolls rather than the field — estimate from line height.
-    const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+    // Measure the true wrapped Y-offset inside the auto-expanded textarea
+    // (counting \n alone drifts badly on long wrapped paragraphs).
+    const style = getComputedStyle(textarea);
+    const mirror = document.createElement("div");
+    mirror.style.position = "absolute";
+    mirror.style.visibility = "hidden";
+    mirror.style.top = "-9999px";
+    mirror.style.left = "-9999px";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.wordWrap = "break-word";
+    mirror.style.overflowWrap = "break-word";
+    [
+      "boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom",
+      "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth",
+      "borderLeftWidth", "fontFamily", "fontSize", "fontWeight", "fontStyle",
+      "letterSpacing", "lineHeight", "tabSize", "textIndent",
+    ].forEach((p) => { mirror.style[p] = style[p]; });
+    mirror.textContent = textarea.value.substring(0, offset);
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const cursorY = marker.offsetTop;
+    mirror.remove();
+
+    const docY = window.scrollY + textarea.getBoundingClientRect().top + cursorY;
     window.scrollTo({
-      top: textarea.offsetTop + (line - 1) * lineHeight - window.innerHeight / 3,
+      top: Math.max(0, docY - window.innerHeight / 3),
       behavior: "smooth",
     });
   }

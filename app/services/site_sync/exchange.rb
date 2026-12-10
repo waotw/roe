@@ -866,8 +866,14 @@ module SiteSync
         # this is defense in depth.)
         return nil unless Rails.env.development?
 
-        # Use explicitly set peer_url, or fall back to Site URL from settings
-        SyncConfig.current.peer_url.presence || ::SiteConfig.site_url
+        # Use explicitly set peer_url, or fall back to Site URL only once a
+        # deploy target (or prior sync ledger) exists — so fresh local installs
+        # with no deploy settings never treat themselves as configured for Site Sync.
+        explicit = SyncConfig.current.peer_url.presence
+        return explicit if explicit
+        return nil if SiteSync.deploy_target.nil? && SiteSync::Ledger.recorded.nil?
+
+        ::SiteConfig.site_url.presence
       rescue ActiveRecord::StatementInvalid
         # Table doesn't exist yet (migration pending). Treat as
         # unconfigured rather than crash the admin layout.

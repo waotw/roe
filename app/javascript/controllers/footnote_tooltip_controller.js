@@ -3,11 +3,32 @@ import { Controller } from "@hotwired/stimulus";
 export default class extends Controller {
   connect() {
     this.tooltip = this.createTooltip();
-    this.setupFootnoteLinks();
     this.hideTimeout = null;
+    this.activeLink = null;
+
+    // Event delegation on the controller root so tooltips keep working even
+    // after preview_receiver replaces main.innerHTML on live edits.
+    this.boundMouseOver = (e) => {
+      const link = e.target.closest('a.footnote[href^="#fn:"]');
+      if (!link || !this.element.contains(link) || link === this.activeLink) return;
+      this.activeLink = link;
+      this.showTooltip(link);
+    };
+    this.boundMouseOut = (e) => {
+      if (!this.activeLink) return;
+      const leaving = e.target.closest('a.footnote[href^="#fn:"]');
+      if (leaving === this.activeLink && !this.activeLink.contains(e.relatedTarget)) {
+        this.activeLink = null;
+        this.scheduleHide();
+      }
+    };
+    this.element.addEventListener("mouseover", this.boundMouseOver);
+    this.element.addEventListener("mouseout", this.boundMouseOut);
   }
 
   disconnect() {
+    if (this.boundMouseOver) this.element.removeEventListener("mouseover", this.boundMouseOver);
+    if (this.boundMouseOut) this.element.removeEventListener("mouseout", this.boundMouseOut);
     this.tooltip?.remove();
     if (this.hideTimeout) clearTimeout(this.hideTimeout);
   }
@@ -26,21 +47,9 @@ export default class extends Controller {
     return tooltip;
   }
 
-  setupFootnoteLinks() {
-    const footnoteLinks = this.element.querySelectorAll(
-      'a.footnote[href^="#fn:"]',
-    );
-
-    footnoteLinks.forEach((link) => {
-      link.addEventListener("mouseenter", (e) => this.showTooltip(e));
-      link.addEventListener("mouseleave", () => this.scheduleHide());
-    });
-  }
-
-  showTooltip(event) {
+  showTooltip(link) {
     this.cancelHide();
 
-    const link = event.currentTarget;
     const footnoteId = link.getAttribute("href").substring(1);
     const footnoteElement = document.getElementById(footnoteId);
 
