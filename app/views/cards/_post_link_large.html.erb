@@ -2,7 +2,7 @@
     All children are direct grid items so the responsive layout can
     place the image anywhere in the sequence (between text elements
     on mobile, alongside them on desktop). %>
-<div class="card post-link-large<%= ' product-link-large' if kind == 'product-link' %><%= ' no-image' if image.blank? %>">
+<div class="card post-link-large<%= ' product-link-large' if kind == 'product-link' %><%= ' no-image' if image.blank? %><%= ' is-draft' if local_assigns[:draft] %>">
   <% if variant.present? || price.present? %>
     <div class="card-header">
       <h4 class="card-title"><%= title %></h4>

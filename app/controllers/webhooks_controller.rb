@@ -39,6 +39,8 @@ class WebhooksController < ApplicationController
       handle_dispute_created(event.data.object)
     when "charge.dispute.closed"
       handle_dispute_closed(event.data.object)
+    when "charge.failed", "invoice.payment_failed"
+      handle_payment_failed(event.data.object)
     end
 
     head :ok
@@ -99,11 +101,29 @@ class WebhooksController < ApplicationController
     # Store password temporarily for success page (expires in 1 hour)
     Rails.cache.write("member_#{member.id}_password", password, expires_in: 1.hour)
 
+    begin
+      MemberMailer.upgrade_success(member, password)
+    rescue StandardError => e
+      Rails.logger.error "Failed to send upgrade_success email to #{member.email}: #{e.message}"
+    end
+
     Rails.logger.info "✓ Member #{member.email} upgraded to paid"
   rescue => e
     Rails.logger.error "Webhook error handling checkout: #{e.message}"
     Rails.logger.error e.backtrace.join("\n")
     # Don't re-raise - we already logged it and Stripe will retry anyway
+  end
+
+  def handle_payment_failed(event_object)
+    customer_id = event_object.respond_to?(:customer) ? event_object.customer : nil
+    return unless customer_id.present?
+
+    member = Member.find_by(stripe_customer_id: customer_id)
+    return unless member
+
+    MemberMailer.payment_failed(member)
+  rescue StandardError => e
+    Rails.logger.error "Webhook error handling payment_failed: #{e.message}"
   end
 
   def handle_donation_completed(session)

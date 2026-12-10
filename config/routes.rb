@@ -423,8 +423,11 @@ Rails.application.routes.draw do
       member do
         post :preview
         get :preview
+        post :toggle
       end
     end
+
+    get "live_reload/fingerprint", to: "live_reload#fingerprint", as: :live_reload_fingerprint
 
     get "static_site", to: "static_site#index", as: :static_site
     post "static_site/generate", to: "static_site#generate", as: :generate_static_site

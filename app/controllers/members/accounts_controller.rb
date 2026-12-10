@@ -107,6 +107,13 @@ module Members
         return
       end
 
+      # Send deletion confirmation before anonymize! wipes the member's email.
+      begin
+        MemberMailer.account_deletion(current_member)
+      rescue StandardError => e
+        Rails.logger.error "Failed to send account deletion email: #{e.message}"
+      end
+
       current_member.anonymize!(by: :member)
       reset_session
 
@@ -126,10 +133,16 @@ module Members
     # so a guessed token can't plant an attacker's address — worst case it
     # finishes the member's own pending switch.
     def confirm_email
-      token  = params[:token].to_s
-      member = Member.find_by(email_confirmation_token: token) if token.present?
+      token     = params[:token].to_s
+      member    = Member.find_by(email_confirmation_token: token) if token.present?
+      old_email = member&.email
 
       if member&.confirm_email!(token)
+        begin
+          MemberMailer.email_changed(member, old_email) if old_email.present?
+        rescue StandardError => e
+          Rails.logger.error "Failed to send email_changed notice: #{e.message}"
+        end
         notice = "Email address confirmed successfully!"
         # Land them somewhere that won't bounce: the account page needs a
         # session, so only send there if they're already signed in. Otherwise

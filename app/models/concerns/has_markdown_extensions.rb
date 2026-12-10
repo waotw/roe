@@ -3380,11 +3380,19 @@ module HasMarkdownExtensions
   ### POST LINKS
 
   def render_post_link(config, preview: false, kind: "post-link")
+    is_draft_target = false
+
     # If a post reference is provided, look it up and merge its data
     if config[:post].present?
       referenced_post = find_post_by_slug(config[:post])
 
       if referenced_post
+        is_draft_target = referenced_post.respond_to?(:draft?) && referenced_post.draft?
+        # Visitors (and static builds) see nothing when a post-link points to a
+        # draft; signed-in admins and editor previews see it dimmed.
+        admin_viewing = !Current.static_generation && (preview || Current.user.present? || Current.session&.user.present?)
+        return "" if is_draft_target && !admin_viewing
+
         # Derive the public URL based on the record type
         record_url = case referenced_post
         when Page          then referenced_post.public_url
@@ -3562,7 +3570,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     elsif style == "medium"
@@ -3583,7 +3592,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     else
@@ -3604,7 +3614,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     end

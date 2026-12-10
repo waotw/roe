@@ -311,7 +311,13 @@ step_test_migrations() {
 }
 
 step_migrate() {
-    status running "Running database migrations" 70
+    local pending; pending="$(unapplied_migrations | grep -c .)"
+    if [ "$pending" -eq 0 ]; then
+        status running "No new database migrations" 70
+        log "No new migrations to run."
+        return 0
+    fi
+    status running "Running $pending database migration(s)" 70
     run_limited 600 "Running database migrations" "" \
         rb env RAILS_ENV=development ROE_SITE_PATH="$ROOT/site" bin/rails db:migrate ||
         { fail "The database migrations failed."; return 1; }

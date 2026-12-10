@@ -124,6 +124,11 @@ module Admin
     # Cancel membership (keeps account, sets status)
     def cancel_membership
       @member.cancel!
+      begin
+        MemberMailer.membership_cancelled(@member)
+      rescue StandardError => e
+        Rails.logger.error "Failed to send membership_cancelled email: #{e.message}"
+      end
       redirect_to admin_member_path(@member), notice: "Membership cancelled"
     end
 

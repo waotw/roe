@@ -32,6 +32,12 @@
       <%# VersionedFileUrls adds ?v= with the file's version as the page is sent. %>
       <%= stylesheet_link_tag "/theme/#{theme_name}.css" %>
     <% end %>
+    <% if (respond_to?(:authenticated?) && authenticated?) || (defined?(@preview_mode) && @preview_mode) %>
+    <style>
+      .card.is-draft { opacity: 0.45; transition: opacity 0.15s ease; }
+      .card.is-draft:hover { opacity: 1; }
+    </style>
+    <% end %>
     <!-- Custom Fonts & Site Assets -->
     <style>
       <%= font_face_css.html_safe %>
@@ -510,6 +516,57 @@
           })();
         </script>
       <% end %>
+    <% end %>
+
+    <%# Local-only live reload for signed-in admins. Hot-swaps theme CSS on disk
+        changes without reloading; reloads the page when site JS or media change.
+        Markdown saves are already handled by the editor's live preview channel. %>
+    <% if Rails.env.development? && !Current.static_generation && respond_to?(:authenticated?) && authenticated? %>
+      <script nonce="<%= safe_csp_nonce %>">
+        (function () {
+          var lastCss = null;
+          var lastAssets = null;
+          var inflight = false;
+
+          function swapThemeCss() {
+            // Skip if the theme editor's live preview style override is active.
+            if (document.querySelector("style[data-live-theme]")) return;
+            var bust = Date.now();
+            document.querySelectorAll('link[rel="stylesheet"][href^="/theme/"]').forEach(function (link) {
+              var base = link.getAttribute("href").split("?")[0];
+              link.setAttribute("href", base + "?v=" + bust);
+            });
+          }
+
+          function poll() {
+            if (inflight || document.visibilityState !== "visible") return;
+            inflight = true;
+            fetch("/admin/live_reload/fingerprint", { credentials: "same-origin", cache: "no-store" })
+              .then(function (r) { return r.status === 200 ? r.json() : null; })
+              .then(function (data) {
+                if (!data) return;
+                if (lastCss !== null && data.css !== lastCss) {
+                  swapThemeCss();
+                }
+                if (lastAssets !== null && data.assets !== lastAssets) {
+                  try { sessionStorage.setItem("previewScrollPosition", String(window.scrollY)); } catch (e) {}
+                  window.location.reload();
+                  return;
+                }
+                lastCss = data.css;
+                lastAssets = data.assets;
+              })
+              .catch(function () {})
+              .finally(function () { inflight = false; });
+          }
+
+          poll();
+          setInterval(poll, 1200);
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") poll();
+          });
+        })();
+      </script>
     <% end %>
 
     <%# Custom code — user-pasted footer injection (chat widgets,

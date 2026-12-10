@@ -48,6 +48,12 @@ module Members
         # Auto-signin after signup
         session[:member_id] = @member.id
 
+        begin
+          MemberMailer.welcome(@member)
+        rescue StandardError => e
+          Rails.logger.error "Failed to send welcome email to #{@member.email}: #{e.message}"
+        end
+
         # Password mode: give the member recovery codes now and show them once —
         # with no email, this is their only way back in after a forgotten
         # password. flash.now can't survive a redirect, so stash for one display.

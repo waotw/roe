@@ -107,7 +107,56 @@
     <% end %>
   </div>
 
-  <h2 class="mt-4 text-2xl font-bold text-gray-900 mb-4">Roe Version & Updates</h2>
+  <% default_tab = (!Rails.env.production? && (deploy_active || (@deploy_status&.dig(:state) == :completed && !@deploy_status[:dismissed]))) ? "deploy" : "updates" %>
+  <div data-controller="tabs" data-tabs-default-value="<%= default_tab %>">
+    <% unless Rails.env.production? %>
+      <nav class="flex gap-1 border-b border-gray-300 mb-6 font-mono" aria-label="Updates and Deploy">
+        <button type="button"
+                data-tabs-target="tab"
+                data-action="click->tabs#show"
+                data-tabs-panel="updates"
+                class="py-2 px-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer uppercase">
+          Updates
+          <% if @update_info && @update_info[:update_available] %>
+            <span class="inline-block ml-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 align-middle"></span>
+          <% end %>
+        </button>
+        <button type="button"
+                data-tabs-target="tab"
+                data-action="click->tabs#show"
+                data-tabs-panel="deploy"
+                class="py-2 px-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer uppercase">
+          Deploy
+        </button>
+      </nav>
+    <% end %>
+
+    <div data-tabs-target="panel" data-tabs-panel="updates">
+      <div class="bg-white border border-gray-200 rounded-xs p-6 mb-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-gray-900">Current Version</h2>
+            <p class="text-2xl font-mono font-bold text-gray-900 mt-1">
+              Roe <%= @current_version %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= button_to "Check for Updates",
+                          admin_check_updates_path,
+                          method: :post,
+                          class: "uppercase text-sm inline-flex items-center px-4 py-2 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs cursor-pointer" %>
+
+            <% if @update_info && @update_info[:update_available] %>
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+              </span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="mt-4 text-2xl font-bold text-gray-900 mb-4">Roe Version & Updates</h2>
 
   <%# Update channel toggle — visible to everyone. Stable is the
       default; Nightly opts the install in to pre-release tags
@@ -440,37 +489,15 @@
       </p>
     </div>
   <% end %>
-  <div class="bg-white border border-gray-200 rounded-xs p-6 mb-6">
-    <div class="flex items-center justify-between mb-4">
-      <div>
-        <h2 class="text-lg font-semibold text-gray-900">Current Version</h2>
-        <p class="text-2xl font-mono font-bold text-gray-900 mt-1">
-          Roe <%= @current_version %>
-        </p>
-      </div>
-      <div class="flex items-center gap-3">
-        <%= button_to "Check for Updates",
-                      admin_check_updates_path,
-                      method: :post,
-                      class: "uppercase text-sm inline-flex items-center px-4 py-2 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs" %>
-
-        <% if @update_info && @update_info[:update_available] %>
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
-          </span>
-        <% end %>
-      </div>
-    </div>
-  </div>
+    </div><%# /updates tab panel %>
 
   <%# ══════════════════════════════════════════════════════════════════════
       Deploy section — only show in development/staging
   ══════════════════════════════════════════════════════════════════════ %>
 
   <% unless Rails.env.production? %>
-  <div class="mt-12 pt-2 border-t-2 border-gray-300">
-    <h2 class="mt-6 text-2xl font-bold text-gray-900 mb-6">Deploy to Live Server</h2>
+  <div data-tabs-target="panel" data-tabs-panel="deploy" class="hidden">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Deploy to Live Server</h2>
 
     <%
       deploy_state     = @deploy_status&.dig(:state)
@@ -612,7 +639,8 @@
       <% end %><%# /unless running or failed %>
 
     </div><%# /deploy card %>
-  </div><%# /deploy section %>
+  </div><%# /deploy tab panel %>
   <% end %>
+  </div><%# /tabs controller %>
 
 </div>
