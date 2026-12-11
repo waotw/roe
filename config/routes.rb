@@ -336,6 +336,10 @@ Rails.application.routes.draw do
       end
     end
 
+    get  "members/stripe_transfer",         to: "stripe_transfers#show",    as: :stripe_transfer
+    post "members/stripe_transfer/link",    to: "stripe_transfers#link",    as: :link_stripe_transfer
+    post "members/stripe_transfer/migrate", to: "stripe_transfers#migrate", as: :migrate_stripe_transfer
+
     resources :members do
       member do
         patch :upgrade_to_paid
