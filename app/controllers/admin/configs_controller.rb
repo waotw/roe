@@ -2833,7 +2833,11 @@ class Admin::ConfigsController < Admin::BaseController
           flash[:notice] = "Site configuration updated and static site generated successfully"
         rescue => e
           Rails.logger.error "StaticGenerator failed on enable: #{e.class}: #{e.message}"
-          flash[:alert] = "Site configuration saved, but static site generation failed: #{e.message}"
+          # Don't leave SSG enabled if the initial static build failed.
+          reverted = old_config.merge("static_generation_enabled" => false)
+          SiteFile.write(file_path, reverted.to_yaml.sub(/\A---\n/, ""))
+          SiteConfig.sync_from_file(type)
+          flash[:alert] = "Static site generation failed (static mode kept off): #{e.message}"
         end
       else
         flash[:notice] = "Site configuration updated successfully"

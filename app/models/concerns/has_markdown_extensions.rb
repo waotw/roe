@@ -1576,6 +1576,7 @@ module HasMarkdownExtensions
   # in a menu's `order:` list — standing in for a page. Quacks enough like one
   # for render_menu: a title and a path (or pre-built html), nothing else.
   MenuLink = Struct.new(:title, :path, :html, keyword_init: true) do
+    def id       = nil
     def url_name = nil
   end
 
