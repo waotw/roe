@@ -13,7 +13,8 @@ class ContentWatcher
     # auto-regenerate the static site. (Content/card templates live under
     # system/templates, already covered by the "system" entry above.)
     File.join(RoeSitePaths::SITE_PATH, "layout"),
-    File.join(RoeSitePaths::SITE_PATH, "theme")
+    File.join(RoeSitePaths::SITE_PATH, "theme"),
+    File.join(RoeSitePaths::SITE_PATH, "javascript")
   ].freeze
 
     # What ContentWatcher processes, split by what each half answers.
@@ -23,7 +24,7 @@ class ContentWatcher
     # is. A type in one but not the other is either watched and never recorded,
     # or recorded and never removed when the file is deleted. Derived from one
     # list now, so they can't drift.
-    CONTENT_EXTENSIONS = %w[md yml].freeze
+    CONTENT_EXTENSIONS = %w[md yml css js].freeze
 
     # Derived directly from Medium's extension lists so upload, sync, and the
     # watcher can never drift (including heic/heif dropped directly into site/media).
