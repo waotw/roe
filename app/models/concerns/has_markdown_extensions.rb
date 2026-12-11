@@ -309,7 +309,13 @@ module HasMarkdownExtensions
 
     parts = blocks.map do |config_text|
       items, = resolve_collection_items(parse_collection_config(config_text))
-      Array(items).map { |i| "#{i.class.name}:#{i.id}:#{i.updated_at.to_i}" }.join(",")
+      Array(items).map do |i|
+        if i.is_a?(MenuLink)
+          "MenuLink:#{i.title}:#{i.path}:#{i.html}"
+        else
+          "#{i.class.name}:#{i.id}:#{i.updated_at.to_i}"
+        end
+      end.join(",")
     end
     Digest::SHA1.hexdigest(parts.join("|"))
   end
@@ -1576,8 +1582,10 @@ module HasMarkdownExtensions
   # in a menu's `order:` list — standing in for a page. Quacks enough like one
   # for render_menu: a title and a path (or pre-built html), nothing else.
   MenuLink = Struct.new(:title, :path, :html, keyword_init: true) do
-    def id       = nil
-    def url_name = nil
+    def id         = nil
+    def url_name   = nil
+    def updated_at = nil
+    def audience   = "everyone"
   end
 
   # `[text](target)` — markdown link syntax, matched whole or inline.
