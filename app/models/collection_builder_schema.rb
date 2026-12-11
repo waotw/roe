@@ -69,6 +69,11 @@ module CollectionBuilderSchema
       hint: "Also include unlisted posts or pages. Off by default.",
       depends_on: { field: "source", in: [ "posts", "pages" ] } },
 
+    { key: "show_lifetime", type: :select, label: "Lifetime content",
+      options: %w[true only],
+      hint: "Include audience: lifetime items for lifetime members & admins (true), or show ONLY lifetime items (only). Hidden by default.",
+      depends_on: { field: "source", in: [ "posts", "pages" ] } },
+
     { key: "tags", type: :text, label: "Tags",
       hint: "Comma-separated tags to include. Prefix a tag with - to exclude it." },
 

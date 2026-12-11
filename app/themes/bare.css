@@ -1,7 +1,7 @@
 /* ==== THEME INFO ====
    Roe Theme: Bare
-   Version: 1.5.7
-   Fingerprint: 2aaee7d2
+   Version: 1.5.8
+   Fingerprint: 0f54d322
    Bundled with: Roe v0.6.0
 
    This theme was installed from Roe. Leave this comment
@@ -3365,6 +3365,7 @@ article.post-podcast {
 .member-page .account-actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -3450,6 +3451,12 @@ article.post-podcast {
 
 .checkout-form-wrapper {
   margin-top: var(--space-6);
+}
+
+.checkout-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .checkout-form-wrapper.is-guest .member-checkout,

@@ -1,7 +1,7 @@
 module Admin
   class MembersController < Admin::BaseController
     before_action :set_member, only: [ :show, :edit, :update, :destroy,
-                                       :upgrade_to_paid, :downgrade_to_free,
+                                       :upgrade_to_paid, :grant_lifetime, :downgrade_to_free,
                                        :cancel_membership, :reactivate_membership,
                                        :create_sign_in_link, :reset_sign_in ]
 
@@ -12,7 +12,7 @@ module Admin
     # The page hides these controls; this is what makes them actually refuse,
     # since a hidden button is still a reachable URL.
     before_action :reject_deleted_account, only: [ :edit, :update, :destroy,
-                                                   :upgrade_to_paid, :downgrade_to_free,
+                                                   :upgrade_to_paid, :grant_lifetime, :downgrade_to_free,
                                                    :cancel_membership, :reactivate_membership,
                                                    :create_sign_in_link, :reset_sign_in ]
 

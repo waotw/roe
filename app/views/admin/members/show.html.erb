@@ -160,7 +160,7 @@
           </div>
           <%= button_to "Gift Lifetime", grant_lifetime_admin_member_path(@member),
               method: :patch,
-              class: "inline-flex items-center uppercase text-sm px-3 py-2 border border-gray-800 bg-purple-200 hover:bg-purple-300 font-mono rounded-xs cursor-pointer",
+              class: "inline-flex items-center uppercase text-sm px-3 py-2 border border-gray-800 bg-purple-200 hover:bg-purple-300 font-mono rounded-xs cursor-pointer text-nowrap",
               form: { data: { turbo_confirm: "Gift permanent lifetime membership to #{@member.email}?" } } %>
         </div>
         <% end %>
