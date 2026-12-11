@@ -2810,10 +2810,9 @@ class Admin::ConfigsController < Admin::BaseController
     begin
       new_config = YAML.safe_load(content, permitted_classes: [ Date, Time, Symbol ], aliases: true)
     rescue Psych::Exception => e
-      flash.now[:error] = "Invalid YAML syntax: #{e.message}"
-      @config_type = type.split("/").last
-      @config_content = content
-      render :edit and return
+      config_key = type.split("/").last
+      redirect_to send("admin_edit_#{config_key}_config_path"),
+                  alert: "Invalid YAML syntax: #{e.message}" and return
     end
 
     # Write to file
@@ -2829,8 +2828,13 @@ class Admin::ConfigsController < Admin::BaseController
 
       # Auto-generate when enabling static mode
       if old_config && !old_config["static_generation_enabled"] && new_config["static_generation_enabled"]
-        StaticGenerator.new.generate_all
-        flash[:notice] = "Site configuration updated and static site generated successfully"
+        begin
+          StaticGenerator.new.generate_all
+          flash[:notice] = "Site configuration updated and static site generated successfully"
+        rescue => e
+          Rails.logger.error "StaticGenerator failed on enable: #{e.class}: #{e.message}"
+          flash[:alert] = "Site configuration saved, but static site generation failed: #{e.message}"
+        end
       else
         flash[:notice] = "Site configuration updated successfully"
       end
@@ -2861,10 +2865,10 @@ class Admin::ConfigsController < Admin::BaseController
     config_key = type.split("/").last
     redirect_to send("admin_edit_#{config_key}_config_path")
   rescue => e
-    flash.now[:error] = "Failed to update configuration: #{e.message}"
-    @config_type = type.split("/").last
-    @config_content = content
-    render :edit
+    config_key = type.split("/").last
+    Rails.logger.error "Failed to update #{type} config: #{e.class}: #{e.message}"
+    redirect_to send("admin_edit_#{config_key}_config_path"),
+                alert: "Failed to update configuration: #{e.message}"
   end
 
   def music_config_hash
