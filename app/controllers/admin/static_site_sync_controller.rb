@@ -30,7 +30,7 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     # auth_mode so the pusher picks the right path regardless of what was
     # previously stored.
     attrs[:auth_mode] = "ssh_key"  if attrs[:protocol] == "sftp"
-    attrs[:auth_mode] = "password" if attrs[:protocol] == "ftps"
+    attrs[:auth_mode] = "password" if attrs[:protocol].in?(%w[ftps roe_hosting])
 
     # A new host is a fresh trust decision — re-arm TLS verification so a
     # previous "connect without verification" never silently carries over
@@ -64,7 +64,10 @@ class Admin::StaticSiteSyncController < Admin::BaseController
       redirect_to admin_site_sync_path(tab: "static-sync") and return
     end
     unless config.configured?
-      flash[:alert] = "Fill in host, username, credentials, and remote path before testing."
+      msg = config.protocol_roe_hosting? ?
+        "Fill in Site URL and Site Token before testing." :
+        "Fill in host, username, credentials, and remote path before testing."
+      flash[:alert] = msg
       redirect_to admin_site_sync_path(tab: "static-sync") and return
     end
 
