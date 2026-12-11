@@ -42,6 +42,7 @@ module HasMarkdownExtensions
       content.to_s
              .gsub(/```form\r?\n.*?```/m, "")
              .gsub(/```button\r?\n.*?```/m, "")
+             .gsub(/```account\r?\n.*?```/m, "")
     else
       content
     end
@@ -69,6 +70,7 @@ module HasMarkdownExtensions
     processed_content = process_search(processed_content)
     processed_content = process_cards(processed_content, preview: preview)
     processed_content = process_forms(processed_content, preview: preview)
+    processed_content = process_account_blocks(processed_content, preview: preview)
     processed_content = process_buttons(processed_content, preview: preview)
     processed_content = process_image_captions(processed_content)
     processed_content = process_strikethrough(processed_content)
@@ -346,7 +348,30 @@ module HasMarkdownExtensions
   # Roe's own blocks, written as ```name fences. They're left in place for
   # their processors further down, never shown as code. Shown as code with
   # four backticks, which is how the docs show an example of one.
-  ROE_BLOCK_FENCES = %w[collection card gallery form button search].freeze
+  ROE_BLOCK_FENCES = %w[collection card gallery form button search account].freeze
+  ACCOUNT_SECTIONS = %w[details actions newsletter private_feeds security delete all].freeze
+
+  def process_account_blocks(text, preview: false)
+    text.gsub(/```account\r?\n(.*?)```/m) do
+      raw = Regexp.last_match(1)
+      section = "all"
+      raw.each_line do |line|
+        if line =~ /\A\s*show\s*:\s*(\S+)/i
+          section = Regexp.last_match(1).downcase
+        end
+      end
+
+      unless ACCOUNT_SECTIONS.include?(section)
+        next "\n\n<div class=\"roe-block-warning\">Unknown account section: <code>#{CGI.escape_html(section)}</code>. Use one of: #{ACCOUNT_SECTIONS.join(', ')}.</div>\n\n"
+      end
+
+      if preview
+        "\n\n<div class=\"account-section-preview\" style=\"border:1px dashed var(--color-border,#ccc);padding:0.75rem 1rem;margin:1rem 0;font-family:monospace;font-size:0.85em;opacity:0.8;\">Account section: <strong>#{CGI.escape_html(section)}</strong></div>\n\n"
+      else
+        "\n\n<div data-account-section=\"#{section}\"></div>\n\n"
+      end
+    end
+  end
 
   # Swap every fenced code block for a placeholder, rendered to HTML now and
   # put back after kramdown. Code is shown exactly as written: without this,

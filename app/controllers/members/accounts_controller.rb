@@ -11,6 +11,7 @@ module Members
       # Receipt link for paid members, fetched live from Stripe (see
       # Member#stripe_receipt_url — rescued, so a Stripe hiccup just hides it).
       @receipt_url = @member.stripe_receipt_url if @member.paid?
+      @page = MemberPages.find("account")
     end
 
     def edit

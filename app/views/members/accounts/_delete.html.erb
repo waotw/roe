@@ -1,0 +1,18 @@
+<details class="account-delete">
+  <summary>Delete my account</summary>
+
+  <p>
+    This removes all user identifiable information from this website. It can't be undone, and you'll
+    be signed out immediately.
+  </p>
+  <p>
+    This website will keep historical data like email deliveries and transaction history but your email address and name are removed from those records.
+  </p>
+
+  <%= form_with url: delete_account_path, method: :delete, class: "account-delete-form" do |f| %>
+    <label for="confirm_delete">Type <strong>DELETE</strong> to confirm</label>
+    <%= f.text_field :confirm, id: "confirm_delete", autocomplete: "off",
+          class: "account-delete-input", placeholder: "DELETE" %>
+    <%= f.submit "Delete my account", class: "btn-secondary account-delete-button" %>
+  <% end %>
+</details>
