@@ -176,7 +176,7 @@
               Product
             </button>
           <% end %>
-          <% if members_enabled? && resource_type == "page" && metadata&.dig("page_type").to_s == "account" %>
+          <% if members_enabled? && resource_type == "page" && defined?(item) && item.respond_to?(:metadata) && item.metadata["page_type"].to_s == "account" %>
             <div class="relative inline-flex" data-controller="account-menu">
               <button type="button"
                       data-action="click->account-menu#toggle"
