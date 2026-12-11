@@ -5,36 +5,64 @@ class CheckoutController < ApplicationController
   def create
     member = checkout_member
 
-    # Ensure member is free tier
-    unless member.tier_free?
-      redirect_to root_path, alert: "You already have a paid membership"
-      return
-    end
-
     # Get Stripe config
     stripe_config = StripeConfig.current
-    unless stripe_config.connected? && stripe_config.current_price_id.present?
+    unless stripe_config.connected? && stripe_config.any_price_configured?
       redirect_to root_path, alert: "There was an issue with the upgrade system. Please contact the site owner."
       return
     end
 
-    # Create Stripe Checkout Session
-    session = Stripe::Checkout::Session.create(
-      {
-        customer_email: member.email,
-        mode: "payment",
-        line_items: [ {
-          price: stripe_config.current_price_id,
-          quantity: 1
-        } ],
-        success_url: checkout_payment_processing_url + "?session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: checkout_cancel_url,
+    # Resolve requested plan (monthly, annual, lifetime). Default to lifetime
+    # if configured (back-compat with single-button forms), else first available.
+    selected_plan = resolve_plan(params[:plan], stripe_config)
+    price_id = stripe_config.price_id_for_plan(selected_plan)
+    unless price_id.present?
+      redirect_to root_path, alert: "That membership plan isn't available right now."
+      return
+    end
+
+    # Lifetime members already have full access; recurring members can only
+    # check out to upgrade to Lifetime (plan switches go through Billing Portal).
+    if member.lifetime?
+      redirect_to account_path, alert: "You already have a lifetime membership."
+      return
+    elsif member.paid? && selected_plan != "lifetime"
+      redirect_to account_path, alert: "You already have an active membership. Use Manage Billing to change plans."
+      return
+    end
+
+    recurring = selected_plan.in?(Member::RECURRING_PLANS)
+    session_params = {
+      mode: recurring ? "subscription" : "payment",
+      line_items: [ {
+        price: price_id,
+        quantity: 1
+      } ],
+      allow_promotion_codes: true,
+      success_url: checkout_payment_processing_url + "?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: checkout_cancel_url,
+      metadata: {
+        member_id: member.id,
+        plan: selected_plan
+      }
+    }
+
+    if member.stripe_customer_id.present?
+      session_params[:customer] = member.stripe_customer_id
+    else
+      session_params[:customer_email] = member.email
+    end
+
+    if recurring
+      session_params[:subscription_data] = {
         metadata: {
-          member_id: member.id
+          member_id: member.id,
+          plan: selected_plan
         }
-      },
-      StripeConfig.request_options
-    )
+      }
+    end
+
+    session = Stripe::Checkout::Session.create(session_params, StripeConfig.request_options)
 
     redirect_to session.url, allow_other_host: true
   rescue Stripe::StripeError => e
@@ -76,6 +104,13 @@ class CheckoutController < ApplicationController
   end
 
   private
+
+  def resolve_plan(requested, stripe_config)
+    plan = requested.to_s.strip.downcase
+    return plan if %w[monthly annual lifetime].include?(plan)
+
+    stripe_config.current_lifetime_price_id.present? ? "lifetime" : stripe_config.available_plans.first
+  end
 
   # Who a checkout is for: the signed-in member upgrading, or a paid-only
   # sign-up that hasn't paid yet (signed out, so it's held in the session by

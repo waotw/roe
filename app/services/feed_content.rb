@@ -33,7 +33,7 @@ class FeedContent
   # `collection:` membership filter returns.
   def exclude_paid(records)
     return records unless SiteConfig.feature_enabled?("members")
-    records.to_a.reject { |p| p.respond_to?(:audience) && p.audience == "paid" }
+    records.to_a.reject { |p| p.respond_to?(:audience) && HasAudience::RESTRICTED_AUDIENCES.include?(p.audience) }
   end
 
   def limit

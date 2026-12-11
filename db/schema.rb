@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   create_table "deploy_secrets", force: :cascade do |t|
     t.text "registry_password"
     t.datetime "created_at", null: false
@@ -142,12 +142,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.integer "tier", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "media_token", limit: 36
+    t.string "plan", default: "free", null: false
+    t.string "stripe_subscription_id"
+    t.string "subscription_status"
+    t.datetime "current_period_end"
+    t.boolean "cancel_at_period_end", default: false, null: false
     t.index ["access_token"], name: "index_members_on_access_token", unique: true
     t.index ["email"], name: "index_members_on_email", unique: true
     t.index ["import_id"], name: "index_members_on_import_id"
     t.index ["media_token"], name: "index_members_on_media_token", unique: true
     t.index ["status"], name: "index_members_on_status"
     t.index ["stripe_customer_id"], name: "index_members_on_stripe_customer_id", unique: true
+    t.index ["stripe_subscription_id"], name: "index_members_on_stripe_subscription_id"
     t.index ["tier", "status"], name: "index_members_on_tier_and_status"
   end
 
@@ -335,6 +341,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.string "product_id_live"
     t.string "price_id_test"
     t.string "price_id_live"
+    t.string "monthly_price_id_test"
+    t.string "monthly_price_id_live"
+    t.string "annual_price_id_test"
+    t.string "annual_price_id_live"
   end
 
   create_table "sync_configs", force: :cascade do |t|

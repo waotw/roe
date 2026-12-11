@@ -36,6 +36,42 @@
     <style>
       .card.is-draft { opacity: 0.45; transition: opacity 0.15s ease; }
       .card.is-draft:hover { opacity: 1; }
+      .roe-admin-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 9999;
+        height: 5px;
+        overflow: hidden;
+        background: #ea580c;
+        color: #fff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        line-height: 28px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: height 0.15s ease;
+      }
+      .roe-admin-bar:hover,
+      .roe-admin-bar:focus-within {
+        height: 28px;
+      }
+      .roe-admin-bar > * {
+        opacity: 0;
+        transition: opacity 0.12s ease;
+      }
+      .roe-admin-bar:hover > *,
+      .roe-admin-bar:focus-within > * {
+        opacity: 1;
+      }
+      .roe-admin-bar a {
+        color: #fff;
+        text-decoration: underline;
+        font-weight: 600;
+      }
     </style>
     <% end %>
     <!-- Custom Fonts & Site Assets -->
@@ -96,6 +132,12 @@
   </head>
   <% body_classes = [ ("has-sidebar" if show_sidebar?), "sidebar-#{sidebar_position}", ("sidebar-mobile-#{sidebar_mobile}" if show_sidebar?), ("sidebar-mobile-style-#{sidebar_mobile_style}" if show_sidebar? && sidebar_mobile_style) ].compact.join(" ") %>
   <body class="<%= body_classes %>">
+    <% if respond_to?(:authenticated?) && authenticated? && !Current.static_generation && !(defined?(@preview_mode) && @preview_mode) %>
+      <div class="roe-admin-bar" role="status" aria-label="Signed in to Roe Admin">
+        <span>Signed in to Roe Admin — you’re viewing the admin view of this site</span>
+        <a href="/admin">Admin →</a>
+      </div>
+    <% end %>
     <%# Admin UI drawn over the site, e.g. the theme reference pages' bar. %>
     <%= yield :admin_bar %>
     <header class="site-nav <%= logo_classes %>">

@@ -2914,7 +2914,7 @@ module HasMarkdownExtensions
     return false unless SiteConfig.feature_enabled?("members")
     return false unless item.respond_to?(:media_audience)
 
-    item.media_audience == "paid"
+    HasAudience::RESTRICTED_AUDIENCES.include?(item.media_audience)
   end
 
   def show_paid_indicator?(item)
@@ -2922,10 +2922,10 @@ module HasMarkdownExtensions
     # session there's no upgrade flow to drive viewers toward, so the
     # icon is just visual noise.
     return false if @rendering_static
-    return false unless item.respond_to?(:audience) && item.audience == "paid"
+    return false unless item.respond_to?(:audience) && HasAudience::RESTRICTED_AUDIENCES.include?(item.audience)
     return false unless SiteConfig.feature_enabled?("members")
 
-    # Always show indicator for paid content
+    # Always show indicator for paid/lifetime content
     true
   end
 
@@ -4350,11 +4350,13 @@ module HasMarkdownExtensions
   end
 
   def render_checkout_form(member_button_text, non_member_button_text = nil)
+    buttons_html = checkout_plan_buttons_html(member_button_text)
+
     if non_member_button_text.blank?
       return <<~HTML
         <form action="/checkout" method="post" class="checkout-form" data-turbo="false">
           <input type="hidden" name="authenticity_token" value="#{form_authenticity_token}">
-          <button type="submit" class="btn-primary">#{member_button_text}</button>
+          #{buttons_html}
         </form>
       HTML
     end
@@ -4363,7 +4365,7 @@ module HasMarkdownExtensions
       <div class="checkout-form-wrapper MEMBER_STATUS_PLACEHOLDER">
         <form action="/checkout" method="post" class="checkout-form member-checkout" data-turbo="false">
           <input type="hidden" name="authenticity_token" value="#{form_authenticity_token}">
-          <button type="submit" class="btn-primary">#{member_button_text}</button>
+          #{buttons_html}
         </form>
 
         <div class="non-member-checkout">
@@ -4371,6 +4373,23 @@ module HasMarkdownExtensions
         </div>
       </div>
     HTML
+  end
+
+  def checkout_plan_buttons_html(default_text)
+    plans = StripeConfig.current.available_plans
+    return %(<button type="submit" class="btn-primary">#{default_text}</button>) if plans.size <= 1
+
+    payments = SiteConfig.feature("members", "payments") || {}
+    plans.map do |plan|
+      label = case plan
+      when "monthly"  then "Monthly ($#{payments['monthly_price']}/mo)"
+      when "annual"   then "Annual ($#{payments['annual_price']}/yr)"
+      when "lifetime" then "Lifetime ($#{payments['price']})"
+      end
+      %(<button type="submit" name="plan" value="#{plan}" class="btn-primary">#{CGI.escape_html(label)}</button>)
+    end.join("\n          ")
+  rescue StandardError
+    %(<button type="submit" class="btn-primary">#{default_text}</button>)
   end
 
   def form_authenticity_token

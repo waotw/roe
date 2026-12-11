@@ -339,6 +339,7 @@ Rails.application.routes.draw do
     resources :members do
       member do
         patch :upgrade_to_paid
+        patch :grant_lifetime
         patch :downgrade_to_free
         patch :cancel_membership
         patch :reactivate_membership
@@ -555,6 +556,8 @@ Rails.application.routes.draw do
   # finding the unsubscribe link in an email — or on having ever received one.
   patch "account/newsletter", to: "members/accounts#update_newsletter",
         as: :account_newsletter
+  # Stripe Customer Portal for self-serve billing management.
+  post "account/billing", to: "members/accounts#billing_portal", as: :billing_portal
   delete "account", to: "members/accounts#destroy", as: :delete_account
   get "/unsubscribe/:token", to: "members/subscriptions#unsubscribe", as: :unsubscribe
   post "/unsubscribe/:token", to: "members/subscriptions#confirm_unsubscribe"

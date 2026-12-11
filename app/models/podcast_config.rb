@@ -147,7 +147,7 @@ class PodcastConfig
     return false if key.to_s.strip.blank?
     return true if get(key)&.dig("audience").to_s.strip == "paid"
 
-    published_episodes(key).any? { |episode| episode.audience == "paid" }
+    published_episodes(key).any? { |episode| HasAudience::RESTRICTED_AUDIENCES.include?(episode.audience) }
   end
 
   def self.published_episodes(key)

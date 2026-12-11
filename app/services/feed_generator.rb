@@ -106,7 +106,7 @@ class FeedGenerator
 
   def filtered_episodes
     posts.select do |post|
-      if post.audience == "paid"
+      if HasAudience::RESTRICTED_AUDIENCES.include?(post.audience)
         # Include paid episodes when:
         #   - include_paid: rendering the private/full feed
         #   - show_paid_teasers: public feed where the site has opted to
@@ -192,7 +192,7 @@ class FeedGenerator
 
           # Episodes
           filtered_episodes.each do |post|
-            is_paid = post.audience == "paid"
+            is_paid = HasAudience::RESTRICTED_AUDIENCES.include?(post.audience)
 
             xml.item do
               xml.title post.title
@@ -335,7 +335,7 @@ class FeedGenerator
   def visible_posts
     return posts if include_paid || show_paid_teasers
 
-    posts.reject { |post| post.respond_to?(:audience) && post.audience == "paid" }
+    posts.reject { |post| post.respond_to?(:audience) && HasAudience::RESTRICTED_AUDIENCES.include?(post.audience) }
   end
 
   def feed_description(post)

@@ -73,6 +73,31 @@ module Members
                 "update your podcast app with the new ones below."
     end
 
+    # Stripe Customer Portal for self-serve billing management (card updates,
+    # receipts, switching monthly <-> annual, and canceling).
+    def billing_portal
+      unless current_member.stripe_customer_id.present? && StripeConfig.current.connected?
+        redirect_to account_path, alert: "Billing management isn't available for this account."
+        return
+      end
+
+      portal_params = {
+        customer: current_member.stripe_customer_id,
+        return_url: account_url
+      }
+      portal_config = StripePortalSetup.new.find_roe_configuration
+      portal_params[:configuration] = portal_config.id if portal_config
+
+      portal = Stripe::BillingPortal::Session.create(
+        portal_params,
+        StripeConfig.request_options
+      )
+      redirect_to portal.url, allow_other_host: true
+    rescue Stripe::StripeError => e
+      Rails.logger.error "Stripe billing portal error for #{current_member.email}: #{e.message}"
+      redirect_to account_path, alert: "Couldn't open billing portal: #{e.message}"
+    end
+
     # Newsletter on or off. The token route in SubscriptionsController serves
     # the email links; this is the same switch for someone already signed
     # in. A bounced address can't be resubscribed from here — the problem

@@ -31,6 +31,11 @@ class StripeWebhookSetup
   # one. These four are the whole set today.
   ENABLED_EVENTS = %w[
     checkout.session.completed
+    customer.subscription.updated
+    customer.subscription.deleted
+    invoice.paid
+    invoice.payment_failed
+    charge.failed
     charge.refunded
     charge.dispute.created
     charge.dispute.closed

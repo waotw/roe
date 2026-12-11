@@ -57,11 +57,19 @@ class Member < ApplicationRecord
   # Password required for paid tier
   # validates :password, presence: true, if: -> { tier_paid? && password_digest.blank? }
 
+  PLANS = %w[free monthly annual lifetime].freeze
+  RECURRING_PLANS = %w[monthly annual].freeze
+  ACTIVE_SUBSCRIPTION_STATUSES = %w[active trialing].freeze
+
   # Scopes
   scope :active, -> { where(status: :active) }
   scope :cancelled, -> { where(status: :cancelled) }
   scope :free_tier, -> { where(tier: :free) }
   scope :paid_tier, -> { where(tier: :paid) }
+  scope :lifetime_plan, -> { paid_tier.where(plan: "lifetime") }
+  scope :recurring_plan, -> { paid_tier.where(plan: RECURRING_PLANS) }
+  scope :monthly_plan, -> { paid_tier.where(plan: "monthly") }
+  scope :annual_plan, -> { paid_tier.where(plan: "annual") }
   scope :newsletter_subscribed, -> { where(newsletter_status: :subscribed) }
   scope :newsletter_unsubscribed, -> { where(newsletter_status: :unsubscribed) }
   scope :newsletter_active, -> { active.newsletter_subscribed }
@@ -96,7 +104,9 @@ class Member < ApplicationRecord
   # Scope for newsletter recipients based on content audience
   scope :for_newsletter, ->(audience) {
     case audience
-    when "paid"
+    when "lifetime"
+      active.lifetime_plan
+    when "paid", "only_paid"
       active.paid_tier
     else
       active  # Everyone gets newsletters for public posts
@@ -328,12 +338,39 @@ class Member < ApplicationRecord
   end
 
   # Instance methods
+  def lifetime?
+    tier_paid? && (plan == "lifetime" || (plan == "free" && stripe_subscription_id.blank?))
+  end
+
+  def recurring?
+    RECURRING_PLANS.include?(plan)
+  end
+
+  def subscription_active?
+    return false unless recurring?
+    return true if ACTIVE_SUBSCRIPTION_STATUSES.include?(subscription_status)
+    return true if cancel_at_period_end? && current_period_end&.future?
+
+    false
+  end
+
   def paid?
-    tier_paid?
+    return false unless tier_paid?
+    return true unless recurring?
+
+    subscription_active?
+  end
+
+  def active_paid?
+    active? && paid?
+  end
+
+  def active_lifetime?
+    active? && lifetime?
   end
 
   def free?
-    tier_free?
+    !paid?
   end
 
   def active?
@@ -344,9 +381,25 @@ class Member < ApplicationRecord
     status_cancelled?
   end
 
+  def plan_label
+    case plan
+    when "monthly"  then "Monthly"
+    when "annual"   then "Annual"
+    when "lifetime" then "Lifetime"
+    else
+      tier_paid? ? "Lifetime" : "Free"
+    end
+  end
+
   def can_access?(content)
-    return true if content.audience == "everyone"
-    paid? && active?
+    case content.audience
+    when "everyone"
+      true
+    when "lifetime"
+      active_lifetime?
+    else
+      active_paid?
+    end
   end
 
   def cancel!
@@ -363,10 +416,11 @@ class Member < ApplicationRecord
     )
   end
 
-  def upgrade_to_paid!(password:)
+  def upgrade_to_paid!(password:, plan: "lifetime")
     transaction do
       update!(
         tier: :paid,
+        plan: plan,
         password: password,
         password_confirmation: password
       )
@@ -437,23 +491,79 @@ class Member < ApplicationRecord
     "#{words.sample}-#{words.sample}-#{words.sample}-#{rand(10..99)}"
   end
 
-  # Upgrade to paid tier with Stripe payment. The amount snapshot is
-  # optional for back-compat — older callers (and any test stubs) may
-  # not pass it; the dashboard treats nil as "amount unknown".
-  def upgrade_to_paid_with_stripe!(customer_id:, payment_intent_id:, password:, amount_cents: nil, currency: nil)
-    transaction do
+  # Upgrade to paid tier with Stripe payment or subscription. The amount snapshot
+  # and subscription fields are optional for back-compat — older callers (and any
+  # test stubs) may omit them.
+  def upgrade_to_paid_with_stripe!(
+    customer_id:,
+    payment_intent_id: nil,
+    password:,
+    amount_cents: nil,
+    currency: nil,
+    plan: "lifetime",
+    subscription_id: nil,
+    subscription_status: nil,
+    current_period_end: nil,
+    cancel_at_period_end: false
+  )
+    attrs = {
+      tier: :paid,
+      plan: plan,
+      # A paid-only sign-up waits as pending until this payment; paying
+      # makes it a real member. Any other status is left as it was.
+      status: status_pending? ? :active : status,
+      stripe_customer_id: customer_id,
+      stripe_payment_intent_id: payment_intent_id,
+      paid_at: Time.current,
+      paid_amount_cents: amount_cents,
+      paid_currency: currency,
+      stripe_subscription_id: subscription_id,
+      subscription_status: subscription_status,
+      current_period_end: current_period_end,
+      cancel_at_period_end: cancel_at_period_end
+    }
+    if password.present?
+      attrs[:password] = password
+      attrs[:password_confirmation] = password
+    end
+
+    transaction { update!(attrs) }
+  end
+
+  # Sync recurring subscription state from a Stripe webhook event.
+  # Lifetime members are never downgraded by a stale subscription event.
+  def sync_subscription!(status:, plan: nil, current_period_end: nil, cancel_at_period_end: false, subscription_id: nil)
+    return if lifetime?
+
+    new_plan = plan.presence || (self.plan.in?(RECURRING_PLANS) ? self.plan : "monthly")
+    still_paid = ACTIVE_SUBSCRIPTION_STATUSES.include?(status.to_s) ||
+                 (cancel_at_period_end && current_period_end&.future?)
+
+    attrs = {
+      subscription_status: status.to_s,
+      current_period_end: current_period_end,
+      cancel_at_period_end: !!cancel_at_period_end,
+      tier: still_paid ? :paid : :free,
+      plan: still_paid ? new_plan : "free"
+    }
+    attrs[:stripe_subscription_id] = subscription_id if subscription_id.present?
+    update!(attrs)
+  end
+
+  # Called when customer.subscription.deleted fires after a subscription ends.
+  # Never downgrades a lifetime member (e.g. when Roe itself cancels their old
+  # recurring subscription during a Lifetime upgrade).
+  def cancel_subscription_locally!
+    if lifetime?
+      update!(stripe_subscription_id: nil, subscription_status: nil, current_period_end: nil, cancel_at_period_end: false)
+    else
       update!(
-        tier: :paid,
-        # A paid-only sign-up waits as pending until this payment; paying
-        # makes it a real member. Any other status is left as it was.
-        status: status_pending? ? :active : status,
-        password: password,
-        password_confirmation: password,
-        stripe_customer_id: customer_id,
-        stripe_payment_intent_id: payment_intent_id,
-        paid_at: Time.current,
-        paid_amount_cents: amount_cents,
-        paid_currency: currency
+        tier: :free,
+        plan: "free",
+        stripe_subscription_id: nil,
+        subscription_status: "canceled",
+        current_period_end: nil,
+        cancel_at_period_end: false
       )
     end
   end

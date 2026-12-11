@@ -117,8 +117,42 @@ module Admin
 
     # Manual downgrade to free tier
     def downgrade_to_free
-      @member.update!(tier: :free, password_digest: nil)
+      @member.update!(
+        tier: :free,
+        plan: "free",
+        stripe_subscription_id: nil,
+        subscription_status: nil,
+        current_period_end: nil,
+        cancel_at_period_end: false,
+        password_digest: nil
+      )
       redirect_to admin_member_path(@member), notice: "Downgraded to free tier"
+    end
+
+    # Gift a lifetime membership directly (no Stripe charge required).
+    # If the member currently has a recurring Stripe subscription, cancel it
+    # automatically so they are never billed again.
+    def grant_lifetime
+      old_sub_id = @member.stripe_subscription_id
+      if old_sub_id.present? && StripeConfig.current.connected?
+        begin
+          Stripe::Subscription.cancel(old_sub_id, {}, StripeConfig.request_options)
+        rescue Stripe::StripeError => e
+          Rails.logger.error "Failed to cancel subscription #{old_sub_id} when gifting lifetime: #{e.message}"
+        end
+      end
+
+      @member.update!(
+        tier: :paid,
+        plan: "lifetime",
+        status: :active,
+        cancelled_at: nil,
+        stripe_subscription_id: nil,
+        subscription_status: nil,
+        current_period_end: nil,
+        cancel_at_period_end: false
+      )
+      redirect_to admin_member_path(@member), notice: "Gifted lifetime membership to #{@member.email}."
     end
 
     # Cancel membership (keeps account, sets status)

@@ -164,7 +164,7 @@ module ContentMetadataSchema
       "audience" => {
         type: :select,
         label: "audience",
-        options: [ "everyone", "paid" ],
+        options: [ "everyone", "paid", "lifetime" ],
         hint: "Who should see/receive this post?",
         required: SiteFeature.memberships_enabled?
       },
@@ -341,7 +341,7 @@ module ContentMetadataSchema
       "audience" => {
         type: :select,
         label: "audience",
-        options: [ "everyone", "paid" ],
+        options: [ "everyone", "paid", "lifetime" ],
         default: "everyone",
         hint: "Who should see this page? Public unless set to paid."
       },

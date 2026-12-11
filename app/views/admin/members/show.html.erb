@@ -18,12 +18,35 @@
       <h3 class="text-lg font-medium leading-6 text-gray-900 font-sans">Member Information</h3>
       <dl class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <dt class="text-sm font-medium text-gray-500 uppercase">Tier</dt>
-          <dd class="mt-1 text-sm text-gray-900">
-            <% if @member.paid? %>
+          <dt class="text-sm font-medium text-gray-500 uppercase">Plan</dt>
+          <dd class="mt-1 text-sm text-gray-900 flex flex-wrap items-center gap-2">
+            <% if @member.lifetime? %>
+              <span class="inline-flex bg-purple-100 px-2 py-1 text-xs font-semibold text-purple-800">Lifetime</span>
+            <% elsif @member.recurring? && @member.paid? %>
+              <span class="inline-flex bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700"><%= @member.plan_label %></span>
+            <% elsif @member.paid? %>
               <span class="inline-flex bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-500">Paid</span>
             <% else %>
               <span class="inline-flex bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">Free</span>
+            <% end %>
+
+            <% if @member.recurring? && @member.subscription_status.present? %>
+              <% sub_badge = @member.subscription_status == "past_due" ? "bg-amber-100 text-amber-800" : (@member.cancel_at_period_end? ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800") %>
+              <span class="inline-flex px-2 py-1 text-xs font-semibold <%= sub_badge %>">
+                <%= @member.cancel_at_period_end? ? "Canceling" : @member.subscription_status.humanize %>
+              </span>
+              <% if @member.current_period_end %>
+                <span class="text-xs text-gray-500">
+                  <%= @member.cancel_at_period_end? ? "ends" : "renews" %> <%= @member.current_period_end.strftime("%b %-d, %Y") %>
+                </span>
+              <% end %>
+            <% end %>
+
+            <% if @member.stripe_customer_id.present? %>
+              <% stripe_prefix = StripeConfig.current.mode_test? ? "test/" : "" %>
+              <a href="https://dashboard.stripe.com/<%= stripe_prefix %>customers/<%= @member.stripe_customer_id %>"
+                 target="_blank" rel="noopener"
+                 class="text-xs text-blue-600 underline hover:text-blue-800">Stripe ↗</a>
             <% end %>
           </dd>
         </div>
@@ -126,6 +149,19 @@
                 form: { data: { turbo_confirm: "This will remove premium access. Continue?" } } %>
 
           <% end %>
+        </div>
+        <% end %>
+
+        <% unless @member.anonymized? || @member.lifetime? %>
+        <div class="flex items-center justify-between border-t border-gray-200 pt-4">
+          <div>
+            <h4 class="text-sm font-medium text-gray-900">Gift Lifetime Membership</h4>
+            <p class="text-sm text-gray-500 font-sans">Grant permanent lifetime access (cancels any active recurring Stripe subscription)</p>
+          </div>
+          <%= button_to "Gift Lifetime", grant_lifetime_admin_member_path(@member),
+              method: :patch,
+              class: "inline-flex items-center uppercase text-sm px-3 py-2 border border-gray-800 bg-purple-200 hover:bg-purple-300 font-mono rounded-xs cursor-pointer",
+              form: { data: { turbo_confirm: "Gift permanent lifetime membership to #{@member.email}?" } } %>
         </div>
         <% end %>
 

@@ -96,12 +96,60 @@ class StripeConfig < ApplicationRecord
   def current_price_id
     mode_test? ? price_id_test : price_id_live
   end
+  alias_method :current_lifetime_price_id, :current_price_id
+
+  def current_monthly_price_id
+    mode_test? ? monthly_price_id_test : monthly_price_id_live
+  end
+
+  def current_annual_price_id
+    mode_test? ? annual_price_id_test : annual_price_id_live
+  end
+
+  def price_id_for_plan(plan)
+    case plan.to_s
+    when "monthly"  then current_monthly_price_id
+    when "annual"   then current_annual_price_id
+    when "lifetime" then current_lifetime_price_id
+    end
+  end
+
+  def any_price_configured?
+    current_monthly_price_id.present? || current_annual_price_id.present? || current_lifetime_price_id.present?
+  end
+
+  # Ordered list of plans with active Stripe prices in the current mode.
+  def available_plans
+    plans = []
+    plans << "monthly"  if current_monthly_price_id.present?
+    plans << "annual"   if current_annual_price_id.present?
+    plans << "lifetime" if current_lifetime_price_id.present?
+    plans
+  end
 
   def store_product_and_price!(product_id:, price_id:)
     if mode_test?
       update!(product_id_test: product_id, price_id_test: price_id)
     else
       update!(product_id_live: product_id, price_id_live: price_id)
+    end
+  end
+
+  def store_product_and_prices!(product_id:, lifetime_price_id: nil, monthly_price_id: nil, annual_price_id: nil)
+    if mode_test?
+      update!(
+        product_id_test: product_id,
+        price_id_test: lifetime_price_id,
+        monthly_price_id_test: monthly_price_id,
+        annual_price_id_test: annual_price_id
+      )
+    else
+      update!(
+        product_id_live: product_id,
+        price_id_live: lifetime_price_id,
+        monthly_price_id_live: monthly_price_id,
+        annual_price_id_live: annual_price_id
+      )
     end
   end
 
@@ -199,6 +247,10 @@ class StripeConfig < ApplicationRecord
       product_id_live: nil,
       price_id_test: nil,
       price_id_live: nil,
+      monthly_price_id_test: nil,
+      monthly_price_id_live: nil,
+      annual_price_id_test: nil,
+      annual_price_id_live: nil,
       connected_at: nil,
       verified_at: nil
     )
@@ -289,14 +341,14 @@ class StripeConfig < ApplicationRecord
   # Returns true if a sync was attempted and left a price, false if skipped.
   def self.sync_test_price_if_missing(sc = current)
     return false unless sc.mode_test? && sc.connected?
-    return false if sc.current_price_id.present?
+    return false if sc.any_price_configured?
 
     payments = (SiteConfig.feature("members", "payments") if defined?(SiteConfig))
     return false unless payments && ActiveModel::Type::Boolean.new.cast(payments["enabled"])
-    return false if payments["price"].blank?
+    return false if payments["price"].blank? && payments["monthly_price"].blank? && payments["annual_price"].blank?
 
     StripeProductManager.new.sync_from_config(payments)
-    sc.reload.current_price_id.present?
+    sc.reload.any_price_configured?
   rescue => e
     Rails.logger.error "sync_test_price_if_missing failed: #{e.message}"
     false
@@ -329,6 +381,8 @@ class StripeConfig < ApplicationRecord
       webhook_signing_secret_test: nil,
       product_id_test: nil,
       price_id_test: nil,
+      monthly_price_id_test: nil,
+      annual_price_id_test: nil,
       verified_at: nil
     )
     had_key

@@ -49,7 +49,7 @@ class ReleaseFeed
   def has_paid_content?
     return true if release["audience"].to_s.strip == "paid"
 
-    tracks.any? { |t| t.audience == "paid" }
+    tracks.any? { |t| HasAudience::RESTRICTED_AUDIENCES.include?(t.audience) }
   end
 
   # Published tracks on this release, in running order. Tracks without a
