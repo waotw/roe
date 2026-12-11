@@ -187,8 +187,7 @@ class ContentWatcher
 
 
   def self.static_generation_enabled?
-    site_config = SiteConfig.first
-    site_config&.config&.dig("static_generation_enabled") == true  # Change to 'config'
+    SiteConfig.current("site")&.static_generation_enabled == true
   rescue => e
     Rails.logger.debug "Static generation check failed: #{e.message}"
     false
