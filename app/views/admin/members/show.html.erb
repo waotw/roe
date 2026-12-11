@@ -8,7 +8,7 @@
       <% unless @member.anonymized? %>
         <%= link_to "Edit", edit_admin_member_path(@member), class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-white hover:bg-gray-300 font-mono rounded-xs text-nowrap" %>
       <% end %>
-      <%= link_to "← Back to Members", admin_members_path, class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-gray-100 hover:bg-gray-300 font-mono rounded-xs" %>
+      <%= link_to "← Back to Members", admin_members_path, class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-gray-100 hover:bg-gray-300 font-mono rounded-xs text-nowrap" %>
     </div>
   </div>
 
@@ -33,7 +33,13 @@
             <% if @member.recurring? && @member.subscription_status.present? %>
               <% sub_badge = @member.subscription_status == "past_due" ? "bg-amber-100 text-amber-800" : (@member.cancel_at_period_end? ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800") %>
               <span class="inline-flex px-2 py-1 text-xs font-semibold <%= sub_badge %>">
-                <%= @member.cancel_at_period_end? ? "Canceling" : @member.subscription_status.humanize %>
+                <% if @member.cancel_at_period_end? %>
+                  Canceling
+                <% elsif @member.subscription_status == "trialing" && @member.metadata&.[]("migrated_from_subscription").present? %>
+                  Migrated · Paid
+                <% else %>
+                  <%= @member.subscription_status.humanize %>
+                <% end %>
               </span>
               <% if @member.current_period_end %>
                 <span class="text-xs text-gray-500">
