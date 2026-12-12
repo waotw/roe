@@ -147,7 +147,7 @@ class FeedGenerator
           # iTunes channel elements
           xml["itunes"].author podcast_config["author"]
           xml["itunes"].summary podcast_config["description"]
-          xml["itunes"].explicit(podcast_config["explicit"] ? "true" : "false")
+          xml["itunes"].explicit(truthy_flag?(podcast_config["explicit"]) ? "true" : "false")
           xml["itunes"].type(podcast_config["type"] || "episodic")
 
           # Music-only extras. Both are additive and in territory Apple and
@@ -229,7 +229,7 @@ class FeedGenerator
               xml["itunes"].summary episode_summary(post)
 
               xml["itunes"].duration post.metadata["duration"] if post.metadata["duration"].present?
-              xml["itunes"].explicit(post.metadata["explicit"] == true ? "true" : "false")
+              xml["itunes"].explicit(truthy_flag?(post.metadata["explicit"]) ? "true" : "false")
               # Music has no episode_number — a track's place in the running
               # order is its track_number, which is the same idea. A podcast
               # episode never carries one, so the fallback can't misfire.
@@ -428,6 +428,10 @@ class FeedGenerator
 
     separator = url.include?("?") ? "&" : "?"
     "#{url}#{separator}token=#{CGI.escape(media_token)}"
+  end
+
+  def truthy_flag?(value)
+    ActiveModel::Type::Boolean.new.cast(value) == true
   end
 
   def audio_full_url(audio_path)
