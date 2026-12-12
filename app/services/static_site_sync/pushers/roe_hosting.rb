@@ -87,6 +87,41 @@ module StaticSiteSync
         raise Pusher::TransferError, "Roe Hosting push failed: #{e.message}"
       end
 
+      def list_domains
+        uri = endpoint_uri("/_roe/domains")
+        with_http(uri) do |http|
+          req = Net::HTTP::Get.new(uri.request_uri)
+          req["Authorization"] = "Bearer #{@config.password}"
+          res = http.request(req)
+          handle_response!(res, context: "List custom domains")
+          JSON.parse(res.body.to_s)
+        end
+      end
+
+      def add_domain(hostname)
+        uri = endpoint_uri("/_roe/domains")
+        with_http(uri) do |http|
+          req = Net::HTTP::Post.new(uri.request_uri)
+          req["Authorization"] = "Bearer #{@config.password}"
+          req["Content-Type"]  = "application/json"
+          req.body = JSON.generate({ hostname: hostname.to_s.strip })
+          res = http.request(req)
+          handle_response!(res, context: "Add custom domain")
+          JSON.parse(res.body.to_s)
+        end
+      end
+
+      def remove_domain(hostname)
+        uri = endpoint_uri("/_roe/domains/#{URI.encode_uri_component(hostname.to_s.strip)}")
+        with_http(uri) do |http|
+          req = Net::HTTP::Delete.new(uri.request_uri)
+          req["Authorization"] = "Bearer #{@config.password}"
+          res = http.request(req)
+          handle_response!(res, context: "Remove custom domain")
+          JSON.parse(res.body.to_s)
+        end
+      end
+
       private
 
       def upload_file(http, rel)

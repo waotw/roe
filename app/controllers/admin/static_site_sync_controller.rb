@@ -86,6 +86,64 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     redirect_to admin_site_sync_path(tab: "static-sync")
   end
 
+  def domains
+    config = StaticSiteSyncConfig.current
+    unless config.protocol_roe_hosting? && config.configured?
+      return head :no_content
+    end
+
+    begin
+      data = StaticSiteSync::Pushers::RoeHosting.new(config).list_domains
+      @domains      = data["domains"] || []
+      @cname_target = data["cname_target"] || "sites.go-roe.net"
+      @domains_error = nil
+    rescue StandardError => e
+      @domains = []
+      @cname_target = "sites.go-roe.net"
+      @domains_error = e.message
+    end
+
+    render partial: "admin/site_sync/roe_hosting_domains", layout: false
+  end
+
+  def add_domain
+    config = StaticSiteSyncConfig.current
+    hostname = params[:hostname].to_s.strip
+    if hostname.blank?
+      flash[:alert] = "Enter a domain name (for example, example.org)."
+      return redirect_to admin_site_sync_path(tab: "static-sync")
+    end
+
+    begin
+      res = StaticSiteSync::Pushers::RoeHosting.new(config).add_domain(hostname)
+      domain = res["domain"] || {}
+      target = res["cname_target"] || "sites.go-roe.net"
+      if domain["active"]
+        flash[:notice] = "#{domain['hostname'] || hostname} is connected and HTTPS is active."
+      else
+        flash[:notice] = "#{domain['hostname'] || hostname} registered. Point its ALIAS/CNAME record to #{target} — HTTPS activates automatically once DNS propagates."
+      end
+    rescue StandardError => e
+      flash[:alert] = "Could not connect domain: #{e.message}"
+    end
+
+    redirect_to admin_site_sync_path(tab: "static-sync")
+  end
+
+  def remove_domain
+    config = StaticSiteSyncConfig.current
+    hostname = params[:hostname].to_s.strip
+
+    begin
+      StaticSiteSync::Pushers::RoeHosting.new(config).remove_domain(hostname)
+      flash[:notice] = "Removed #{hostname} from Roe Hosting."
+    rescue StandardError => e
+      flash[:alert] = "Could not remove domain: #{e.message}"
+    end
+
+    redirect_to admin_site_sync_path(tab: "static-sync")
+  end
+
   # Kick off the push job. Same single-flight pattern as
   # SiteSyncTransferJob — if another transfer is in flight, decline.
   def push

@@ -127,6 +127,9 @@ Rails.application.routes.draw do
     get   "site_sync/static/download_zip",     to: "static_site_sync#download_zip",         as: "download_static_site_zip"
     get   "site_sync/static/transfer_status",  to: "static_site_sync#transfer_status",      as: "static_site_transfer_status"
     post  "site_sync/static/transfer_status/dismiss", to: "static_site_sync#dismiss_transfer_status", as: "dismiss_static_site_transfer_status"
+    get    "site_sync/static/domains",         to: "static_site_sync#domains",              as: "static_site_domains"
+    post   "site_sync/static/domains",         to: "static_site_sync#add_domain",           as: "add_static_site_domain"
+    delete "site_sync/static/domains",         to: "static_site_sync#remove_domain",        as: "remove_static_site_domain"
 
     # Account settings — change email/password, regenerate recovery codes.
     get   "account",                to: "account#show",                       as: "account"
