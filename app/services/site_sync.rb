@@ -64,6 +64,26 @@ module SiteSync
     nil
   end
 
+  # Whether a live dynamic deployment is actually configured (not just the
+  # default `target: kamal` placeholder ConfigGenerator writes on fresh installs).
+  def self.deploy_configured?
+    return true if ENV["ROE_DEPLOY_TARGET"].present?
+
+    if File.exist?(SiteConfig::DEPLOY_FILE)
+      config = (SiteFile.read_yaml(SiteConfig::DEPLOY_FILE) rescue nil) || {}
+      target = config["target"].to_s.downcase
+      if target == "kamal"
+        servers = Array(config.dig("kamal", "servers")).reject(&:blank?)
+        host    = config.dig("kamal", "host").to_s.strip
+        return servers.any? || host.present?
+      elsif target == "fly"
+        return config["app_name"].to_s.strip.present?
+      end
+    end
+
+    File.exist?(Rails.root.join(".kamal", "secrets")) || File.exist?(Rails.root.join("fly.toml"))
+  end
+
   # Human-readable label for the active deploy target. Used in the
   # admin Site Sync settings panel so the user can see at a glance
   # which mode the app is operating in.

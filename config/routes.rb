@@ -105,6 +105,7 @@ Rails.application.routes.draw do
     post  "site_sync/apply_backup_credentials", to: "site_sync#apply_backup_credentials", as: "apply_backup_credentials"
     post  "site_sync/dismiss_restore_recovery", to: "site_sync#dismiss_restore_recovery", as: "dismiss_restore_recovery"
     post "site_sync/config/regenerate_token", to: "site_sync#regenerate_token", as: "regenerate_site_sync_token"
+    post "site_sync/toggle_live_sync", to: "site_sync#toggle_live_sync", as: "toggle_live_site_sync"
     post "site_sync/refresh_exchange", to: "site_sync#refresh_exchange", as: "refresh_site_sync_exchange"
     post "site_sync/push_to_live",     to: "site_sync#push_to_live",    as: "push_site_to_live"
     post "site_sync/pull_from_live",   to: "site_sync#pull_from_live",  as: "pull_site_from_live"

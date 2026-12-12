@@ -77,6 +77,7 @@
       when SSG is enabled. %>
   <%
     live_deployed        = @peer_call_configured
+    live_disabled        = @live_sync[:state] == :disabled
     live_not_deployed    = @live_sync[:state] == :not_deployed
     live_drift_count     = @live_sync[:state] == :pending ? [ @live_sync[:count], 1 ].max : 0
     live_in_error        = @live_sync[:state] == :error
@@ -91,14 +92,21 @@
     static_unconfigured  = static_visible && !static_protocol_zip && !static_configured
     static_zip_never_downloaded = static_protocol_zip && @static_site_sync_config.last_pushed_at.nil?
 
-    # Prioritize whichever sync flow is actually set up:
-    # if SSG is enabled and no live dynamic server has been deployed, open
-    # Static Site Sync first; once deployed, Site Sync takes priority.
+    # Prioritize whichever sync flow is actually active:
+    # - Only Static Site Sync active → Static Site Sync first
+    # - Only Live Site Sync active   → Site Sync first
+    # - Both active                  → remember whichever tab was last used
+    both_active = live_deployed && static_visible
     default_tab = (static_visible && !live_deployed) ? "static-sync" : "live-sync"
 
     any_drift = live_drift_count > 0 || live_in_error || static_has_drift || static_unconfigured || static_zip_never_downloaded
   %>
-  <div data-controller="tabs" data-tabs-default-value="<%= default_tab %>">
+  <div data-controller="tabs"
+       data-tabs-default-value="<%= default_tab %>"
+       <% if both_active %>
+       data-tabs-remember-value="true"
+       data-tabs-storage-key-value="roe_site_sync_tab"
+       <% end %>>
 
     <div class="<%= any_drift ? 'bg-amber-50 border border-amber-300' : 'bg-green-50 border border-green-300' %> rounded-xs p-4 mb-6">
       <h3 class="text-xs font-semibold uppercase tracking-wide <%= any_drift ? 'text-amber-900' : 'text-green-900' %> mb-2">
@@ -106,11 +114,21 @@
       </h3>
       <ul class="space-y-1 text-sm">
 
-        <%# Live site sync row — shown when a live server is deployed, or when
-            SSG is off (so the box isn't empty on a fresh undeployed install). %>
+        <%# Live site sync row — shown when a live server is deployed & enabled,
+            or when SSG is off (so the box isn't empty on a fresh install). %>
         <% if live_deployed || !static_visible %>
         <li>
-          <% if live_not_deployed %>
+          <% if live_disabled %>
+            <button type="button"
+                    data-action="click->tabs#show"
+                    data-tabs-panel="live-sync"
+                    class="flex items-center gap-2 text-gray-600 hover:text-gray-900 cursor-pointer w-full">
+              <span class="inline-block h-2 w-2 rounded-full bg-gray-400"></span>
+              <span class="font-medium">Live site sync:</span>
+              <span>disabled</span>
+              <span class="ml-auto text-xs">→</span>
+            </button>
+          <% elsif live_not_deployed %>
             <button type="button"
                     data-action="click->tabs#show"
                     data-tabs-panel="live-sync"
@@ -725,20 +743,42 @@
                 class: "mt-2 uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs whitespace-nowrap" %>
         <% end %>
       </div>
-      <%# Synchronous exchange ping — handy for testing without
-          waiting on the hourly job or the 60s on-render debounce.
-          Only meaningful on the side that initiates (dev). %>
-      <% if @peer_call_configured %>
-        <%= button_to "Refresh Sync Status",
-                      admin_refresh_site_sync_exchange_path,
-                      method: :post,
-                      data: { turbo_submits_with: "⏳ Refreshing…" },
-                      class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap" %>
-      <% end %>
+      <%# Synchronous exchange ping + Live Site Sync on/off toggle (dev only). %>
+      <div class="flex items-center gap-2 shrink-0">
+        <% if @peer_call_configured %>
+          <%= button_to "Refresh Sync Status",
+                        admin_refresh_site_sync_exchange_path,
+                        method: :post,
+                        data: { turbo_submits_with: "⏳ Refreshing…" },
+                        class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap" %>
+        <% end %>
+        <% unless Rails.env.production? %>
+          <% if @live_sync_enabled %>
+            <%= button_to "Disable Live Sync",
+                          admin_toggle_live_site_sync_path(enabled: false),
+                          method: :post,
+                          class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 text-gray-600 font-mono text-xs rounded-xs cursor-pointer whitespace-nowrap" %>
+          <% else %>
+            <%= button_to "Enable Live Sync",
+                          admin_toggle_live_site_sync_path(enabled: true),
+                          method: :post,
+                          class: "uppercase inline-flex items-center px-3 py-1.5 border border-blue-700 bg-blue-100 hover:bg-blue-200 text-blue-900 font-mono text-xs rounded-xs cursor-pointer whitespace-nowrap" %>
+          <% end %>
+        <% end %>
+      </div>
     </div>
 
     <%# ─── Connection status alerts ─────────────────────────────────── %>
-    <% if !@peer_call_configured && !Rails.env.production? %>
+    <% if !@live_sync_enabled && !Rails.env.production? %>
+      <div class="p-4 bg-gray-50 border border-gray-200 rounded-xs mb-4">
+        <h3 class="text-sm font-semibold text-gray-900 mb-1">
+          Live Site Sync is disabled
+        </h3>
+        <p class="text-sm text-gray-700">
+          Roe won't check or connect to a live dynamic server while this is off. Your saved peer URL and token are kept if you re-enable it later<% if @static_site_sync_config %>, and <strong>Static Site Sync</strong> continues working normally<% end %>.
+        </p>
+      </div>
+    <% elsif !@peer_call_configured && !Rails.env.production? %>
       <div class="p-4 bg-gray-50 border border-gray-200 rounded-xs mb-4">
         <h3 class="text-sm font-semibold text-gray-900 mb-1">
           No live Roe server deployed yet

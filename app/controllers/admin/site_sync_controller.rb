@@ -31,6 +31,7 @@ class Admin::SiteSyncController < Admin::BaseController
     # enqueue a background ping if the cached value is older than
     # the threshold; the current request just gets whatever's
     # already cached, so the page doesn't block on the HTTP call.
+    @live_sync_enabled     = SiteSync::Exchange.live_sync_enabled?
     @peer_state            = SiteSync::Exchange.refresh_if_stale
     @peer_drift            = SiteSync::Exchange.peer_has_drift?
     @peer_call_configured  = SiteSync::Exchange.can_call_peer?
@@ -645,6 +646,20 @@ class Admin::SiteSyncController < Admin::BaseController
   # debounce) to see fresh peer state. Synchronous so the user gets
   # an immediate result, with a brief HTTP timeout to keep the
   # request from hanging if the peer is unreachable.
+  def toggle_live_sync
+    return redirect_to admin_site_sync_path if Rails.env.production?
+
+    enabled = ActiveModel::Type::Boolean.new.cast(params[:enabled]) == true
+    site_file = SiteConfig::SITE_FILE
+    data = File.exist?(site_file) ? (SiteFile.read_yaml(site_file) || {}) : {}
+    data["live_sync_enabled"] = enabled
+    File.write(site_file, data.to_yaml.sub(/\A---\n/, ""))
+    ContentSync.sync_file(site_file)
+
+    msg = enabled ? "Live Site Sync enabled." : "Live Site Sync disabled — Roe will no longer check for a live server."
+    redirect_to admin_site_sync_path, notice: msg
+  end
+
   def refresh_exchange
     if !SiteSync::Exchange.can_call_peer?
       flash[:alert] = "This side doesn't initiate exchanges (no peer URL configured)."
@@ -701,6 +716,7 @@ class Admin::SiteSyncController < Admin::BaseController
   #            (nil unless that's the case; [] when they couldn't be listed)
   #   count:   files to sync, as the panel lists them
   def live_sync_overview
+    return { state: :disabled, count: 0 } unless @live_sync_enabled
     return { state: :not_deployed, count: 0 } unless @peer_call_configured
     return { state: :error, count: 0 } if @status[:state] == :error
 

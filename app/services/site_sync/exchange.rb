@@ -855,8 +855,15 @@ module SiteSync
         contact.present? && contact > PEER_REACHABLE_WINDOW.ago
       end
 
+      def live_sync_enabled?
+        val = ::SiteConfig.get("live_sync_enabled")
+        val.nil? ? true : ActiveModel::Type::Boolean.new.cast(val) == true
+      rescue StandardError
+        true
+      end
+
       def can_call_peer?
-        peer_url.present? && token.present?
+        live_sync_enabled? && peer_url.present? && token.present?
       end
 
       def peer_url
@@ -867,11 +874,12 @@ module SiteSync
         return nil unless Rails.env.development?
 
         # Use explicitly set peer_url, or fall back to Site URL only once a
-        # deploy target (or prior sync ledger) exists — so fresh local installs
-        # with no deploy settings never treat themselves as configured for Site Sync.
+        # real deploy target (or prior sync ledger) exists — so fresh local
+        # installs with only the default blank deploy.yml stub never treat
+        # themselves as configured for Live Site Sync.
         explicit = SyncConfig.current.peer_url.presence
         return explicit if explicit
-        return nil if SiteSync.deploy_target.nil? && SiteSync::Ledger.recorded.nil?
+        return nil if !SiteSync.deploy_configured? && SiteSync::Ledger.recorded.nil?
 
         ::SiteConfig.site_url.presence
       rescue ActiveRecord::StatementInvalid
