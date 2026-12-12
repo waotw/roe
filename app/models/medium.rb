@@ -192,7 +192,8 @@ class Medium < ApplicationRecord
   #
   # Idempotent: a row that resolves to what it already holds isn't written.
   def self.recompute_paid!
-    recompute_audience!(paid.pluck(:id))
+    ids = protected_media.pluck(:id) | referenced_by_audience_ids("lifetime")
+    recompute_audience!(ids)
   end
 
   # Recalculate the cached audience for the given media.

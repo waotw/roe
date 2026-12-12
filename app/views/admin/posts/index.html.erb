@@ -132,7 +132,9 @@
   <%= render "admin/shared/bulk_toolbar",
              destroy_path: bulk_destroy_admin_posts_path,
              publish_path: bulk_publish_admin_posts_path,
-             tags_path: bulk_tags_admin_posts_path, label: "post" %>
+             tags_path: bulk_tags_admin_posts_path,
+             audience_path: (bulk_audience_admin_posts_path if members_enabled?),
+             label: "post" %>
 
   <div class="mt-4 flex flex-col">
     <div class="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
@@ -186,7 +188,8 @@
                            data-status="<%= post.status %>"
                            data-warnings="<%= warnings %>"
                            data-newsletter="<%= %w[newsletter both].include?(post.metadata['published_to'].to_s) %>"
-                           data-paid="<%= post.metadata['audience'].to_s == 'paid' %>">
+                           data-paid="<%= post.metadata['audience'].to_s == 'paid' %>"
+                           data-audience="<%= post.audience %>">
                   </td>
                   <td class="max-w-[16rem] py-1.5 pl-6 md:pl-4 pr-3 text-sm font-medium text-gray-900">
                     <div class="flex items-center gap-1.5">

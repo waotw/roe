@@ -173,6 +173,7 @@ Rails.application.routes.draw do
         post :bulk_destroy
         post :bulk_publish
         post :bulk_tags
+        post :bulk_audience
       end
       member do
         post :publish_modal
@@ -192,6 +193,7 @@ Rails.application.routes.draw do
         post :bulk_destroy
         post :bulk_publish
         post :bulk_tags
+        post :bulk_audience
         post :restore_member_pages
         get :check_unique
       end

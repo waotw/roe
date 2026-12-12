@@ -56,6 +56,52 @@
       </div>
     </div>
   <% end %>
+  <% if local_assigns[:audience_path] %>
+    <div class="relative" data-controller="bulk-audience"
+         data-bulk-audience-noun-value="<%= label %>"
+         data-bulk-audience-noun-plural-value="<%= label.pluralize %>">
+      <button type="button" data-action="bulk-audience#toggle"
+              class="uppercase text-xs px-3 py-1 border border-gray-400 bg-white text-gray-900 hover:bg-gray-200 font-mono rounded-xs cursor-pointer">
+        AUDIENCE &#9662;
+      </button>
+
+      <div data-bulk-audience-target="menu"
+           class="hidden absolute left-0 top-full mt-1 w-48 bg-white text-gray-900 border border-gray-300 shadow-lg z-40 py-1">
+        <button type="button" data-action="bulk-audience#choose" data-audience="everyone"
+                class="w-full text-left px-3 py-1.5 text-xs font-mono hover:bg-gray-100 cursor-pointer flex items-center gap-1.5">
+          <span>Everyone</span>
+          <span class="text-gray-400 ml-auto">public</span>
+        </button>
+        <button type="button" data-action="bulk-audience#choose" data-audience="paid"
+                class="w-full text-left px-3 py-1.5 text-xs font-mono hover:bg-gray-100 cursor-pointer flex items-center gap-1.5 text-green-700">
+          <span>$ Paid</span>
+        </button>
+        <button type="button" data-action="bulk-audience#choose" data-audience="lifetime"
+                class="w-full text-left px-3 py-1.5 text-xs font-mono hover:bg-gray-100 cursor-pointer flex items-center gap-1.5 text-purple-700">
+          <span class="text-base leading-none">∞</span><span>Lifetime</span>
+        </button>
+      </div>
+
+      <%= form_with url: audience_path, method: :post, data: { turbo: false, bulk_audience_target: "form" }, class: "hidden" do %>
+        <input type="hidden" name="audience" data-bulk-audience-target="audienceInput">
+        <div data-bulk-audience-target="fields"></div>
+      <% end %>
+
+      <%# Downgrade confirm — only shown when moving lifetime → paid/everyone or paid → everyone %>
+      <div data-bulk-audience-target="modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 text-gray-900">
+        <div class="bg-white p-6 shadow-xl max-w-md w-full mx-4">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 font-sans">Open access on selected <%= label.pluralize %>?</h3>
+          <p data-bulk-audience-target="summary" class="text-sm text-gray-700 mb-4 font-sans"></p>
+          <div class="flex gap-3 justify-end">
+            <button type="button" data-action="bulk-audience#cancel"
+                    class="px-4 py-2 border font-mono border-gray-300 text-sm text-gray-700 bg-white hover:bg-gray-50 rounded-xs cursor-pointer">CANCEL</button>
+            <button type="button" data-action="bulk-audience#submitConfirmed"
+                    class="px-4 py-2 font-mono border border-amber-700 text-sm bg-amber-200 hover:bg-amber-300 text-amber-950 rounded-xs cursor-pointer">CHANGE AUDIENCE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
   <button type="button" data-action="bulk-select#openPublish" data-bulk-select-target="publishButton"
           class="uppercase text-xs px-3 py-1 border border-green-400 bg-green-100 text-green-800 hover:bg-green-200 font-mono rounded-xs cursor-pointer">
     PUBLISH SELECTED
