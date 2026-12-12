@@ -53,7 +53,8 @@
 </div>
 
 <div data-controller="media-filter media-bulk-select media-rename"
-     data-media-filter-total-value="<%= @media.count %>">
+     data-media-filter-total-value="<%= @total_count || @media.size %>"
+     data-media-filter-server-mode-value="<%= @server_paginated ? 'true' : 'false' %>">
 
   <!-- Tabs for Media Types -->
   <div class="mb-4 border-b border-gray-200">
@@ -170,7 +171,15 @@
   <!-- Results Counter + audience toggles -->
   <div class="mb-4 flex items-center justify-between gap-4">
     <p class="text-xs text-gray-500 font-sans">
-      Showing <span data-media-filter-target="count"><%= @media.count %></span> of <%= @media.count %> files<span data-media-filter-target="audienceNote"></span>
+      <% if @server_paginated %>
+        <%
+          top_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::MediumController::PAGE_SIZE) + 1)
+          top_range_end   = [ @page * Admin::MediumController::PAGE_SIZE, @total_count ].min
+        %>
+        Showing <span data-media-filter-target="count"><%= top_range_start %>–<%= top_range_end %></span> of <%= @total_count %> files<span data-media-filter-target="audienceNote"></span>
+      <% else %>
+        Showing <span data-media-filter-target="count"><%= @media.size %></span> of <%= @media.size %> files<span data-media-filter-target="audienceNote"></span>
+      <% end %>
     </p>
 
     <%# Two predicates rather than a union: either on its own narrows to that
@@ -181,12 +190,14 @@
     <div class="flex items-center gap-3 text-xs font-mono shrink-0">
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input type="checkbox"
+               <%= "checked" if params[:paid] == "1" %>
                data-media-filter-target="paidToggle"
                data-action="change->media-filter#filterByAudience">
         <span class="text-green-700">$ Paid</span>
       </label>
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input type="checkbox"
+               <%= "checked" if params[:free] == "1" %>
                data-media-filter-target="freeToggle"
                data-action="change->media-filter#filterByAudience">
         <span class="text-gray-600">Free</span>
@@ -228,7 +239,37 @@
     <% end %>
   </template>
   <% if @media.empty? %>
-    <p data-media-upload-target="empty" class="text-gray-600 mt-2">No media uploaded yet.</p>
+    <p data-media-upload-target="empty" class="text-gray-600 mt-2">
+      <%= @server_paginated ? "No media matches the current filters." : "No media uploaded yet." %>
+    </p>
+  <% end %>
+
+  <% if @server_paginated %>
+    <%
+      page_params = params.permit(:type, :sort, :q, :paid, :free).to_h.compact_blank
+      range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::MediumController::PAGE_SIZE) + 1)
+      range_end   = [ @page * Admin::MediumController::PAGE_SIZE, @total_count ].min
+    %>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600 font-mono">
+      <div>
+        Showing <%= range_start %>–<%= range_end %> of <%= @total_count %> files
+      </div>
+      <div class="flex items-center gap-2">
+        <% if @page > 1 %>
+          <%= link_to "← Previous", browse_admin_medium_index_path(page_params.merge(page: @page - 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <% if @total_pages > 1 %>
+          <span class="px-1">Page <%= @page %> of <%= @total_pages %></span>
+        <% end %>
+        <% if @page < @total_pages %>
+          <%= link_to "Next →", browse_admin_medium_index_path(page_params.merge(page: @page + 1)),
+                      class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
+        <% end %>
+        <%= link_to "Show all", browse_admin_medium_index_path(page_params.merge(all: "1")),
+                    class: "px-2 py-1 border border-gray-300 text-gray-600 hover:bg-gray-100 rounded-xs" %>
+      </div>
+    </div>
   <% end %>
 
 </div>

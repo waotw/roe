@@ -12,17 +12,20 @@ export default class extends Controller {
     "freeToggle",
     "audienceNote",
   ];
-  static values = { total: Number };
+  static values = { total: Number, serverMode: Boolean };
 
   connect() {
-    // Load state from URL params or localStorage
+    // Load state from URL params or localStorage (in server mode the URL is
+    // authoritative so stale localStorage doesn't disagree with the page).
     const params = new URLSearchParams(window.location.search);
-    const type =
-      params.get("type") || localStorage.getItem("media_filter_type") || "all";
-    const sort =
-      params.get("sort") ||
-      localStorage.getItem("media_filter_sort") ||
-      "date-desc";
+    const type = this.serverModeValue
+      ? params.get("type") || "all"
+      : params.get("type") || localStorage.getItem("media_filter_type") || "all";
+    const sort = this.serverModeValue
+      ? params.get("sort") || "date-desc"
+      : params.get("sort") ||
+        localStorage.getItem("media_filter_sort") ||
+        "date-desc";
     const search = params.get("q") || "";
 
     // Set initial values
@@ -34,13 +37,25 @@ export default class extends Controller {
     this.sortFilterTarget.value = sort;
     this.searchTarget.value = search;
 
-    // Apply filters
-    this.applyFilters();
+    if (this.serverModeValue) {
+      this.updateAudienceNote();
+    } else {
+      // Apply filters
+      this.applyFilters();
+    }
+  }
+
+  disconnect() {
+    clearTimeout(this.searchTimer);
   }
 
   filterByType(event) {
     this.currentType = event.currentTarget.dataset.type;
     this.setActiveTab(this.currentType);
+    if (this.serverModeValue) {
+      this.visitServerFiltered();
+      return;
+    }
     this.saveState();
     this.updateURL();
     this.applyFilters();
@@ -48,12 +63,20 @@ export default class extends Controller {
 
   sortBy(event) {
     this.currentSort = event.target.value;
+    if (this.serverModeValue) {
+      this.visitServerFiltered();
+      return;
+    }
     this.saveState();
     this.updateURL();
     this.applyFilters();
   }
 
   filterByAudience() {
+    if (this.serverModeValue) {
+      this.visitServerFiltered();
+      return;
+    }
     this.applyFilters();
   }
 
@@ -93,8 +116,39 @@ export default class extends Controller {
   }
 
   filterBySearch(event) {
+    if (this.serverModeValue) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => this.visitServerFiltered(), 250);
+      return;
+    }
     this.updateURL();
     this.applyFilters();
+  }
+
+  visitServerFiltered() {
+    const params = new URLSearchParams();
+    if (this.currentType !== "all") params.set("type", this.currentType);
+    if (this.currentSort !== "date-desc") params.set("sort", this.currentSort);
+
+    const query = this.searchTarget.value.trim();
+    if (query) params.set("q", query);
+
+    if (this.hasPaidToggleTarget && this.paidToggleTarget.checked) {
+      params.set("paid", "1");
+    }
+    if (this.hasFreeToggleTarget && this.freeToggleTarget.checked) {
+      params.set("free", "1");
+    }
+
+    const url = params.toString()
+      ? `${window.location.pathname}?${params.toString()}`
+      : window.location.pathname;
+
+    if (window.Turbo) {
+      window.Turbo.visit(url);
+    } else {
+      window.location.assign(url);
+    }
   }
 
   applyFilters() {
