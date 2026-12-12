@@ -1368,7 +1368,7 @@ class StaticGenerator
   end
 
   def site_host
-    @site_host ||= SiteConfig.first&.config&.dig("url")&.gsub(%r{https?://}, "") || "localhost"
+    @site_host ||= SiteConfig.site_url.to_s.sub(%r{\Ahttps?://}i, "").sub(%r{/.*\z}, "").presence || "localhost"
   end
 
   def write_file(relative_path, content)
