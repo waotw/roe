@@ -1,0 +1,18 @@
+<turbo-frame id="site-sync-nav-action" class="inline-flex items-center">
+  <% if action.present? %>
+    <% if action[:pending] %>
+      <%= button_to action[:label],
+                    action[:path],
+                    method: :post,
+                    form: { class: "inline-flex items-center m-0", data: { turbo_frame: "_top" } },
+                    title: action[:title],
+                    data: { turbo_submits_with: "⏳ Working…" },
+                    class: "inline-flex items-center leading-4 text-xs px-1.5 py-0.5 rounded-xs uppercase font-mono border bg-green-100 hover:bg-green-200 text-green-900 border-green-400 cursor-pointer text-nowrap" %>
+    <% else %>
+      <span class="inline-flex items-center leading-4 text-xs px-2 py-1 rounded-xs uppercase font-mono border bg-gray-100 text-gray-400 border-gray-200 text-nowrap select-none"
+            title="<%= action[:title] %>">
+        <%= action[:label] %>
+      </span>
+    <% end %>
+  <% end %>
+</turbo-frame>

@@ -12,6 +12,11 @@ class Admin::SiteSyncController < Admin::BaseController
     render partial: "admin/site_sync/nav_dot", locals: { conclusion: conclusion }, layout: false
   end
 
+  def nav_action
+    action = Rails.env.development? ? build_nav_sync_action : nil
+    render partial: "admin/site_sync/nav_action", locals: { action: action }, layout: false
+  end
+
   def index
     @status             = SiteSync::Checker.status
     @local_backups      = SiteSync::BackupManager.list
@@ -772,5 +777,48 @@ class Admin::SiteSyncController < Admin::BaseController
       { state: :running, kind: kind, started_at: Time.current },
       expires_in: SiteSyncTransferJob::STATUS_TTL
     )
+  end
+
+  # Quick-action pill for the local admin nav bar. Prefers whichever sync flow
+  # has pending changes; falls back to Live Sync when both are configured and
+  # clean, or Static Push when only static hosting is configured.
+  def build_nav_sync_action
+    live_configured = SiteSync::Exchange.can_call_peer?
+    static_config   = SiteConfig.current("site")&.static_generation_enabled ? StaticSiteSyncConfig.current : nil
+    static_pushable = static_config&.configured? && !static_config.protocol_zip?
+
+    return nil unless live_configured || static_pushable
+
+    live_pending = false
+    if live_configured
+      conclusion = SiteSync::Conclusion.current
+      live_pending = conclusion.configured && !conclusion.in_sync? && !conclusion.undecided?
+    end
+
+    static_count = 0
+    static_pending = false
+    if static_pushable
+      manifest = StaticSiteSync::PushManifest.new
+      diff = manifest.diff
+      static_count = diff.count
+      static_pending = manifest.empty? || static_count.positive?
+    end
+
+    if live_configured && (live_pending || !static_pending)
+      {
+        label: "Sync Live",
+        path: admin_sync_site_path,
+        pending: live_pending,
+        title: live_pending ? "Sync local changes with your live site" : "Already in sync with live"
+      }
+    else
+      label = static_count.positive? ? "Push Site (#{static_count})" : "Push Site"
+      {
+        label: label,
+        path: admin_push_static_site_path,
+        pending: static_pending,
+        title: static_pending ? "Push changed static files to your host" : "Static site is up to date"
+      }
+    end
   end
 end
