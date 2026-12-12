@@ -701,6 +701,7 @@ class Admin::SiteSyncController < Admin::BaseController
   #            (nil unless that's the case; [] when they couldn't be listed)
   #   count:   files to sync, as the panel lists them
   def live_sync_overview
+    return { state: :not_deployed, count: 0 } unless @peer_call_configured
     return { state: :error, count: 0 } if @status[:state] == :error
 
     local = @status[:state] == :local_drift ? @status[:local] : nil
