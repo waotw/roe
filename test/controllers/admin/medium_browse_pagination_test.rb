@@ -73,4 +73,18 @@ class Admin::MediumBrowsePaginationTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'data-media-filter-server-mode-value="false"'
     assert_includes response.body, needle.file_path
   end
+
+  test "hides lifetime checkbox when no lifetime media exists and shows it when present" do
+    Medium.create!(file_path: "/media/images/free-pic.jpg", media_type: "images", audience: "free")
+
+    get browse_admin_medium_index_path
+    assert_response :success
+    assert_not_includes response.body, "lifetimeToggle"
+
+    Medium.create!(file_path: "/media/images/lifetime-pic.jpg", media_type: "images", audience: "lifetime")
+
+    get browse_admin_medium_index_path
+    assert_response :success
+    assert_includes response.body, "lifetimeToggle"
+  end
 end

@@ -45,6 +45,7 @@ class Admin::PostsController < Admin::BaseController
     @existing_types = Post.pluck(Arel.sql("json_extract(metadata, '$.post_type')"))
                           .compact
                           .uniq
+    @has_lifetime_posts = Post.lifetime_content.exists?
 
     @title = "Posts"
     @description = "All posts including drafts, published, and unlisted."
@@ -598,8 +599,12 @@ class Admin::PostsController < Admin::BaseController
       scope = scope.where("COALESCE(json_extract(metadata, '$.status'), 'draft') = ?", params[:status])
     end
 
-    if params[:paid] == "1"
+    if params[:paid] == "1" && params[:lifetime] == "1"
+      scope = scope.where("json_extract(metadata, '$.audience') IN ('paid', 'lifetime')")
+    elsif params[:paid] == "1"
       scope = scope.where("json_extract(metadata, '$.audience') = 'paid'")
+    elsif params[:lifetime] == "1"
+      scope = scope.where("json_extract(metadata, '$.audience') = 'lifetime'")
     end
 
     if params[:q].present?

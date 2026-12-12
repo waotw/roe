@@ -74,4 +74,9 @@ module HasAudience
     return "lifetime" if lifetime_only?
     premium? ? "paid" : "everyone"
   end
+
+  def media_audience
+    return "lifetime" if lifetime_only?
+    audience == "paid" ? "paid" : "free"
+  end
 end

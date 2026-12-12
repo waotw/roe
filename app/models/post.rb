@@ -279,7 +279,11 @@ class Post < ApplicationRecord
   # its own name because the media index asks a narrower question and pages and
   # products answer it without any notion of inheritance.
   def media_audience
-    audience == "paid" ? "paid" : "free"
+    case audience
+    when "lifetime" then "lifetime"
+    when "paid"     then "paid"
+    else "free"
+    end
   end
 
 

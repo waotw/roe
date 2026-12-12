@@ -5,12 +5,16 @@ export default class extends Controller {
     "search",
     "row",
     "count",
+    "totalDisplay",
     "tab",
     "statusFilter",
     "sortFilter",
     "tbody",
     "tabContainer",
     "paidToggle",
+    "lifetimeToggle",
+    "resultsFrame",
+    "serverCount",
   ];
   static values = { total: Number, serverMode: Boolean };
 
@@ -54,13 +58,36 @@ export default class extends Controller {
     if (this.hasPaidToggleTarget && this.serverModeValue) {
       this.paidToggleTarget.checked = params.get("paid") === "1";
     }
+    if (this.hasLifetimeToggleTarget && this.serverModeValue) {
+      this.lifetimeToggleTarget.checked = params.get("lifetime") === "1";
+    }
 
     // Highlight active status filter
     this.updateFilterIndicators();
 
-    if (!this.serverModeValue) {
+    if (this.serverModeValue) {
+      if (this.hasResultsFrameTarget) {
+        this._onFrameLoad = () => this.syncServerCount();
+        this.resultsFrameTarget.addEventListener("turbo:frame-load", this._onFrameLoad);
+      }
+    } else {
       // Apply filters
       this.applyFilters();
+    }
+  }
+
+  disconnect() {
+    clearTimeout(this._searchTimer);
+    if (this.hasResultsFrameTarget && this._onFrameLoad) {
+      this.resultsFrameTarget.removeEventListener("turbo:frame-load", this._onFrameLoad);
+    }
+  }
+
+  syncServerCount() {
+    if (!this.hasServerCountTarget || !this.hasCountTarget) return;
+    this.countTarget.textContent = this.serverCountTarget.dataset.range;
+    if (this.hasTotalDisplayTarget) {
+      this.totalDisplayTarget.textContent = this.serverCountTarget.dataset.total;
     }
   }
 
@@ -140,7 +167,11 @@ export default class extends Controller {
 
   navigateServer() {
     const url = this.buildURL();
-    if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.history.replaceState({}, "", url);
+
+    if (this.hasResultsFrameTarget) {
+      this.resultsFrameTarget.src = url;
+    } else if (window.Turbo && typeof window.Turbo.visit === "function") {
       window.Turbo.visit(url, { action: "replace" });
     } else {
       window.location.href = url;
@@ -176,13 +207,18 @@ export default class extends Controller {
         matches = false;
       }
 
-      // Paid only. One toggle, because a post is paid or it isn't — unlike a
-      // media file, which can be reached from both paid and free content.
-      if (
-        this.hasPaidToggleTarget &&
-        this.paidToggleTarget.checked &&
-        row.dataset.paid !== "true"
-      ) {
+      // Audience toggles: paid only, lifetime only, or both.
+      const paidChecked =
+        this.hasPaidToggleTarget && this.paidToggleTarget.checked;
+      const lifetimeChecked =
+        this.hasLifetimeToggleTarget && this.lifetimeToggleTarget.checked;
+      if (paidChecked && lifetimeChecked) {
+        if (row.dataset.paid !== "true" && row.dataset.lifetime !== "true") {
+          matches = false;
+        }
+      } else if (paidChecked && row.dataset.paid !== "true") {
+        matches = false;
+      } else if (lifetimeChecked && row.dataset.lifetime !== "true") {
         matches = false;
       }
 
@@ -260,6 +296,9 @@ export default class extends Controller {
     if (this.currentSort !== "date-desc") params.set("sort", this.currentSort);
     if (this.hasPaidToggleTarget && this.paidToggleTarget.checked) {
       params.set("paid", "1");
+    }
+    if (this.hasLifetimeToggleTarget && this.lifetimeToggleTarget.checked) {
+      params.set("lifetime", "1");
     }
 
     const query = this.searchTarget.value.trim();

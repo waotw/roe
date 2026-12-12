@@ -36,6 +36,7 @@ class Admin::MediumController < Admin::BaseController
 
     # Get distinct media types that exist
     @existing_types = base.distinct.pluck(:media_type).compact
+    @has_lifetime_media = base.lifetime.exists?
 
     @server_paginated = base.count > PAGE_SIZE && params[:all] != "1"
 
@@ -651,14 +652,19 @@ class Admin::MediumController < Admin::BaseController
       scope = scope.where.not(file_path: used_paths) if used_paths.any?
     end
 
-    paid = params[:paid] == "1"
-    free = params[:free] == "1"
-    if paid && free
-      scope = scope.where(id: @mixed_media_ids.to_a)
-    elsif paid
-      scope = scope.where(audience: "paid")
-    elsif free
-      scope = scope.where(audience: "free")
+    paid     = params[:paid] == "1"
+    lifetime = params[:lifetime] == "1"
+    free     = params[:free] == "1"
+    selected_audiences = []
+    selected_audiences << "paid"     if paid
+    selected_audiences << "lifetime" if lifetime
+    selected_audiences << "free"     if free
+
+    if selected_audiences.size == 1
+      scope = scope.where(audience: selected_audiences.first)
+    elsif selected_audiences.size > 1
+      shared_ids = selected_audiences.map { |a| Medium.referenced_by_audience_ids(a) }.reduce(:&)
+      scope = scope.where(id: shared_ids || [])
     end
 
     q = params[:q].to_s.strip.downcase

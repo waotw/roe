@@ -176,17 +176,15 @@
           top_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::MediumController::PAGE_SIZE) + 1)
           top_range_end   = [ @page * Admin::MediumController::PAGE_SIZE, @total_count ].min
         %>
-        Showing <span data-media-filter-target="count"><%= top_range_start %>–<%= top_range_end %></span> of <%= @total_count %> files<span data-media-filter-target="audienceNote"></span>
+        Showing <span data-media-filter-target="count"><%= top_range_start %>–<%= top_range_end %></span> of <span data-media-filter-target="totalDisplay"><%= @total_count %></span> files<span data-media-filter-target="audienceNote"></span>
       <% else %>
         Showing <span data-media-filter-target="count"><%= @media.size %></span> of <%= @media.size %> files<span data-media-filter-target="audienceNote"></span>
       <% end %>
     </p>
 
-    <%# Two predicates rather than a union: either on its own narrows to that
-        set, both on narrows further to files that are somehow both — used by
-        paid content and by something public. Neither on shows everything.
-        The note beside the count spells that state out, because two filters
-        showing fewer results than one is otherwise surprising. %>
+    <%# Inclusive predicates: one checked narrows to that audience; multiple
+        checked narrows to files referenced by all selected audiences (e.g.
+        Paid + Free shows mixed files). None checked shows everything. %>
     <div class="flex items-center gap-3 text-xs font-mono shrink-0">
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input type="checkbox"
@@ -195,6 +193,15 @@
                data-action="change->media-filter#filterByAudience">
         <span class="text-green-700">$ Paid</span>
       </label>
+      <% if @has_lifetime_media %>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox"
+                 <%= "checked" if params[:lifetime] == "1" %>
+                 data-media-filter-target="lifetimeToggle"
+                 data-action="change->media-filter#filterByAudience">
+          <span class="inline-flex items-center gap-1 text-purple-700"><span class="text-lg leading-none">∞</span><span>Lifetime</span></span>
+        </label>
+      <% end %>
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input type="checkbox"
                <%= "checked" if params[:free] == "1" %>
@@ -205,6 +212,17 @@
     </div>
   </div>
 
+  <turbo-frame id="media-results" target="_top" data-media-filter-target="resultsFrame">
+  <% if @server_paginated %>
+    <%
+      frame_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::MediumController::PAGE_SIZE) + 1)
+      frame_range_end   = [ @page * Admin::MediumController::PAGE_SIZE, @total_count ].min
+    %>
+    <span class="hidden"
+          data-media-filter-target="serverCount"
+          data-range="<%= frame_range_start %>–<%= frame_range_end %>"
+          data-total="<%= @total_count %>"></span>
+  <% end %>
   <!-- Media Grid -->
   <%# media-lazy: fills "Used in" and polls pending previews only for the
       cards on screen. %>
@@ -246,7 +264,7 @@
 
   <% if @server_paginated %>
     <%
-      page_params = params.permit(:type, :sort, :q, :paid, :free).to_h.compact_blank
+      page_params = params.permit(:type, :sort, :q, :paid, :lifetime, :free).to_h.compact_blank
       range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::MediumController::PAGE_SIZE) + 1)
       range_end   = [ @page * Admin::MediumController::PAGE_SIZE, @total_count ].min
     %>
@@ -257,6 +275,7 @@
       <div class="flex items-center gap-2">
         <% if @page > 1 %>
           <%= link_to "← Previous", browse_admin_medium_index_path(page_params.merge(page: @page - 1)),
+                      data: { turbo_frame: "media-results" },
                       class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
         <% end %>
         <% if @total_pages > 1 %>
@@ -264,13 +283,16 @@
         <% end %>
         <% if @page < @total_pages %>
           <%= link_to "Next →", browse_admin_medium_index_path(page_params.merge(page: @page + 1)),
+                      data: { turbo_frame: "media-results" },
                       class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
         <% end %>
         <%= link_to "Show all", browse_admin_medium_index_path(page_params.merge(all: "1")),
+                    data: { turbo_frame: "_top" },
                     class: "px-2 py-1 border border-gray-300 text-gray-600 hover:bg-gray-100 rounded-xs" %>
       </div>
     </div>
   <% end %>
+  </turbo-frame>
 
 </div>
 
