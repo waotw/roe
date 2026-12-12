@@ -58,9 +58,7 @@ export default class extends Controller {
     // Highlight active status filter
     this.updateFilterIndicators();
 
-    if (this.serverModeValue) {
-      this.countTarget.textContent = this.totalValue;
-    } else {
+    if (!this.serverModeValue) {
       // Apply filters
       this.applyFilters();
     }

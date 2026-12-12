@@ -84,7 +84,15 @@
   <!-- Results Counter + paid toggle -->
   <div class="mt-3 flex items-center justify-between gap-4">
     <p class="text-xs text-gray-500 font-sans">
-      Showing <span data-posts-filter-target="count"><%= @posts.count %></span> of <%= @posts.count %> posts
+      <% if @server_paginated %>
+        <%
+          top_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
+          top_range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
+        %>
+        Showing <span data-posts-filter-target="count"><%= top_range_start %>–<%= top_range_end %></span> of <%= @total_count %> posts
+      <% else %>
+        Showing <span data-posts-filter-target="count"><%= @posts.size %></span> of <%= @posts.size %> posts
+      <% end %>
     </p>
 
     <%# A post is paid or it isn't, so one toggle: on narrows to paid, off
