@@ -93,7 +93,7 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     end
 
     begin
-      data = StaticSiteSync::Pushers::RoeHosting.new(config).list_domains
+      data = StaticSiteSync::Pushers::RoeHosting.new(config: config).list_domains
       @domains      = data["domains"] || []
       @cname_target = data["cname_target"] || "sites.go-roe.net"
       @domains_error = nil
@@ -115,7 +115,7 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     end
 
     begin
-      res = StaticSiteSync::Pushers::RoeHosting.new(config).add_domain(hostname)
+      res = StaticSiteSync::Pushers::RoeHosting.new(config: config).add_domain(hostname)
       domain = res["domain"] || {}
       target = res["cname_target"] || "sites.go-roe.net"
       if domain["active"]
@@ -135,7 +135,7 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     hostname = params[:hostname].to_s.strip
 
     begin
-      StaticSiteSync::Pushers::RoeHosting.new(config).remove_domain(hostname)
+      StaticSiteSync::Pushers::RoeHosting.new(config: config).remove_domain(hostname)
       flash[:notice] = "Removed #{hostname} from Roe Hosting."
     rescue StandardError => e
       flash[:alert] = "Could not remove domain: #{e.message}"
