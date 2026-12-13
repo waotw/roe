@@ -51,6 +51,16 @@ class StaticSiteSyncConfig < ApplicationRecord
     protocol_ftps? ? 21 : 22
   end
 
+  # Beta gate for Roe Hosting until self-serve signup/billing ships.
+  # Always available when ROE_HOSTING_BETA=1 OR when this site is already
+  # connected to roe_hosting (so existing dogfood/beta sites keep working).
+  def self.roe_hosting_available?(config = nil)
+    return true if ENV["ROE_HOSTING_BETA"] == "1"
+
+    config ||= current
+    config&.protocol_roe_hosting? || false
+  end
+
   # SFTP/FTPS/Roe Hosting run async via StaticSiteSyncPushJob; ZIP is a
   # synchronous download.
   def push_async?

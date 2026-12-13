@@ -142,13 +142,9 @@ A sync that would delete more than 20 files stops and asks first. Change the num
 
 ## Static Site Sync
 
-Roe can build a [static site](/documentation/roe/glossary#ssg) that you can publish to **Roe Hosting** or upload to almost any web host. Enable static site generation in [Admin → Settings → site.yml](/admin/configs/site/edit).
+Roe can build a [static site](/documentation/roe/glossary#ssg) that you can upload to almost any web host via ZIP, SFTP, or FTPS. Enable static site generation in [Admin → Settings → site.yml](/admin/configs/site/edit).
 
 ==Note:== This section will only be present if Static Site generation is enabled. If you haven't deployed a dynamic live Roe server (or you've clicked **Disable Live Sync** on the Site Sync tab), Site Sync opens directly to the **Static Site Sync** tab and won't ping a live server. When both Live Site Sync and Static Site Sync are active, Roe remembers whichever tab you used last. Once either sync flow is configured locally, a **`PUSH SITE`** / **`SYNC LIVE`** shortcut button appears beside `VIEW SITE` in the top admin bar (active when changes are pending, greyed out when up to date).
-
-### Roe Hosting
-
-Choose **Roe Hosting** to push directly to Roe's managed static hosting (incremental HTTPS uploads — only changed files transfer). Once connected, a **Custom Domains** panel lets you connect your own domain (point an `ALIAS` record at your root domain or a `CNAME` for `www` to `sites.go-roe.net` — HTTPS certificates provision automatically).
 
 ### Sync Status
 

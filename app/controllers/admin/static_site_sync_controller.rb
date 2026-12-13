@@ -10,6 +10,12 @@ class Admin::StaticSiteSyncController < Admin::BaseController
       :protocol, :host, :port, :username, :auth_mode, :password, :ssh_private_key, :remote_path, :verify_tls, :ssh_key_passphrase
     )
 
+    if attrs[:protocol] == "roe_hosting" && !StaticSiteSyncConfig.roe_hosting_available?(config)
+      flash[:alert] = "Roe Hosting is currently in private beta."
+      redirect_to admin_site_sync_path(anchor: "static-site-sync")
+      return
+    end
+
     # Empty password / key in the form means "don't change" — let the
     # existing encrypted value stand. The admin form always submits the
     # field, so an empty string from a user who left it blank is benign;
