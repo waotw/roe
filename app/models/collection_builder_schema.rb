@@ -69,9 +69,14 @@ module CollectionBuilderSchema
       hint: "Also include unlisted posts or pages. Off by default.",
       depends_on: { field: "source", in: [ "posts", "pages" ] } },
 
+    { key: "show_paid", type: :select, label: "Paid content",
+      options: %w[true false only articles podcasts music audio videos links pages],
+      hint: "Include paid items (true), hide them (false), show ONLY paid items (only), or only paid items of one type (articles, podcasts, music, pages, etc.).",
+      depends_on: { field: "source", in: [ "posts", "pages" ] } },
+
     { key: "show_lifetime", type: :select, label: "Lifetime content",
-      options: %w[true only],
-      hint: "Include audience: lifetime items for lifetime members & admins (true), or show ONLY lifetime items (only). Hidden by default.",
+      options: %w[true only articles podcasts music audio videos links pages],
+      hint: "Include audience: lifetime items for lifetime members & admins (true), show ONLY lifetime items (only), or only lifetime items of one type (articles, podcasts, music, pages, etc.). Hidden by default.",
       depends_on: { field: "source", in: [ "posts", "pages" ] } },
 
     { key: "tags", type: :text, label: "Tags",

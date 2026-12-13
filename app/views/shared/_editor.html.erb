@@ -300,6 +300,24 @@
                   data-test="word-count"
                   class="editor-word-count text-xs text-gray-500 text-nowrap tabular-nums"></span>
           <% end %>
+          <span data-controller="editor-text-size"
+                class="editor-text-size inline-flex items-center gap-1 text-xs text-gray-600 text-nowrap">
+            <button type="button"
+                    data-editor-text-size-target="decreaseBtn"
+                    data-action="click->editor-text-size#decrease"
+                    title="Decrease editor text size"
+                    class="text-xs px-1.5 py-0 border border-gray-800 bg-gray-200 hover:bg-gray-300 disabled:opacity-40 disabled:cursor-not-allowed font-mono rounded-xs h-4.5 leading-none cursor-pointer">A−</button>
+            <button type="button"
+                    data-editor-text-size-target="label"
+                    data-action="click->editor-text-size#reset"
+                    title="Reset editor text size to default (16px)"
+                    class="text-[11px] text-gray-500 hover:text-gray-900 font-mono tabular-nums cursor-pointer px-0.5">16px</button>
+            <button type="button"
+                    data-editor-text-size-target="increaseBtn"
+                    data-action="click->editor-text-size#increase"
+                    title="Increase editor text size"
+                    class="text-xs px-1.5 py-0 border border-gray-800 bg-gray-200 hover:bg-gray-300 disabled:opacity-40 disabled:cursor-not-allowed font-mono rounded-xs h-4.5 leading-none cursor-pointer">A+</button>
+          </span>
           <%# Live / Source. The text says which mode is on; the button
               says what clicking it does: "Live mode [SOURCE]". Hidden until the
               live editor has loaded, so the plain textarea never shows a switch

@@ -1,4 +1,19 @@
 class CollectionMembersFilter
+  CONTENT_KIND_ALIASES = {
+    "article"  => "article",
+    "articles" => "article",
+    "podcast"  => "podcast",
+    "podcasts" => "podcast",
+    "music"    => "music",
+    "audio"    => "audio",
+    "video"    => "video",
+    "videos"   => "video",
+    "link"     => "link",
+    "links"    => "link",
+    "page"     => "page",
+    "pages"    => "page"
+  }.freeze
+
   def self.filter(items, config = {})
     new(items, config).filter
   end
@@ -24,16 +39,37 @@ class CollectionMembersFilter
 
     # Lifetime-only content is hidden from normal collections (even when
     # everyone.show_paid_content is on). Opt in per collection with:
-    #   show_lifetime: true  — include lifetime items for lifetime members & admins
-    #   show_lifetime: only  — show ONLY lifetime items for lifetime members & admins
+    #   show_lifetime: true             — include lifetime items for lifetime members & admins
+    #   show_lifetime: only             — show ONLY lifetime items
+    #   show_lifetime: podcasts         — show ONLY lifetime items of the given kind(s)
     show_lifetime = @config[:show_lifetime].to_s.strip.downcase
-    if show_lifetime == "only"
-      @items = can_see_lifetime? ? only_lifetime(@items) : @items.none
+    lifetime_kinds = parse_content_kinds(show_lifetime)
+    if show_lifetime == "only" || lifetime_kinds.any?
+      unless can_see_lifetime?
+        @items = @items.none
+        return
+      end
+
+      @items = only_lifetime(@items)
+      @items = filter_by_content_kinds(@items, lifetime_kinds) if lifetime_kinds.any?
       return
     elsif show_lifetime == "true" && can_see_lifetime?
       # Viewer is an active lifetime member or admin and this collection opted in
     else
       @items = hide_lifetime(@items)
+    end
+
+    # Paid content filter:
+    #   show_paid: true     — include paid items alongside free items
+    #   show_paid: false    — hide paid items
+    #   show_paid: only     — show ONLY paid items
+    #   show_paid: podcasts — show ONLY paid items of the given kind(s)
+    show_paid = @config[:show_paid].to_s.strip.downcase
+    paid_kinds = parse_content_kinds(show_paid)
+    if show_paid == "only" || paid_kinds.any?
+      @items = only_paid(@items)
+      @items = filter_by_content_kinds(@items, paid_kinds) if paid_kinds.any?
+      return
     end
 
     return if should_show_paid?
@@ -51,6 +87,65 @@ class CollectionMembersFilter
 
   def only_lifetime(scope)
     scope.where("json_extract(metadata, '$.audience') = 'lifetime'")
+  end
+
+  def only_paid(scope)
+    own_paid = "json_extract(metadata, '$.audience') IN ('paid', 'only_paid')"
+    blank_audience = <<~SQL.squish
+      json_extract(metadata, '$.audience') IS NULL
+        OR TRIM(json_extract(metadata, '$.audience')) = ''
+    SQL
+
+    paid_shows    = PodcastConfig.paid_keys
+    paid_releases = ReleaseConfig.paid_keys
+    return scope.where(own_paid) if paid_shows.empty? && paid_releases.empty?
+
+    inherits_paid = []
+    binds = []
+    if paid_shows.any?
+      inherits_paid << "json_extract(metadata, '$.podcast') IN (?)"
+      binds << paid_shows
+    end
+    if paid_releases.any?
+      inherits_paid << "json_extract(metadata, '$.release') IN (?)"
+      binds << paid_releases
+    end
+
+    scope.where(
+      [ "(#{own_paid}) OR ((#{blank_audience}) AND (#{inherits_paid.join(' OR ')}))", *binds ]
+    )
+  end
+
+  def parse_content_kinds(raw)
+    return [] if raw.blank? || %w[true false only].include?(raw)
+
+    tokens = raw.split(",").map { |t| t.strip.downcase }.reject(&:blank?)
+    return [] if tokens.empty?
+
+    mapped = tokens.map { |t| CONTENT_KIND_ALIASES[t] }
+    mapped.all? ? mapped.uniq : []
+  end
+
+  def filter_by_content_kinds(scope, kinds)
+    return scope if kinds.empty?
+
+    if scope.klass == Page
+      kinds.include?("page") ? scope : scope.none
+    elsif scope.klass == Post
+      post_types = kinds - [ "page" ]
+      return scope.none if post_types.empty?
+
+      if post_types.include?("article")
+        scope.where(
+          "COALESCE(NULLIF(TRIM(json_extract(metadata, '$.post_type')), ''), 'article') IN (?)",
+          post_types
+        )
+      else
+        scope.where("json_extract(metadata, '$.post_type') IN (?)", post_types)
+      end
+    else
+      scope
+    end
   end
 
   def hide_lifetime(scope)

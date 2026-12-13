@@ -118,9 +118,17 @@ body {
    line between them belongs to the switch, so it shows only when both do:
    the switch stays hidden in the plain textarea, and the count can be turned
    off in Settings → Editor. */
+.editor-word-count + .editor-text-size,
+.editor-text-size + .editor-mode-toggle,
 .editor-word-count + .editor-mode-toggle {
   border-left: 1px solid #d1d5db; /* gray-300 */
   padding-left: 0.625rem;
+}
+
+[data-roe-editor-sized] textarea[data-editor-target="textarea"],
+[data-roe-editor-sized] .roe-md-editor .cm-content,
+[data-roe-editor-sized] .roe-md-editor .cm-scroller {
+  font-size: var(--roe-editor-font-size) !important;
 }
 
 /* Metadata editor label column.
