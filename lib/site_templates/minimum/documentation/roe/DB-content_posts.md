@@ -153,8 +153,10 @@ The [Posts](/admin/posts) index shows the status of every post and lets you act 
 
 - **`Draft !` (amber badge)** — this draft is missing required metadata or references a missing media file. Hover the badge to see the exact list of what needs attention.
 - **`⚠` next to `Published`** — the item is visible on the site, but something needs attention (such as a missing image or invalid podcast reference). Hover the `⚠` to see why.
+- **`$` (green) / `∞` (purple)** — marks `audience: paid` and `audience: lifetime` posts at a glance. Use the `$ Paid` and `∞ Lifetime` checkboxes above the table (`∞ Lifetime` appears when you have lifetime posts) to filter by audience.
+- **`AUDIENCE ▾`** — when Members is enabled, click `SELECT`, choose posts, and open `AUDIENCE ▾` to set `Everyone`, `$ Paid`, or `∞ Lifetime` in bulk. Restricting access applies immediately; opening access (`lifetime` → `paid`/`everyone` or `paid` → `everyone`) asks for confirmation first.
 - **`PUBLISH SELECTED`** — after clicking `SELECT` and choosing items, `PUBLISH SELECTED` is always available. It publishes every ready draft in your selection and skips any `Draft !` items that still need attention.
-- **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, sorting, and search still run across all of your posts.
+- **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, audience filters, sorting, and search still run across all of your posts.
 
 ### Audience on a new post
 

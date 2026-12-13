@@ -47,6 +47,7 @@ You won't need most of these. Start with a bare block and add options only as yo
 | `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`, `audio`, `video`, `link`, or `all`. Comma-separated; prefix with `-` to exclude (e.g. `post_type: -link`) |
 | [`related`](#show-related-content)              | No       | `true` shows items linked via frontmatter `related:`                              |
 | `show_unlisted`                                 | No       | `true` includes unlisted posts or pages                                           |
+| `show_lifetime`                                 | No       | `true` includes `audience: lifetime` items for lifetime members; `only` lists *only* lifetime items (hidden from public and standard paid members) |
 
 ### Ordering
 

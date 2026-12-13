@@ -86,7 +86,7 @@ Posts are dated content — blog articles, podcast episodes, audio, and video. I
 
 | Property | Values | Description |
 |-------|--------|-------------|
-| `audience` | `everyone` `paid` | `paid` restricts it to paid members and protects its files. |
+| `audience` | `everyone` `paid` `lifetime` | `paid` restricts it to paid and lifetime members; `lifetime` restricts it exclusively to lifetime members (and hides it from public and standard paid listings). Both protect the post's files. |
 
 ### Distribution (when Newsletters is enabled)
 
@@ -179,7 +179,7 @@ Pages use the shared properties. The only page-specific behavior is:
 | Property | Values | Description |
 |-------|--------|-------------|
 | `page_type` | `home`, `not_found`, member page types | Marks a special page. `home` makes the page your homepage; `not_found` makes it your 404 page. See [Pages → Special Pages](/documentation/roe/pages#special-pages-page_type). |
-| `audience` | `everyone` `paid` | When Members is enabled, restricts the page to paid members. |
+| `audience` | `everyone` `paid` `lifetime` | When Members is enabled, restricts the page to paid members (`paid`) or exclusively to lifetime members (`lifetime`). |
 | `podcast` | a podcast key | Connects the page to a podcast show: renders the show's name as the page heading and its subscribe section. (Distinct from the *post* `podcast` field above, which assigns an episode to a feed.) |
 | `release` | a release key | Connects the page to a music release: renders the cover, artist, player, and tracks. |
 

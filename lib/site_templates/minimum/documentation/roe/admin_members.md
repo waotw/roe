@@ -35,9 +35,21 @@ Members are able to edit their accounts by signing in and going to `/account`. U
 
 ## [Admin → Members](/admin/members)
 
-This is the section that allows you to see all members, edit their tier, cancel their membership, delete their account, edit their name/email.
+This is the section that allows you to see all members, edit their tier, grant a lifetime membership, cancel their membership, delete their account, edit their name/email, or run a **Stripe Transfer** from Substack.
 
 You can click on any email address or `View/Edit` to see the full details of each account.
+
+### Granting Lifetime Membership
+
+From any member's page you can click **Grant Lifetime Membership** to upgrade them to the `lifetime` tier directly. If they already have an active recurring Stripe subscription, Roe cancels that subscription automatically so they aren't billed again.
+
+### System Emails (Enable / Disable)
+
+Each automated member email template under [Admin → Emails](/admin/emails) can be toggled on or off individually (`enabled: true` / `false` in its frontmatter) if you want Roe to skip sending a particular notification.
+
+### Transferring Paid Substack Subscribers
+
+If you imported paid subscribers from Substack and both Substack and Roe use the same Stripe account, click **STRIPE TRANSFER** on [Admin → Members](/admin/members) to migrate recurring subscriptions off Substack without requiring members to re-enter their cards. See [Substack Imports → Transferring Paid Subscriptions](/documentation/roe/substack-imports#transferring-paid-subscriptions-stripe-transfer).
 
 ### Inviting members (password sign-in)
 
