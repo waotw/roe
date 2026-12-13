@@ -328,7 +328,13 @@ class MarkdownDoctor
 
     open = {} # marker => line it opened on
     paragraph.each do |line_num, raw|
-      text = raw.gsub(INLINE_CODE_RE, "").gsub(/\\[*_~=]/, "").gsub(/<[^>]*>/, "")
+      # Replace inline code, escaped markers, and HTML tags with a non-space
+      # placeholder ("X") rather than stripping them to "". Stripping to ""
+      # turned "**`code` and such:**" into "** and such:**", which made the
+      # opening "**" look space-padded on both sides (skipped as math/operator),
+      # causing both false positives on valid bold-code and missed warnings on
+      # actually unclosed "**`code` and such".
+      text = raw.gsub(INLINE_CODE_RE, "X").gsub(/\\[*_~=]/, "X").gsub(/<[^>]*>/, "X")
 
       MARKERS.each_key do |marker|
         # Runs of exactly two: `===` (a setext underline, a comparison) and
@@ -1057,14 +1063,17 @@ class MarkdownDoctor
     line.match?(HEADING_RE) || line.match?(FENCE_RE)
   end
 
-  # Detect blockquotes at column 0 that appear between two top-level list
-  # items. In kramdown a `>` at column 0 breaks out of the list; to keep it
-  # inside a list item it must be indented by 4 spaces.
+  ORDERED_LIST_RE = /\A[ \t]*\d+[.)][ \t]+/
+
+  # Detect blockquotes and fences at column 0 that appear between two top-level
+  # list items. In kramdown a `>` or fence at column 0 breaks out of the list;
+  # to keep it inside a list item it must be indented by 4 spaces.
   def check_list_interruptions
     inside_code_block = false
     code_block_fence_len = nil
     pending_blockquotes = []
     last_list_item_line = nil
+    last_list_ordered = false
     previous_blank = false
 
     effective_lines.each_with_index do |line, idx|
@@ -1083,11 +1092,19 @@ class MarkdownDoctor
           # and for the same reason — it isn't indented into the item. Only the
           # opener is recorded; the closer is part of the same block.
           #
-          # Exception: aside and pullquote cards float alongside the block that
-          # follows them, so sitting at column 0 before the next list item is
-          # how they're meant to be written — indenting them would attach them
-          # to the previous item instead.
-          if last_list_item_line && line_indent(line).zero? && !floated_card_at?(idx, match[2], length)
+          # Exceptions:
+          # - aside and pullquote cards float alongside the block that follows
+          #   them, so sitting at column 0 before the next list item is how
+          #   they're meant to be written.
+          # - Any Roe-anji block (card, gallery, collection, form, button,
+          #   search) at column 0 between unordered list items (`-`, `*`, `+`)
+          #   is intentional — there is no numbering to reset, and full-width
+          #   Roe blocks are normally placed at column 0. In an ordered list
+          #   (`1.`, `2.`), a non-floated Roe block at column 0 resets the
+          #   numbering back to 1, so we still warn there.
+          if last_list_item_line && line_indent(line).zero? &&
+             !floated_card_at?(idx, match[2], length) &&
+             !(roe_block_fence?(match[2], length) && !last_list_ordered)
             pending_blockquotes << { line: line_num, type: :unindented_fence_in_list, what: describe_block(match[2], capitalize: true) }
           end
           inside_code_block = true
@@ -1116,6 +1133,7 @@ class MarkdownDoctor
         end
         pending_blockquotes = []
         last_list_item_line = line_num
+        last_list_ordered = line.match?(ORDERED_LIST_RE)
         next
       end
 
@@ -1126,6 +1144,7 @@ class MarkdownDoctor
       if blank_before && !line.strip.empty? && line_indent(line).zero?
         pending_blockquotes = []
         last_list_item_line = nil
+        last_list_ordered = false
         next
       end
 
@@ -1134,9 +1153,14 @@ class MarkdownDoctor
         if line_indent(line) == 0
           pending_blockquotes = []
           last_list_item_line = nil
+          last_list_ordered = false
         end
       end
     end
+  end
+
+  def roe_block_fence?(info, fence_len)
+    fence_len == 3 && HasMarkdownExtensions::ROE_BLOCK_FENCES.include?(info.to_s.strip.downcase)
   end
 
   def floated_card_at?(open_idx, info, fence_len)

@@ -23,7 +23,15 @@ import { Controller } from "@hotwired/stimulus";
 // the server has it. openFor is also how clicking an optimizing card
 // reopens it.
 export default class extends Controller {
-  static targets = ["dialog", "name", "rows", "summary", "footer", "poster", "posterImage"];
+  static targets = [
+    "dialog",
+    "name",
+    "rows",
+    "summary",
+    "footer",
+    "poster",
+    "posterImage",
+  ];
 
   static BAR = 24;
   static POLL_MS = 1500;
@@ -61,7 +69,6 @@ export default class extends Controller {
   uploadFailed(message) {
     this.uploading = false;
     this.stopSpinner();
-    // COPY: modal upload-failed line
     this.rowsTarget.textContent = "✗ upload failed";
     this.summaryTarget.textContent = message || "Upload failed. Try again.";
     this.footerTarget.hidden = true;
@@ -70,7 +77,6 @@ export default class extends Controller {
   drawUpload() {
     const f = this.uploadFraction;
     const spin = this.spinner();
-    // COPY: modal uploading row
     if (f == null) {
       // Size unknown: a bouncing block instead of a percentage.
       const width = this.constructor.BAR;
@@ -133,7 +139,9 @@ export default class extends Controller {
   poll() {
     if (!this.id) return;
     const id = this.id;
-    fetch(`/admin/medium/${id}/video_status`, { headers: { Accept: "application/json" } })
+    fetch(`/admin/medium/${id}/video_status`, {
+      headers: { Accept: "application/json" },
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((status) => {
         if (String(this.id) !== String(id)) return; // switched to another video
@@ -148,7 +156,11 @@ export default class extends Controller {
 
   again(ms) {
     if (!this.element.isConnected) return;
-    const wait = ms || (this.dialogTarget.open ? this.constructor.POLL_MS : this.constructor.POLL_CLOSED_MS);
+    const wait =
+      ms ||
+      (this.dialogTarget.open
+        ? this.constructor.POLL_MS
+        : this.constructor.POLL_CLOSED_MS);
     this.timer = setTimeout(() => this.poll(), wait);
   }
 
@@ -157,7 +169,9 @@ export default class extends Controller {
     this.stop();
     this.stopSpinner();
     if (status.state === "done" || status.state === "failed") {
-      this.dispatch("finished", { detail: { id: status.id, state: status.state } });
+      this.dispatch("finished", {
+        detail: { id: status.id, state: status.state },
+      });
     }
   }
 
@@ -166,11 +180,12 @@ export default class extends Controller {
     this.rowsTarget.textContent = rows.join("\n");
     this.showPoster(status);
 
-    // COPY: modal status lines
     if (status.state === "done") {
       this.summaryTarget.textContent = status.served_as_original
         ? "✓ Done — already web-ready. Roe will serve the original file."
-        : `✓ Done — ${this.size(status.source && status.source.size)} → ${(status.outputs || [])
+        : `✓ Done — ${this.size(status.source && status.source.size)} → ${(
+            status.outputs || []
+          )
             .map((o) => `${o.name} ${this.size(o.size)}`)
             .join(" · ")}`;
       this.footerTarget.hidden = true;
@@ -178,7 +193,8 @@ export default class extends Controller {
       this.summaryTarget.textContent = `✗ ${status.error || "Couldn't optimize this video."} Roe will serve the original file instead.`;
       this.footerTarget.hidden = true;
     } else if (status.state === "none") {
-      this.summaryTarget.textContent = "Optimization is off for this video. Roe will serve the original file.";
+      this.summaryTarget.textContent =
+        "Optimization is off for this video. Roe will serve the original file.";
       this.footerTarget.hidden = true;
     } else {
       this.summaryTarget.textContent = `  overall ${String(status.percent).padStart(3)}%`;

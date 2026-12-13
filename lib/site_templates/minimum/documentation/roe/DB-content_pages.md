@@ -101,7 +101,7 @@ The page then uses the `music-page` or `podcast-page` [content layout](/document
 | Cover | Artwork |
 | Release name | Podcast name |
 | Artist and release date | Author |
-| Subscribe links, if the release has a feed | [Subscribe links](/documentation/roe/podcasts#subscribe-section) |
+| Feed links, if the release has a feed | [Subscribe links](/documentation/roe/podcasts#subscribe-section) and feed links |
 | A player and the tracks | A player and the episodes |
 | The page's writing | The page's writing |
 
@@ -119,7 +119,7 @@ The details come from [Settings → Music](/admin/configs/music/edit) or [Settin
 
 ## Editing Pages
 
-Use [The Editor](/documentation/roe/the-editor) to write and format page content. The [Pages](/admin/pages) list shows the same `Draft !` and published `⚠` warnings and supports `PUBLISH SELECTED` — see [Managing Posts](/documentation/roe/posts#managing-posts).
+Use [The Editor](/documentation/roe/the-editor) to write and format page content. The [Pages](/admin/pages) list shows a green `$` next to `audience: paid` pages and a purple `∞` next to `audience: lifetime` pages, along with the same `Draft !` and published `⚠` warnings and `PUBLISH SELECTED` — see [Managing Posts](/documentation/roe/posts#managing-posts).
 
 ## Navigation
 

@@ -69,6 +69,16 @@ module CollectionBuilderSchema
       hint: "Also include unlisted posts or pages. Off by default.",
       depends_on: { field: "source", in: [ "posts", "pages" ] } },
 
+    { key: "show_paid", type: :select, label: "Paid content",
+      options: %w[true false only articles podcasts music audio videos links pages],
+      hint: "Include paid items (true), hide them (false), show ONLY paid items (only), or only paid items of one type (articles, podcasts, music, pages, etc.).",
+      depends_on: { field: "source", in: [ "posts", "pages" ] } },
+
+    { key: "show_lifetime", type: :select, label: "Lifetime content",
+      options: %w[true only articles podcasts music audio videos links pages],
+      hint: "Include audience: lifetime items for lifetime members & admins (true), show ONLY lifetime items (only), or only lifetime items of one type (articles, podcasts, music, pages, etc.). Hidden by default.",
+      depends_on: { field: "source", in: [ "posts", "pages" ] } },
+
     { key: "tags", type: :text, label: "Tags",
       hint: "Comma-separated tags to include. Prefix a tag with - to exclude it." },
 
@@ -143,12 +153,37 @@ module CollectionBuilderSchema
       depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
 
     { key: "show_date", type: :boolean, label: "Show date",
-      hint: "Show each item's date. On by default.",
+      hint: "Show each item's date. On by default (hidden on link posts unless Show link dates is on).",
       depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
 
+    { key: "show_link_dates", type: :boolean, label: "Show link dates",
+      hint: "Show dates on link posts. Off by default (link posts still sort by date).",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full" ] } },
+
+    { key: "date_format", type: :select, label: "Date format",
+      options: -> { DateFormatter.select_options },
+      hint: "Override the site's default date format for this collection. You can also type a custom pattern like DD MMM YYYY directly in the block.",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full", "links" ] } },
+
     { key: "show_excerpt", type: :boolean, label: "Show excerpt",
-      hint: "Show each item's excerpt. On by default. Full template only.",
-      depends_on: { field: "template", value: "full" } },
+      hint: "Show each item's excerpt. Off by default for list; on for full.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "show_content", type: :boolean, label: "Show full content",
+      hint: "Show each item's full body inline when it has no excerpt. Off by default.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "read_more", type: :text, label: "Read more link",
+      hint: "Optional link text below each excerpt (e.g. \"Read more »\" or \"show notes »\"). Links to the post page.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "show_player", type: :boolean, label: "Show player",
+      hint: "Show each item's bare audio or video player inline when present. Off by default.",
+      depends_on: { field: "template", in: [ "", "list", "full" ] } },
+
+    { key: "show_icons", type: :boolean, label: "Show media icons",
+      hint: "Show audio/video icons next to post titles. On by default.",
+      depends_on: { field: "template", in: [ "", "list", "compact", "full", "links" ] } },
 
     { key: "show_more", type: :boolean, label: "\"View all\" link",
       hint: "Add a link to the full listing below the collection. Posts only.",

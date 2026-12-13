@@ -1,13 +1,19 @@
+require "cgi"
+
 # An address visitors asked for that didn't exist: the 404 list in the admin
 # (Admin::NotFoundHitsController), where each one can become a redirect.
 #
 # Recorded only when the visitor got the site's 404 page (render_not_found):
 # never for files, feeds or the admin. Probes for software the site doesn't
 # run (/wp-login.php, /.env, …) and scanners are left out entirely, not
-# hidden. Search engines asking for an old address are kept: that's how an
-# owner learns an old page is still in search results.
+# hidden. Broader automated noise (dotfiles, framework debug routes, cloud
+# credential probes) is recorded so it can be inspected via the "Noise, spam,
+# bots" toggle on Admin → 404s, hidden by default, and evicted first at LIMIT.
+# Search engines asking for an old address are kept: that's how an owner learns
+# an old page is still in search results.
 #
-# Kept to LIMIT rows: past that, the least-asked-for, longest-unseen go first.
+# Kept to LIMIT rows: past that, noise goes first, then the least-asked-for,
+# longest-unseen.
 class NotFoundHit < ApplicationRecord
   LIMIT = 1000
   PATH_MAX = 500
@@ -19,18 +25,67 @@ class NotFoundHit < ApplicationRecord
     /(?:wp-|wordpress/|xmlrpc|cgi-bin/|phpmyadmin|pma/|\.git|\.env|\.aws|\.ssh|\.svn|\.hg|\.vscode|\.idea|vendor/phpunit|actuator/|autodiscover/|owa/|boaform/|hnap1)
   }xi
 
+  # Broader automated bot/scanner probes: recorded so an owner can inspect
+  # them if curious, but hidden from the main 404 list and dashboard count.
+  NOISE = %r{
+    (?:/|\A)\.[^/] |
+    \A/_ |
+    \A/(?:
+      cgi-bin | wordpress | phpinfo | livewire | telescope | horizon | umbraco |
+      mini-profiler-resources | opcache-status | php-opcache-status |
+      server-status | nginx[-_]status | loki | graphql | api-docs |
+      requestlogs | service-discovery | debug-kit | configprops | healthz |
+      metrics | monitoring | mcp | sse | parseable-env-secret |
+      svs-path-check-nonexistent | two-factor-challenge | onboarding |
+      aws | s3 | bedrock | proc/self |
+      latest/meta-data | root | ~ | pools/default | v2/keys |
+      storage/(?:sessions|framework) | internal/(?:config|secrets) |
+      api | debug | actions/debug | web/debug | frontend/web/debug |
+      json/reply | server/info | model/info | config/credentials |
+      auth/(?:login|register) | email/verify | password/reset | forgot-password |
+      CVS | error_log | authorized_keys | id_rsa | DEADJOE |
+      Gemfile | Dockerfile | Makefile | Procfile | Rakefile | Guardfile |
+      Vagrantfile | Pipfile | Cakefile | Jakefile | Rexfile
+    )(?:/|\z) |
+    \A/(?:aws|bedrock)[-_] |
+    \A/(?:backup|backups|config|configs|credentials|secrets|env)\z |
+    /livewire/update\z
+  }xi
+
   # User agents of scanners and scripts, not people or search engines.
   SCANNER = /curl|wget|python-requests|python-urllib|aiohttp|go-http-client|okhttp|libwww|zgrab|masscan|nmap|nikto|sqlmap|nuclei|httpx|censys|expanse|scanner/i
 
   scope :listed, -> { where(ignored_at: nil) }
 
-  # What the 404 list shows: not ignored, and not redirected. A redirected
-  # address is kept (not deleted) so the list can say its 404s were dealt
-  # with; it can't 404 again while the rule is there, and shows up again if
-  # the rule is taken out of redirects.yml.
-  def self.waiting
+  # What the 404 list shows: not ignored, not redirected, and (by default)
+  # without automated bot/scanner noise. A redirected address is kept (not
+  # deleted) so the list can say its 404s were dealt with; it can't 404 again
+  # while the rule is there, and shows up again if the rule is taken out of
+  # redirects.yml.
+  def self.waiting(include_noise: false)
     redirected = redirected_paths
-    listed.order(hits: :desc, last_seen_at: :desc).reject { |hit| redirected.include?(hit.path) }
+    hits = listed.order(hits: :desc, last_seen_at: :desc).reject { |hit| redirected.include?(hit.path) }
+    include_noise ? hits : hits.reject(&:noise?)
+  end
+
+  # How many unredirected, unignored hits look like automated bot/scanner noise.
+  def self.noise_count
+    redirected = redirected_paths
+    listed.pluck(:path).count { |path| !redirected.include?(path) && noise?(path) }
+  end
+
+  def self.noise?(path)
+    raw = path.to_s
+    decoded = begin
+      CGI.unescape(raw)
+    rescue StandardError
+      raw
+    end
+    raw.match?(PROBE) || decoded.match?(PROBE) || raw.match?(NOISE) || decoded.match?(NOISE)
+  end
+
+  def noise?
+    self.class.noise?(path)
   end
 
   # How many addresses on the list now have a redirect.
@@ -82,7 +137,9 @@ class NotFoundHit < ApplicationRecord
   end
 
   def self.trim!
-    keep = order(hits: :desc, last_seen_at: :desc).limit(LIMIT).select(:id)
-    where.not(id: keep).delete_all
+    rows = order(hits: :desc, last_seen_at: :desc).pluck(:id, :path)
+    real_ids, noise_ids = rows.partition { |(_, path)| !noise?(path) }.map { |group| group.map(&:first) }
+    keep_ids = (real_ids + noise_ids).first(LIMIT)
+    where.not(id: keep_ids).delete_all
   end
 end

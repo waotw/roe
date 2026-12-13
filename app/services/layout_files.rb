@@ -39,11 +39,12 @@ module LayoutFiles
 
   # Inactive layout files sitting alongside header.md/footer.md/sidebar.md
   # (e.g. header.imported.md, footer.replaced.md), sorted by name.
+  # Named sidebars (`sidebar-<name>.md`) are active and managed separately.
   def extra_files
     return [] unless Dir.exist?(dir)
 
     Dir.children(dir)
-       .select { |f| f.end_with?(".md") && !ACTIVE_FILES.include?(f) && File.file?(File.join(dir, f)) }
+       .select { |f| f.end_with?(".md") && !ACTIVE_FILES.include?(f) && !f.match?(Sidebar::NAMED_RE) && File.file?(File.join(dir, f)) }
        .sort
   end
 

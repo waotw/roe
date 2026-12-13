@@ -117,7 +117,34 @@ Below the rule.
 
 ## Footnotes
 
-A sentence with a second footnote.[^2] The notes themselves are at the bottom of the page.
+A sentence with a second footnote,[^2] a third with quotes,[^3] a fourth with lists,[^4] and a fifth with code.[^5] The notes themselves sit at the bottom of the page, and static tooltip samples appear below them.
 
-[^1]: The first footnote. It can hold *formatting* and [links](#footnotes).
-[^2]: The second footnote.
+[^1]: The first footnote. It can hold *formatting*, `inline code`, and [links](#footnotes).
+
+[^2]: First paragraph of a multi-paragraph footnote.
+
+    Second paragraph, indented four spaces so it stays inside the same footnote.
+
+[^3]: > A quoted passage inside a footnote, followed by its source.
+
+    First Author, *Work Title*.
+
+    > A second quote in the same footnote to check spacing above and below blockquotes.
+
+    Second Author
+
+[^4]: A footnote with a list:
+
+    - First bullet item
+    - Second bullet item with *emphasis*
+    - Third bullet item
+
+    1. First numbered step
+    2. Second numbered step
+
+[^5]: A footnote with a fenced code block:
+
+    ```
+    title: Example
+    status: published
+    ```

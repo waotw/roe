@@ -64,8 +64,8 @@ class CheckoutPaymentFlowTest < ActionDispatch::IntegrationTest
     sign_in_member(paid_member)
     post "/checkout"
 
-    assert_redirected_to "/"
-    assert_equal "You already have a paid membership", flash[:alert]
+    assert_redirected_to "/account"
+    assert_match(/already have a lifetime membership/i, flash[:alert])
   end
 
   test "guest cannot initiate checkout" do

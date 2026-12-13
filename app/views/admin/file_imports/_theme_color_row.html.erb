@@ -1,0 +1,17 @@
+<%# One theme colour variable and the colour it gets: one of the imported
+    site's colours, or Roe's default. theme_colors_controller.js keeps the
+    swatch in step with the choice.
+    Locals: var ("--color-link"), default (Roe's value, or nil when the
+    default theme has none), palette (Theme#palette), current (the
+    normalized colour chosen, or nil). %>
+<% swatch_default = default.to_s.start_with?("#") ? default : "transparent" %>
+<label class="flex items-center gap-2 text-xs font-mono" data-test="theme-color-row">
+  <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-xs shrink-0" data-theme-colors-target="swatch" style="background-color: <%= current || swatch_default %>;"></span>
+  <span class="w-40 shrink-0 text-gray-600"><%= var.delete_prefix("--color-") %></span>
+  <select name="theme_colors[<%= var %>]" class="w-56 text-xs font-mono border border-gray-300 rounded-xs py-0.5 pl-1.5 pr-6" data-action="theme-colors#update" data-default="<%= swatch_default %>">
+    <option value="" <%= "selected" if current.blank? %>>Roe's default<%= " (#{default})" if default %></option>
+    <% palette.each do |entry| %>
+      <option value="<%= entry[:color] %>" <%= "selected" if entry[:color] == current %>><%= entry[:color] %></option>
+    <% end %>
+  </select>
+</label>

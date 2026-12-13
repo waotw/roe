@@ -244,12 +244,20 @@ class MemberTest < ActiveSupport::TestCase
     assert_not_nil member.access_token
   end
 
-  test "generate_unsubscribe_token returns access token" do
+  test "generate_unsubscribe_token returns a signed token distinct from access_token" do
     member = create(:member)
     token = member.generate_unsubscribe_token
 
-    assert_equal member.access_token, token
     assert_not_nil token
+    assert_not_equal member.access_token, token
+    assert_equal member, Member.find_by_unsubscribe_token(token)
+    assert_nil Member.find_by_sign_in_token(token), "unsubscribe token must never sign a member in"
+  end
+
+  test "find_by_unsubscribe_token still accepts legacy raw access_token for already-sent newsletters" do
+    member = create(:member)
+    assert_equal member, Member.find_by_unsubscribe_token(member.access_token)
+    assert_nil Member.find_by_sign_in_token(member.access_token)
   end
 
   test "generate_email_confirmation_token! creates token and timestamp" do

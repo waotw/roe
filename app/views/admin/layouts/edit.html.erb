@@ -6,6 +6,12 @@
   <%= link_to "\u2190 Back to Layouts", admin_layouts_path, class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-white hover:bg-gray-300 font-mono rounded-xs text-nowrap" %>
 </div>
 
+<% if @named_sidebar_name.present? %>
+  <p class="text-sm text-gray-600 bg-blue-50 border border-blue-200 px-3 py-2 mb-5 font-sans">
+    Named sidebar — set <code class="bg-white px-1 py-0.5 rounded-xs border border-blue-200">sidebar: <%= @named_sidebar_name %></code> in any page or post's metadata to show this sidebar instead of <code class="bg-white px-1 py-0.5 rounded-xs border border-blue-200">sidebar.md</code>.
+  </p>
+<% end %>
+
 <% if @inactive_layout %>
   <p class="text-sm text-gray-600 bg-amber-50 border border-amber-200 px-3 py-2 mb-5 font-sans">
     <strong><%= @filename %></strong> is inactive — only <code>header.md</code>, <code>footer.md</code>, and <code>sidebar.md</code> appear on your site. Copy what you need into the active layout, then delete this file from Layouts when you're done.
@@ -148,6 +154,17 @@
 </div>
 
 <%= form_with url: @form_url, method: :patch, id: "layout-form" do |f| %>
+  <% if @named_sidebar_name.present? %>
+    <div class="mb-3 flex items-center gap-1.5 font-mono text-sm">
+      <label for="sidebar-name-input" class="text-xs uppercase text-gray-500 mr-1">File:</label>
+      <span class="text-gray-500">sidebar-</span>
+      <%= f.text_field :sidebar_name, value: @named_sidebar_name, id: "sidebar-name-input",
+            required: true, pattern: "[a-z0-9][a-z0-9_-]*",
+            title: "Lowercase letters, numbers, - and _",
+            class: "bg-white px-2 py-0.5 border border-gray-300 text-gray-900 w-44" %>
+      <span class="text-gray-500">.md</span>
+    </div>
+  <% end %>
   <%= f.text_area :content, value: @content,
       class: "w-full bg-white font-mono text-sm p-1 border border-gray-300 box-border h-[500px]" %>
 <% end %>
@@ -207,6 +224,13 @@
     // Arriving from the Links page (?highlight=…&line=N): select that
     // reference, starting the search at its line.
     const params = new URLSearchParams(window.location.search);
+    if (params.get('rename') === '1') {
+      const nameInput = document.getElementById('sidebar-name-input');
+      if (nameInput) {
+        nameInput.focus();
+        nameInput.select();
+      }
+    }
     const wanted = params.get('highlight');
     if (wanted) {
       const textarea = document.querySelector('[name="content"]');

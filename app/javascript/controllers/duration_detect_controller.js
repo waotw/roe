@@ -143,7 +143,6 @@ export default class extends Controller {
     const state = this.fields.get(input);
     const seq = ++state.seq;
     if (quiet) {
-      // COPY: duration — set by Roe
       this.lock(input, "Set by Roe");
     } else {
       this.reading(input);
@@ -169,7 +168,6 @@ export default class extends Controller {
       if (seq !== state.seq) return;
       input.value = state.before;
       input.placeholder = state.placeholder;
-      // COPY: duration — Roe couldn't read the file
       this.unlock(input, "Couldn't read the duration. Enter it manually.");
     }
   }
@@ -178,7 +176,6 @@ export default class extends Controller {
     const state = this.fields.get(input);
     input.readOnly = true;
     input.classList.add(...LOCKED);
-    // COPY: duration — tooltip while Roe keeps it
     input.title =
       "Filled automatically from the file. Turn this off under Content → Global → Automatically add audio and video duration.";
     if (state) this.showNote(state, text);
@@ -207,7 +204,6 @@ export default class extends Controller {
     state.note.classList.add("text-amber-600");
     let frame = 0;
     const draw = () => {
-      // COPY: duration — reading
       state.note.textContent = `${SPINNER[frame++ % SPINNER.length]} Reading`;
     };
     draw();
@@ -232,10 +228,15 @@ export default class extends Controller {
   durationsFor(source) {
     const section = this.modalSection(source);
     if (section) {
-      return Array.from(section.querySelectorAll('[data-media-field-target="duration"]'));
+      return Array.from(
+        section.querySelectorAll('[data-media-field-target="duration"]'),
+      );
     }
-    return Array.from(this.element.querySelectorAll('[data-metadata-field="duration"]'))
-      .filter((input) => input.closest(".metadata-field-row")?.style.display !== "none");
+    return Array.from(
+      this.element.querySelectorAll('[data-metadata-field="duration"]'),
+    ).filter(
+      (input) => input.closest(".metadata-field-row")?.style.display !== "none",
+    );
   }
 
   // The publish modal's media section: a media-field that holds its own
@@ -243,7 +244,9 @@ export default class extends Controller {
   // for their "file not found" warning — but their duration is the post's.)
   modalSection(element) {
     const section = element.closest('[data-controller~="media-field"]');
-    return section?.querySelector('[data-media-field-target="duration"]') ? section : null;
+    return section?.querySelector('[data-media-field-target="duration"]')
+      ? section
+      : null;
   }
 
   // A file entered on a post with no duration row yet (the form drops the
@@ -259,7 +262,9 @@ export default class extends Controller {
     );
     if (!form || typeof form.addDurationField !== "function") return;
 
-    const type = this.element.querySelector('[data-metadata-field="post_type"]')?.value;
+    const type = this.element.querySelector(
+      '[data-metadata-field="post_type"]',
+    )?.value;
     if (!form.getFieldsForType?.(type)?.includes("duration")) return;
 
     this.pendingRow = true;
@@ -275,7 +280,6 @@ export default class extends Controller {
 
     const button = document.createElement("button");
     button.type = "button";
-    // COPY: ADD DURATION button
     button.textContent = "Add duration";
     button.className =
       "uppercase text-xs px-1.5 py-0 border border-gray-800 bg-gray-200 hover:bg-gray-300 font-mono rounded-xs h-6 leading-none cursor-pointer";
@@ -293,21 +297,18 @@ export default class extends Controller {
     note.classList.add("hidden");
 
     if (!path) {
-      // COPY: ADD DURATION — no file
       this.say(note, "Add an audio or video file first.", input);
       return;
     }
 
     const label = button.textContent;
     button.disabled = true;
-    // COPY: ADD DURATION — working
     button.textContent = "Reading…";
     try {
       input.value = await detectDuration(path);
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (_error) {
-      // COPY: ADD DURATION — couldn't read
       this.say(note, "Couldn't read the duration. Enter it manually.", input);
     } finally {
       button.disabled = false;
@@ -353,9 +354,11 @@ export default class extends Controller {
   mediaPathFor(input) {
     const field = this.modalSection(input);
     if (field) {
-      return field
-        .querySelector('[data-media-field-target="input"]')
-        ?.value.trim() || "";
+      return (
+        field
+          .querySelector('[data-media-field-target="input"]')
+          ?.value.trim() || ""
+      );
     }
     for (const name of ["audio", "video"]) {
       const value = this.element

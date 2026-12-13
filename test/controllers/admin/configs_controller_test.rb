@@ -164,6 +164,7 @@ class Admin::ConfigsControllerTest < ActionDispatch::IntegrationTest
     stripe = StripeConfig.current
     stripe.update!(secret_key_live: "sk_live_123", verified_at: Time.current)
     stripe.stubs(:current_price_id).returns("price_live_existing")
+    stripe.stubs(:any_price_configured?).returns(true)
     StripeConfig.stubs(:current).returns(stripe)
 
     StripeProductManager.any_instance.expects(:sync_from_config).never

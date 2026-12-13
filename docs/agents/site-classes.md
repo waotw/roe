@@ -159,6 +159,7 @@ the source. "new" means not in v0.4.1.
 | `collection-grid-3` | 0.4.1 | `(dynamic)` | ✓ | ✓ | 2 | /documentation-all |
 | `collection-header` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1070` | ✓ | ✓ | 3 | / |
 | `collection-item` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:145` | ✓ | ✓ | 29 | / |
+| `collection-item-link` | new | `app/models/concerns/has_markdown_extensions.rb:1756` |  |  |  | link posts in collections |
 | `collection-menu` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1899` | ✓ | ✓ | 118 | / |
 | `collection-menu-horizontal` | 0.4.1 | `(dynamic)` | ✓ | ✓ | 118 | / |
 | `collection-menu-item` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1883` | ✓ | ✓ | 118 | / |
@@ -169,6 +170,7 @@ the source. "new" means not in v0.4.1.
 | `collection-page-heading` | 0.4.1 | `app/views/collections/show.html.erb:2` | ✓ | ✓ | 2 | /collections |
 | `compact` | 0.4.1 | `app/helpers/seo_helper.rb:99` | ✓ | ✓ | 3 | /admin/themes/reference/collections |
 | `content` | 0.4.1 | `app/helpers/application_helper.rb:6` | ✓ | ✓ | 117 | / |
+| `content-join` | new | `app/views/content_layouts/parts/_join.html.erb:6` |  |  | 0 |  |
 | `detail-row` | 0.4.1 | `app/views/members/accounts/show.html.erb:10` |  |  | 0 |  |
 | `docs-back-link` | 0.4.1 | `app/views/documentation/show.html.erb:1` | ✓ | ✓ | 15 | /documentation/roe/about-file-first-approach |
 | `docs-bundled-note` | 0.4.1 | `app/views/documentation/show.html.erb:5` |  |  | 0 |  |
@@ -273,10 +275,14 @@ the source. "new" means not in v0.4.1.
 | `is-unavailable` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:2488` |  |  | 0 |  |
 | `item-author` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1604` | ✓ | ✓ | 6 | /blog |
 | `item-body` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1646` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
+| `item-content` | new | `app/models/concerns/has_markdown_extensions.rb:1769` |  |  |  | inline full body in collections (`show_content: true`) |
 | `item-date` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1603` | ✓ | ✓ | 17 | / |
 | `item-excerpt` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1662` | ✓ | ✓ | 5 | /admin/themes/reference/collections |
 | `item-image` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1641` | ✓ | ✓ | 6 | /admin/themes/reference/collections |
 | `item-meta` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1606` | ✓ | ✓ | 15 | / |
+| `item-number` | new | `app/models/concerns/has_markdown_extensions.rb:1819` |  |  |  | episode/track number in inline layouts (`[number]`) |
+| `item-player` | new | `app/models/concerns/has_markdown_extensions.rb:1802` |  |  |  | bare inline player in collections (`show_player: true`) |
+| `item-read-more` | new | `app/models/concerns/has_markdown_extensions.rb:1765` |  |  |  | read-more link below excerpt (`read_more:`) |
 | `item-subtitle` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1594` | ✓ | ✓ | 18 | / |
 | `item-title` | 0.4.1 | `app/models/concerns/has_markdown_extensions.rb:1420` | ✓ | ✓ | 31 | / |
 | `large-card-excerpt-link` | 0.4.1 | `app/views/cards/_post_link_large.html.erb:35` | ✓ | ✓ | 5 | /admin/themes/reference/cards |

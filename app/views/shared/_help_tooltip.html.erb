@@ -23,11 +23,14 @@
                      else               'left-full top-1/2 -translate-y-1/2 ml-2'
                      end
 %>
-<span class="relative inline-flex items-center group align-middle ml-1.5"
+<span class="relative inline-flex items-center align-middle ml-1.5"
       tabindex="0"
       role="img"
       aria-label="Help"
-      aria-describedby="<%= tooltip_id %>">
+      aria-describedby="<%= tooltip_id %>"
+      data-controller="help-tooltip"
+      data-help-tooltip-position-value="<%= position %>"
+      data-action="mouseenter->help-tooltip#show mouseleave->help-tooltip#hide focus->help-tooltip#show blur->help-tooltip#hide">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16.1328 15.7715"
        class="w-3.5 h-3.5 text-gray-400 hover:text-gray-700 cursor-help"
        aria-hidden="true" focusable="false">
@@ -36,7 +39,8 @@
   </svg>
   <span id="<%= tooltip_id %>"
         role="tooltip"
-        class="hidden group-hover:block group-focus:block absolute <%= position_classes %> z-50 w-64 p-3 bg-gray-900 text-white text-xs font-normal normal-case leading-relaxed rounded-xs shadow-lg">
+        data-help-tooltip-target="bubble"
+        class="hidden pointer-events-none fixed z-50 w-64 p-3 bg-gray-900 text-white text-xs font-normal normal-case leading-relaxed rounded-xs shadow-lg">
     <% if local_assigns[:title] %>
       <strong class="block font-semibold mb-1 text-base"><%= title %></strong>
     <% end %>

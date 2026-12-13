@@ -8,7 +8,7 @@ class Members::SessionsControllerTest < ActionDispatch::IntegrationTest
 
   # GET /signin/:token (signin_with_token) - Core functionality
   test "should sign in with valid token" do
-    token = @member.access_token
+    token = @member.generate_sign_in_token
     get "/signin/#{token}"
 
     assert_redirected_to root_path
@@ -20,11 +20,11 @@ class Members::SessionsControllerTest < ActionDispatch::IntegrationTest
     get "/account"
     assert_redirected_to "/sign-in"
 
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.generate_sign_in_token}"
     assert_redirected_to "/account"
 
     delete "/signout"
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.reload.generate_sign_in_token}"
     assert_redirected_to root_path, "the stored page is used up"
   end
 
@@ -45,8 +45,18 @@ class Members::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil session[:member_id]
   end
 
+  test "should not sign in with raw access_token or unsubscribe token" do
+    get "/signin/#{@member.access_token}"
+    assert_redirected_to "/signin"
+    assert_nil session[:member_id]
+
+    get "/signin/#{@member.generate_unsubscribe_token}"
+    assert_redirected_to "/signin"
+    assert_nil session[:member_id]
+  end
+
   test "should not sign in with cancelled member token" do
-    token = @cancelled_member.access_token
+    token = @cancelled_member.generate_sign_in_token
     get "/signin/#{token}"
 
     assert_redirected_to "/signin"
@@ -54,20 +64,38 @@ class Members::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil session[:member_id]
   end
 
-  test "token remains valid after signin for session duration" do
-    # Tokens are not regenerated after signin - they persist for the session
-    old_token = @member.access_token
-    get "/signin/#{old_token}"
+  test "sign-in link expires after 24 hours" do
+    token = @member.generate_sign_in_token
+    travel 25.hours do
+      get "/signin/#{token}"
+      assert_redirected_to "/signin"
+      assert_equal "Invalid or expired link", flash[:alert]
+      assert_nil session[:member_id]
+    end
+  end
 
-    # Token should remain the same (it's used for unsubscribe links, etc.)
-    @member.reload
-    assert_equal old_token, @member.access_token
+  test "sign-in link is single-use and rotates access_token" do
+    old_access_token = @member.access_token
+    token = @member.generate_sign_in_token
+
+    get "/signin/#{token}"
+    assert_redirected_to root_path
+    assert_equal @member.id, session[:member_id]
+    assert_not_equal old_access_token, @member.reload.access_token
+
+    delete "/signout"
+
+    # Reusing the same link fails
+    get "/signin/#{token}"
+    assert_redirected_to "/signin"
+    assert_equal "Invalid or expired link", flash[:alert]
+    assert_nil session[:member_id]
   end
 
   # DELETE /signout (destroy)
   test "should sign out and clear session" do
     # Sign in via token
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.generate_sign_in_token}"
     assert_redirected_to root_path
 
     # After redirect, check session is set (don't follow redirect yet)
@@ -143,39 +171,23 @@ class Members::SessionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "should handle very long tokens gracefully" do
-    @member.update!(access_token: "a" * 500)
-    get "/signin/#{@member.access_token}"
-    assert_redirected_to root_path
+  test "should handle very long invalid tokens gracefully" do
+    get "/signin/#{'a' * 500}"
+    assert_redirected_to "/signin"
+    assert_nil session[:member_id]
   end
 
-  test "should handle tokens with special characters" do
-    # Tokens shouldn't have special chars, but test defensively
-    @member.update!(access_token: "test-token_123")
-    get "/signin/test-token_123"
-    assert_redirected_to root_path
-  end
+  test "admin sign-in link works for up to 7 days and is single-use" do
+    token = @member.generate_admin_sign_in_token
+    travel 6.days do
+      get "/signin/#{token}"
+      assert_redirected_to root_path
+      assert_equal @member.id, session[:member_id]
+    end
 
-  # Security tests
-  test "should allow signin again after signout with same token" do
-    # Unlike some magic link systems, Roe tokens persist until explicitly regenerated
-    # This allows members to bookmark their magic link or use it from email history
-    token = @member.access_token
-
-    # First signin
-    get "/signin/#{token}"
-    assert_redirected_to root_path
-    # Check session before following redirect
-    assert_equal @member.id, session[:member_id]
-    follow_redirect!
-
-    # Sign out
     delete "/signout"
-    follow_redirect!
-
-    # Token should still work for re-signin
     get "/signin/#{token}"
-    assert_redirected_to root_path
-    assert_equal "Signed in successfully", flash[:notice]
+    assert_redirected_to "/signin"
+    assert_nil session[:member_id]
   end
 end

@@ -29,7 +29,7 @@
 <% when "release_date" %>
   <% date = (Date.parse(release["release_date"].to_s) rescue nil) if music %>
   <% if date %>
-    <time class="<%= css.("date", "release-date") %>" datetime="<%= date.iso8601 %>"><%= date.strftime("%B %d, %Y") %></time>
+    <time class="<%= css.("date", "release-date") %>" datetime="<%= date.iso8601 %>"><%= DateFormatter.format(date) %></time>
   <% end %>
 <% when "cover", "artwork" %>
   <% raw = name == "cover" ? (music && release["cover"]) : (show && podcast["artwork"]) %>

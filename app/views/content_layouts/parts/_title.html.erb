@@ -1,4 +1,10 @@
 <%# The record's title as its page heading. %>
 <% if record.title.present? %>
-  <h1 class="<%= kind %>-title"><%= record.title %></h1>
+  <h1 class="<%= kind %>-title">
+    <% if record.respond_to?(:link_post?) && record.link_post? && record.link.present? %>
+      <a href="<%= record.link %>"><%= record.title %></a>
+    <% else %>
+      <%= record.title %>
+    <% end %>
+  </h1>
 <% end %>

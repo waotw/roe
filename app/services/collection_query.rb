@@ -193,7 +193,7 @@ class CollectionQuery
     case source
     when "posts"
       collection = show_unlisted ? Post.public_posts : Post.published.regular_posts
-      collection = collection.by_type(post_type) if post_type
+      collection = apply_post_type_filters(collection, post_type) if post_type.present?
       collection = apply_podcast_filter(collection, podcast_key) if podcast_key.present?
       collection = apply_release_filter(collection, release_key) if release_key.present?
       collection = apply_tag_filters(collection, tags) if tags
@@ -236,6 +236,18 @@ class CollectionQuery
 
   def menu?
     @config[:template].to_s.strip == "menu"
+  end
+
+  def apply_post_type_filters(collection, post_type_string)
+    types = post_type_string.to_s.split(",").map(&:strip).reject(&:empty?)
+    return collection if types.empty? || types == [ "all" ]
+
+    positive = types.reject { |t| t.start_with?("-") || t == "all" }
+    negative = types.select { |t| t.start_with?("-") }.map { |t| t[1..] }.reject(&:empty?)
+
+    collection = collection.by_types(positive) if positive.any?
+    negative.each { |neg| collection = collection.excluding_type(neg) }
+    collection
   end
 
   def apply_tag_filters(collection, tag_string)

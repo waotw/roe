@@ -19,15 +19,14 @@ template: links
 
 # How to publish a Static Site
 
-Roe publishes static sites through [Site Sync](/documentation/roe/site-sync). You have three ways to get your files onto a host:
+Roe publishes static sites through [Site Sync](/documentation/roe/site-sync). You have four ways to get your files online:
 
-1. Download a ZIP of your site and upload it to your host yourself.
-2. [SFTP](/documentation/roe/glossary#sftp-ssh-file-transfer-protocol) — SSH File Transfer Protocol.
-3. [FTPS](/documentation/roe/glossary#ftps-file-transfer-protocol-ssl) — File Transfer Protocol Secure.
+1. **Roe Hosting** — managed static hosting built for Roe, with one-click incremental pushes and automatic HTTPS for custom domains.
+2. Download a ZIP of your site and upload it to your host yourself.
+3. [SFTP](/documentation/roe/glossary#sftp-ssh-file-transfer-protocol) — SSH File Transfer Protocol.
+4. [FTPS](/documentation/roe/glossary#ftps-file-transfer-protocol-ssl) — File Transfer Protocol Secure.
 
-Most hosts offer at least one of these. Check your host's documentation to see which they support.
-
-**SFTP** is the recommended option. Set it up once, and Roe pushes only your changed files each time you publish.
+If you're bringing your own host, **SFTP** is the recommended option. Set it up once, and Roe pushes only your changed files each time you publish.
 
 ## Download a ZIP of your site
 

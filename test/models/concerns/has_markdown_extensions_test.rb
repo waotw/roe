@@ -881,6 +881,31 @@ class HasMarkdownExtensionsTest < ActiveSupport::TestCase
     assert_equal 1, doc.css("a.card-aside").size
   end
 
+  # On a phone the aside goes after its paragraph. The HTML keeps it first
+  # (the wider layouts need that), so the pair is wrapped in .aside-group,
+  # which the theme reorders at phone width.
+  test "an aside and the element after it are grouped, a run of asides with them" do
+    md = "Intro.\n\n```card\ntype: aside\ntext: One\n```\n\nFirst.\n\n" \
+         "```card\ntype: aside\ntext: Two\n```\n\n```card\ntype: aside\ntext: Three\n```\n\n## Heading\n\nLast.\n"
+    doc = Nokogiri::HTML::DocumentFragment.parse(render(md))
+    groups = doc.css(".aside-group")
+
+    assert_equal 2, groups.size
+    assert_equal [ "card-aside", "p" ], groups[0].element_children.map { |e| e.name == "p" ? "p" : e["class"].split.last }
+    assert_equal "First.", groups[0].element_children.last.text
+    assert_equal 2, groups[1].css(".card-aside").size
+    assert_equal "h2", groups[1].element_children.last.name
+    assert_equal "Intro.", doc.element_children.first.text, "the paragraph before stays outside"
+    assert_equal "Last.", doc.element_children.last.text
+  end
+
+  test "an aside with nothing after it is left alone" do
+    doc = Nokogiri::HTML::DocumentFragment.parse(render("Intro.\n\n```card\ntype: aside\ntext: One\n```\n"))
+
+    assert_empty doc.css(".aside-group")
+    assert_equal 1, doc.css(".card-aside").size
+  end
+
   test "link is still accepted as link_url" do
     assert_equal "/somewhere", aside("text: Read on\nlink: /somewhere").at_css(".card-aside")["href"]
   end

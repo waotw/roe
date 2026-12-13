@@ -23,8 +23,11 @@ class Admin::UpdatesController < Admin::BaseController
     @dev_install        = RoeUpdater::VersionChecker.dev_install?
     @update_channel     = SiteConfig.get("update_channel").to_s.presence || "stable"
     @prerelease_channel = RoeUpdater::VersionChecker.prerelease_channel?
-    @update_info        = RoeUpdater::VersionChecker.check_for_updates
-    @last_update        = UpdateStatus.order(created_at: :desc).first
+    # Read cached result only so GET /admin/updates never blocks on git ls-remote.
+    # When cold, the view loads admin_updates_version_status_path asynchronously.
+    @update_info         = RoeUpdater::VersionChecker.cached_update_info
+    @update_info_loading = @update_info.nil?
+    @last_update         = UpdateStatus.order(created_at: :desc).first
     RoeUpdater::StuckUpdate.finish_if_installed(@last_update)
     # An update the new release is running itself: its status.json is the
     # truth, mirrored into the record here (see RoeUpdater::Handoff).
@@ -90,6 +93,15 @@ class Admin::UpdatesController < Admin::BaseController
 
     # A note above Deploy while videos are being optimized. Never blocks it.
     @videos_optimizing   = Rails.env.production? ? [] : VideoVariantGenerator.optimizing_now
+  end
+
+  def version_status
+    @current_version    = RoeUpdater::VersionChecker.current_version
+    @dev_install        = RoeUpdater::VersionChecker.dev_install?
+    @update_channel     = SiteConfig.get("update_channel").to_s.presence || "stable"
+    @prerelease_channel = RoeUpdater::VersionChecker.prerelease_channel?
+    @update_info        = RoeUpdater::VersionChecker.check_for_updates
+    render partial: "admin/updates/version_status", layout: false
   end
 
   def check

@@ -45,9 +45,16 @@ class ContentLayout
   # Parts with their own renderer (content_layouts/parts/_<name>). Any other
   # name is shown as a metadata field when the record has a value for it.
   BUILT_PARTS = (%w[
-    title subtitle date author image feed_links player body subscribe
+    title subtitle date author image feed_links player body subscribe join
     playlist podcast_title release_title buy_button price excerpt tags
   ] + SERIES_PARTS).freeze
+
+  # Splits a parsed part token like `"feed_links:the-briefcase"` into
+  # `["feed_links", "the-briefcase"]`, or `"feed_links"` into `["feed_links", nil]`.
+  def self.split_part(token)
+    base, arg = token.to_s.split(":", 2)
+    [ base.to_s, arg&.strip.presence ]
+  end
 
   # What follows `<kind>-` in the classes the parts draw: `post-image`,
   # `page-tags`, `product-excerpt`. A metadata field is `<kind>-field
@@ -214,7 +221,9 @@ class ContentLayout
       end
 
       parts = boxes.filter_map do |box|
-        part = box.strip.downcase.gsub(/\s+/, "_")
+        name_raw, arg_raw = box.split(":", 2)
+        part = name_raw.to_s.strip.downcase.gsub(/\s+/, "_")
+        arg  = arg_raw&.strip.presence
         if !part.match?(NAME_RE)
           warn.call(number, "Line #{number}: [#{box}] isn't a part or field name, so it was skipped.")
           next
@@ -223,7 +232,7 @@ class ContentLayout
           next
         end
         body_seen ||= part == "body"
-        part
+        arg ? "#{part}:#{arg}" : part
       end
       current.rows << Row.new(classes, parts, number) if parts.any?
     end

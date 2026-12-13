@@ -35,17 +35,21 @@ module LayoutHelper
   # a choice with no effect, and a sidebar scoped to pages couldn't be turned
   # on for one post.
   def show_sidebar?
-    return false unless Sidebar.exists?
-
-    content = @post || @page || @doc || @product
+    content = current_sidebar_content
     if content.respond_to?(:metadata)
       # The metadata editor writes strings ("false"), so comparing to a boolean
       # missed every setting made through the admin.
       case content.metadata["show_sidebar"].to_s
-      when "true"  then return true
+      when "true"  then return Sidebar.exists? || named_sidebar_present?
       when "false" then return false
       end
+
+      req = requested_sidebar_name
+      return false if req == "none"
+      return true  if req.present? && Sidebar.named_exist?(req)
     end
+
+    return false unless Sidebar.exists?
 
     Sidebar.covers?(current_content_type)
   end
@@ -123,15 +127,28 @@ module LayoutHelper
 
   private
 
+  def current_sidebar_content
+    @post || @page || @doc || @product
+  end
+
+  def requested_sidebar_name
+    content = current_sidebar_content
+    return nil unless content.respond_to?(:metadata)
+
+    content.metadata["sidebar"].to_s.strip.downcase.presence
+  end
+
+  def named_sidebar_present?
+    req = requested_sidebar_name
+    req.present? && req != "none" && Sidebar.named_exist?(req)
+  end
+
   def sidebar_file_path
-    File.join(RoeSitePaths::SITE_PATH, "layout", "sidebar.md")
+    Sidebar.path_for(requested_sidebar_name)
   end
 
   def parse_sidebar_frontmatter
-    return {} unless File.exist?(sidebar_file_path)
-
-    content = File.read(sidebar_file_path)
-    parse_frontmatter(content)
+    Sidebar.frontmatter(requested_sidebar_name)
   rescue => e
     Rails.logger.error "Error parsing sidebar frontmatter: #{e.message}"
     {}

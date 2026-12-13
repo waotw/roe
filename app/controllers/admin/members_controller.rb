@@ -1,8 +1,9 @@
 module Admin
   class MembersController < Admin::BaseController
     before_action :set_member, only: [ :show, :edit, :update, :destroy,
-                                       :upgrade_to_paid, :downgrade_to_free,
-                                       :cancel_membership, :reactivate_membership ]
+                                       :upgrade_to_paid, :grant_lifetime, :downgrade_to_free,
+                                       :cancel_membership, :reactivate_membership,
+                                       :create_sign_in_link, :reset_sign_in ]
 
     # A deleted account is a record, not a member. There's no one left to
     # upgrade, bill or sign in, and editing it would put a name and address
@@ -11,8 +12,9 @@ module Admin
     # The page hides these controls; this is what makes them actually refuse,
     # since a hidden button is still a reachable URL.
     before_action :reject_deleted_account, only: [ :edit, :update, :destroy,
-                                                   :upgrade_to_paid, :downgrade_to_free,
-                                                   :cancel_membership, :reactivate_membership ]
+                                                   :upgrade_to_paid, :grant_lifetime, :downgrade_to_free,
+                                                   :cancel_membership, :reactivate_membership,
+                                                   :create_sign_in_link, :reset_sign_in ]
 
     def index
       @members = Member.order(created_at: :desc)
@@ -39,6 +41,11 @@ module Admin
       @show_tier_filter = @has_free && @has_paid
       @has_imported    = Member.imported.exists?
       @show_newsletter_filter = SiteFeature.newsletters_feature_enabled?
+
+      unless Rails.env.production?
+        @live_site_connected = SiteSync::Exchange.can_call_peer?
+        @live_site_url       = @live_site_connected ? SiteSync::Exchange.peer_url : nil
+      end
     end
 
     def show
@@ -110,13 +117,52 @@ module Admin
 
     # Manual downgrade to free tier
     def downgrade_to_free
-      @member.update!(tier: :free, password_digest: nil)
+      @member.update!(
+        tier: :free,
+        plan: "free",
+        stripe_subscription_id: nil,
+        subscription_status: nil,
+        current_period_end: nil,
+        cancel_at_period_end: false,
+        password_digest: nil
+      )
       redirect_to admin_member_path(@member), notice: "Downgraded to free tier"
+    end
+
+    # Gift a lifetime membership directly (no Stripe charge required).
+    # If the member currently has a recurring Stripe subscription, cancel it
+    # automatically so they are never billed again.
+    def grant_lifetime
+      old_sub_id = @member.stripe_subscription_id
+      if old_sub_id.present? && StripeConfig.current.connected?
+        begin
+          Stripe::Subscription.cancel(old_sub_id, {}, StripeConfig.request_options)
+        rescue Stripe::StripeError => e
+          Rails.logger.error "Failed to cancel subscription #{old_sub_id} when gifting lifetime: #{e.message}"
+        end
+      end
+
+      @member.update!(
+        tier: :paid,
+        plan: "lifetime",
+        status: :active,
+        cancelled_at: nil,
+        stripe_subscription_id: nil,
+        subscription_status: nil,
+        current_period_end: nil,
+        cancel_at_period_end: false
+      )
+      redirect_to admin_member_path(@member), notice: "Gifted lifetime membership to #{@member.email}."
     end
 
     # Cancel membership (keeps account, sets status)
     def cancel_membership
       @member.cancel!
+      begin
+        MemberMailer.membership_cancelled(@member)
+      rescue StandardError => e
+        Rails.logger.error "Failed to send membership_cancelled email: #{e.message}"
+      end
       redirect_to admin_member_path(@member), notice: "Membership cancelled"
     end
 
@@ -124,6 +170,24 @@ module Admin
     def reactivate_membership
       @member.reactivate!
       redirect_to admin_member_path(@member), notice: "Membership reactivated"
+    end
+
+    # Generate a single-use sign-in link valid for 7 days (replaces copying raw
+    # access_token, which no longer signs anyone in).
+    def create_sign_in_link
+      unless @member.active?
+        return redirect_to admin_member_path(@member), alert: "Only active members can receive a sign-in link."
+      end
+
+      link = token_signin_url(@member.generate_admin_sign_in_token, host: request.base_url)
+      flash[:sign_in_link] = link
+      redirect_to admin_member_path(@member), notice: "Single-use sign-in link created (valid for 7 days)."
+    end
+
+    # Invalidate every outstanding sign-in link for this member.
+    def reset_sign_in
+      @member.regenerate_token!
+      redirect_to admin_member_path(@member), notice: "Sign-in links reset. Any previous sign-in links for this member will no longer work."
     end
 
     # ── Bulk actions ─────────────────────────────────────────────────────────

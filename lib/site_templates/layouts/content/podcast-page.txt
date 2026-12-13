@@ -2,6 +2,7 @@
 [podcast title]
 [creator]
 [subscribe]
+[feed links]
 
 [player]
 [playlist]

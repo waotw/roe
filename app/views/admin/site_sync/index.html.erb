@@ -75,38 +75,38 @@
       noisy. Uses the shared tabs Stimulus controller (same one the
       Stripe Test/Live config uses). Static Site Sync tab only renders
       when SSG is enabled. %>
-  <div data-controller="tabs">
-    <%# ─── Pending changes ───────────────────────────────────────── %>
-    <%# Single at-a-glance panel for both sync flows. Amber when
-        either has drift, green when both are caught up. Each amber
-        line is a button that jumps to its tab — relying on Stimulus
-        action dispatch from inside the same `tabs` controller scope,
-        so the panel must live inside `<div data-controller="tabs">`
-        even though it sits above the nav. Static site row renders
-        only when SSG is enabled (controller-gated). %>
-    <%
-      # Same answer the "Changes to sync" panel below reads — see
-      # Admin::SiteSyncController#live_sync_overview. Collapsed counts
-      # (documentation/roe etc. count as one) so an update's docs don't
-      # inflate the tally.
-      live_drift_count = @live_sync[:state] == :pending ? [ @live_sync[:count], 1 ].max : 0
-      live_in_error    = @live_sync[:state] == :error
-      live_checking    = @live_sync[:state] == :checking
+  <%
+    live_deployed        = @peer_call_configured
+    live_disabled        = @live_sync[:state] == :disabled
+    live_not_deployed    = @live_sync[:state] == :not_deployed
+    live_drift_count     = @live_sync[:state] == :pending ? [ @live_sync[:count], 1 ].max : 0
+    live_in_error        = @live_sync[:state] == :error
+    live_checking        = @live_sync[:state] == :checking
 
-      static_visible       = @static_site_sync_config.present?
-      static_protocol_zip  = static_visible && @static_site_sync_config.protocol_zip?
-      static_configured    = static_visible && @static_site_sync_config.configured?
-      static_never_pushed  = static_configured && @static_site_sync_manifest&.empty?
-      static_drift_count   = (@static_site_sync_diff&.count).to_i
-      static_has_drift     = !static_protocol_zip && static_configured && (static_never_pushed || static_drift_count > 0)
-      static_unconfigured  = static_visible && !static_protocol_zip && !static_configured
-      # ZIP "drift" = the user has never downloaded an archive yet.
-      # Once they download once we trust them to keep doing it on
-      # their own cadence — the row reports the timestamp, not drift.
-      static_zip_never_downloaded = static_protocol_zip && @static_site_sync_config.last_pushed_at.nil?
+    static_visible       = @static_site_sync_config.present?
+    static_protocol_zip  = static_visible && @static_site_sync_config.protocol_zip?
+    static_configured    = static_visible && @static_site_sync_config.configured?
+    static_never_pushed  = static_configured && @static_site_sync_manifest&.empty?
+    static_drift_count   = (@static_site_sync_diff&.count).to_i
+    static_has_drift     = !static_protocol_zip && static_configured && (static_never_pushed || static_drift_count > 0)
+    static_unconfigured  = static_visible && !static_protocol_zip && !static_configured
+    static_zip_never_downloaded = static_protocol_zip && @static_site_sync_config.last_pushed_at.nil?
 
-      any_drift = live_drift_count > 0 || live_in_error || static_has_drift || static_unconfigured || static_zip_never_downloaded
-    %>
+    # Prioritize whichever sync flow is actually active:
+    # - Only Static Site Sync active → Static Site Sync first
+    # - Only Live Site Sync active   → Site Sync first
+    # - Both active                  → remember whichever tab was last used
+    both_active = live_deployed && static_visible
+    default_tab = (static_visible && !live_deployed) ? "static-sync" : "live-sync"
+
+    any_drift = live_drift_count > 0 || live_in_error || static_has_drift || static_unconfigured || static_zip_never_downloaded
+  %>
+  <div data-controller="tabs"
+       data-tabs-default-value="<%= default_tab %>"
+       <% if both_active %>
+       data-tabs-remember-value="true"
+       data-tabs-storage-key-value="roe_site_sync_tab"
+       <% end %>>
 
     <div class="<%= any_drift ? 'bg-amber-50 border border-amber-300' : 'bg-green-50 border border-green-300' %> rounded-xs p-4 mb-6">
       <h3 class="text-xs font-semibold uppercase tracking-wide <%= any_drift ? 'text-amber-900' : 'text-green-900' %> mb-2">
@@ -114,9 +114,31 @@
       </h3>
       <ul class="space-y-1 text-sm">
 
-        <%# Live site sync row — always shown. %>
+        <%# Live site sync row — shown when a live server is deployed & enabled,
+            or when SSG is off (so the box isn't empty on a fresh install). %>
+        <% if live_deployed || !static_visible %>
         <li>
-          <% if live_in_error %>
+          <% if live_disabled %>
+            <button type="button"
+                    data-action="click->tabs#show"
+                    data-tabs-panel="live-sync"
+                    class="flex items-center gap-2 text-gray-600 hover:text-gray-900 cursor-pointer w-full">
+              <span class="inline-block h-2 w-2 rounded-full bg-gray-400"></span>
+              <span class="font-medium">Live site sync:</span>
+              <span>disabled</span>
+              <span class="ml-auto text-xs">→</span>
+            </button>
+          <% elsif live_not_deployed %>
+            <button type="button"
+                    data-action="click->tabs#show"
+                    data-tabs-panel="live-sync"
+                    class="flex items-center gap-2 text-gray-600 hover:text-gray-900 cursor-pointer w-full">
+              <span class="inline-block h-2 w-2 rounded-full bg-gray-400"></span>
+              <span class="font-medium">Live site sync:</span>
+              <span>not deployed yet</span>
+              <span class="ml-auto text-xs">→</span>
+            </button>
+          <% elsif live_in_error %>
             <button type="button"
                     data-action="click->tabs#show"
                     data-tabs-panel="live-sync"
@@ -156,6 +178,7 @@
             </span>
           <% end %>
         </li>
+        <% end %>
 
         <%# Static site sync row — only when SSG is enabled. ZIP is a
             manual download flow, so it doesn't carry a drift state in
@@ -231,27 +254,44 @@
 
     <div class="border-b border-gray-200 mb-6">
       <nav class="flex gap-4">
-        <button type="button"
-                data-tabs-target="tab"
-                data-action="click->tabs#show"
-                data-tabs-panel="live-sync"
-                class="py-2 px-1 text-sm font-medium border-b-2 border-blue-600 text-blue-600">
-          Site Sync
-        </button>
-        <% if @static_site_sync_config %>
+        <% if default_tab == "static-sync" %>
           <button type="button"
                   data-tabs-target="tab"
                   data-action="click->tabs#show"
                   data-tabs-panel="static-sync"
-                  class="py-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                  class="py-2 px-1 text-sm font-medium border-b-2 border-blue-600 text-blue-600 cursor-pointer">
             Static Site Sync
           </button>
+          <button type="button"
+                  data-tabs-target="tab"
+                  data-action="click->tabs#show"
+                  data-tabs-panel="live-sync"
+                  class="py-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer">
+            Site Sync
+          </button>
+        <% else %>
+          <button type="button"
+                  data-tabs-target="tab"
+                  data-action="click->tabs#show"
+                  data-tabs-panel="live-sync"
+                  class="py-2 px-1 text-sm font-medium border-b-2 border-blue-600 text-blue-600 cursor-pointer">
+            Site Sync
+          </button>
+          <% if @static_site_sync_config %>
+            <button type="button"
+                    data-tabs-target="tab"
+                    data-action="click->tabs#show"
+                    data-tabs-panel="static-sync"
+                    class="py-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer">
+              Static Site Sync
+            </button>
+          <% end %>
         <% end %>
         <button type="button"
                 data-tabs-target="tab"
                 data-action="click->tabs#show"
                 data-tabs-panel="backups"
-                class="py-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                class="py-2 px-1 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 cursor-pointer">
           Site Backups
         </button>
       </nav>
@@ -261,7 +301,7 @@
       is the CONTENT of this panel (it used to sit outside every panel, so
       it leaked onto the Backups tab). Static-sync + Backups are siblings,
       rendered after this panel closes. %>
-  <div data-tabs-target="panel" data-tabs-panel="live-sync">
+  <div data-tabs-target="panel" data-tabs-panel="live-sync" class="<%= 'hidden' if default_tab != 'live-sync' %>">
 
   <%# ─── Transfer status ──────────────────────────────────────────── %>
   <%# Surfaces in-flight or recently-finished push/pull jobs at the
@@ -703,20 +743,52 @@
                 class: "mt-2 uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs whitespace-nowrap" %>
         <% end %>
       </div>
-      <%# Synchronous exchange ping — handy for testing without
-          waiting on the hourly job or the 60s on-render debounce.
-          Only meaningful on the side that initiates (dev). %>
-      <% if @peer_call_configured %>
-        <%= button_to "Refresh Sync Status",
-                      admin_refresh_site_sync_exchange_path,
-                      method: :post,
-                      data: { turbo_submits_with: "⏳ Refreshing…" },
-                      class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap" %>
-      <% end %>
+      <%# Synchronous exchange ping + Live Site Sync on/off toggle (dev only). %>
+      <div class="flex items-center gap-2 shrink-0">
+        <% if @peer_call_configured %>
+          <%= button_to "Refresh Sync Status",
+                        admin_refresh_site_sync_exchange_path,
+                        method: :post,
+                        data: { turbo_submits_with: "⏳ Refreshing…" },
+                        class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-600 bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-xs rounded-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap" %>
+        <% end %>
+        <% unless Rails.env.production? %>
+          <% if @live_sync_enabled %>
+            <%= button_to "Disable Live Sync",
+                          admin_toggle_live_site_sync_path(enabled: false),
+                          method: :post,
+                          class: "uppercase inline-flex items-center px-3 py-1.5 border border-gray-400 bg-white hover:bg-gray-100 text-gray-600 font-mono text-xs rounded-xs cursor-pointer whitespace-nowrap" %>
+          <% else %>
+            <%= button_to "Enable Live Sync",
+                          admin_toggle_live_site_sync_path(enabled: true),
+                          method: :post,
+                          class: "uppercase inline-flex items-center px-3 py-1.5 border border-blue-700 bg-blue-100 hover:bg-blue-200 text-blue-900 font-mono text-xs rounded-xs cursor-pointer whitespace-nowrap" %>
+          <% end %>
+        <% end %>
+      </div>
     </div>
 
     <%# ─── Connection status alerts ─────────────────────────────────── %>
-    <% if @last_exchange_result && !@last_exchange_result[:success] %>
+    <% if !@live_sync_enabled && !Rails.env.production? %>
+      <div class="p-4 bg-gray-50 border border-gray-200 rounded-xs mb-4">
+        <h3 class="text-sm font-semibold text-gray-900 mb-1">
+          Live Site Sync is disabled
+        </h3>
+        <p class="text-sm text-gray-700">
+          Roe won't check or connect to a live dynamic server while this is off. Your saved peer URL and token are kept if you re-enable it later<% if @static_site_sync_config %>, and <strong>Static Site Sync</strong> continues working normally<% end %>.
+        </p>
+      </div>
+    <% elsif !@peer_call_configured && !Rails.env.production? %>
+      <div class="p-4 bg-gray-50 border border-gray-200 rounded-xs mb-4">
+        <h3 class="text-sm font-semibold text-gray-900 mb-1">
+          No live Roe server deployed yet
+        </h3>
+        <p class="text-sm text-gray-700">
+          Live Site Sync keeps your local <code class="text-xs bg-white px-1 rounded">/site</code> folder in sync with a deployed dynamic Roe server (Kamal or Fly.io).
+          Deploy your site from <%= link_to "Updates & Deploy", admin_updates_path(tab: "deploy"), class: "underline font-medium text-blue-700 hover:text-blue-900" %> when you're ready<% if @static_site_sync_config %>, or keep using the <strong>Static Site Sync</strong> tab for static hosting<% end %>.
+        </p>
+      </div>
+    <% elsif @peer_call_configured && @last_exchange_result && !@last_exchange_result[:success] %>
       <% error_type = @last_exchange_result[:error_type] %>
       <% attempted_at = @last_exchange_result[:attempted_at] %>
 
@@ -1177,7 +1249,7 @@
   </div><%# /data-tabs-panel="live-sync" %>
 
   <% if @static_site_sync_config %>
-    <div data-tabs-target="panel" data-tabs-panel="static-sync" class="hidden">
+    <div data-tabs-target="panel" data-tabs-panel="static-sync" class="<%= 'hidden' if default_tab != 'static-sync' %>">
       <%# Renders only when SSG is enabled — controller gates
           @static_site_sync_config behind that check. SFTP push of the
           generated /static_site output to a webhost, plus drift

@@ -6,7 +6,7 @@
     <div class="sm:flex-auto font-sans">
       <h1 class="text-3xl font-bold text-gray-900">404s</h1>
       <p class="mt-2 text-sm text-gray-700">
-        URLs that cound not be found and served the 404 (page not found) page. You can assign a redirect to any URL that recieved a 404 below.
+        URLs that could not be found and served the 404 (page not found) page. You can assign a redirect to any URL that received a 404 below.
         <% if @redirected.positive? %>
           <span data-test="not-found-redirected"><%= pluralize(@redirected, "address") %> redirected so far.</span>
         <% end %>
@@ -15,7 +15,7 @@
     <div class="mt-4 sm:mt-0 sm:ml-4 flex items-center gap-4 text-xs">
       <%= link_to "Links", admin_links_path, class: "text-blue-700 hover:underline" %>
       <%= link_to "redirects.yml", admin_edit_redirects_config_path, class: "text-blue-700 hover:underline" %>
-      <% if @hits.any? || @ignored.positive? || @redirected.positive? %>
+      <% if @hits.any? || @noise_count.positive? || @ignored.positive? || @redirected.positive? %>
         <%= button_to "[ CLEAR LIST ]", admin_clear_not_found_hits_path, method: :delete,
               form: { data: { turbo_confirm: "Clear the 404 list?" } },
               data: { test: "not-found-clear" },
@@ -24,7 +24,21 @@
     </div>
   </div>
 
-  <div class="mt-6 border border-gray-200 bg-white overflow-x-auto" data-controller="address-picker">
+  <% if @noise_count.positive? || @show_noise %>
+    <div class="mt-4 flex items-center justify-end">
+      <%= form_with url: admin_not_found_hits_path, method: :get, local: true do %>
+        <label class="flex items-center gap-1.5 text-xs font-mono cursor-pointer text-gray-600"
+               title="Automated bot and scanner probes (dotfiles, debug routes, credential checks). Hidden by default.">
+          <%= check_box_tag :noise, "1", @show_noise,
+                onchange: "this.form.requestSubmit()",
+                data: { test: "not-found-noise-toggle" } %>
+          <span>Noise, spam, bots (<%= @noise_count %>)</span>
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mt-4 border border-gray-200 bg-white overflow-x-auto" data-controller="address-picker">
     <table class="min-w-full divide-y divide-gray-200 text-xs">
       <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
         <tr>
@@ -43,7 +57,7 @@
               None. No new visitors have hit your 404 (page not found) page. Previous 404s have been redirected or ignored.
             <% elsif @redirected.positive? %>
               None. No new visitors have hit your 404 (page not found) page. Redirects have been created for all previous 404s.
-            <% elsif @ignored.positive? %>
+            <% elsif @ignored.positive? || @noise_count.positive? %>
               None. No new visitors have hit your 404 (page not found) page.
             <% else %>
               None. No visitor has hit your 404 (page not found) page.
@@ -54,6 +68,9 @@
           <tr class="align-top" data-test="not-found-row">
             <td class="px-3 py-2 break-all">
               <span data-test="not-found-path"><%= hit.path %></span>
+              <% if @show_noise && hit.noise? %>
+                <span class="ml-1.5 text-[10px] uppercase text-gray-400" data-test="not-found-noise-badge">noise</span>
+              <% end %>
               <% if hit.referrer.present? %>
                 <div class="text-[10px] text-gray-400 break-all">from <%= hit.referrer %></div>
               <% end %>

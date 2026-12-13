@@ -50,12 +50,14 @@ Edit these settings in [Admin → Settings → members.yml](/admin/configs/membe
 |---------|------|-------------|
 | `enabled` | Boolean | Enable paid memberships and/or donations |
 | `mode` | String | `memberships` (default), `donations`, or `both` |
-| `price` | String | Membership price (e.g., `"29.00"`) |
-| `donation_amounts` | Array | Preset amounts for donation buttons: `[5, 10, 20, 50]` |
+| `monthly_price` | String | Recurring monthly subscription price (e.g., `"5.00"`) — leave blank to disable |
+| `annual_price` | String | Recurring annual subscription price (e.g., `"50.00"`) — leave blank to disable |
+| `price` | String | One-time **Lifetime price** (e.g., `"150.00"`) — leave blank to disable |
+| `donation_amounts` | Array | Suggested donation amounts for preset buttons: `[5, 10, 20, 50]` |
 
 **Mode options:**
 
-- `memberships` — One-time payment for lifetime access
+- `memberships` — Recurring monthly/annual subscriptions and/or one-time lifetime access (offer any combination by filling in the prices you want)
 - `donations` — One-time contributions, no account required  
 - `both` — Enable both memberships and donations
 
@@ -71,12 +73,12 @@ Edit these settings in [Admin → Settings → members.yml](/admin/configs/membe
 
 | Setting | Type | Description |
 |---------|------|-------------|
-| `everyone.show_paid_content` | Boolean | `true` shows paid posts to everyone with a lock icon; `false` hides them from non-paid members |
+| `everyone.show_paid_content` | Boolean | `true` shows `audience: paid` posts to everyone with a lock icon; `false` hides them from non-paid members. Note: `audience: lifetime` content is never shown in public or standard paid listings — link to it directly or use `show_lifetime: true` in a collection. |
 
 **Notes:**
 
 - All settings live in `site/system/features/members.yml`
 - Payments require Stripe integration configured in [Admin → Settings Integrations](/admin/configs/payments/edit)
 - Newsletters and emails require Postmark integration configured in [Admin → Settings Integrations](/admin/configs/newsletters/edit)
-- The `price` is synced to Stripe as a product/price when you save the members config
+- Configured prices (`monthly_price`, `annual_price`, `price`) are synced to Stripe as products/prices when you save the members config
 - `donation_amounts` only appears when mode is `donations` or `both`

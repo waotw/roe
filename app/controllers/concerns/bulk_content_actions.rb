@@ -64,6 +64,23 @@ module BulkContentActions
                   notice: "Updated tags on #{helpers.pluralize(changed, bulk_label)}."
   end
 
+  # Set the audience (everyone / paid / lifetime) across the selection.
+  def bulk_audience
+    target = params[:audience].to_s
+    unless %w[everyone paid lifetime].include?(target)
+      return redirect_back fallback_location: bulk_index_path, alert: "Invalid audience."
+    end
+
+    changed = 0
+    bulk_model.where(id: bulk_ids).find_each do |record|
+      changed += 1 if update_audience!(record, target)
+    end
+
+    label_name = { "everyone" => "Everyone", "paid" => "Paid", "lifetime" => "Lifetime" }[target]
+    redirect_back fallback_location: bulk_index_path,
+                  notice: "Set audience to #{label_name} on #{helpers.pluralize(changed, bulk_label)}."
+  end
+
   private
 
   # Overridable hooks (defaults are no-ops).
@@ -103,6 +120,23 @@ module BulkContentActions
     File.write(path, "---\n#{record.class.format_metadata_yaml(metadata)}\n---\n#{body}".gsub(/\r\n/, "\n"))
     ContentSync.sync_file(path)
     record.reload
+  end
+
+  def update_audience!(record, target_audience)
+    return false if record.audience == target_audience
+
+    path = content_path(record)
+    content = File.read(path)
+    return false unless content =~ /\A---\s*\n(.*?)\n---\s*\n(.*)/m
+
+    metadata = YAML.safe_load($1, permitted_classes: [ Date, Time, Symbol ]) || {}
+    body = $2
+    metadata["audience"] = target_audience
+
+    File.write(path, "---\n#{record.class.format_metadata_yaml(metadata)}\n---\n#{body}".gsub(/\r\n/, "\n"))
+    ContentSync.sync_file(path)
+    record.reload
+    true
   end
 
   def delete_content_file(record)

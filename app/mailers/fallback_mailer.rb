@@ -1,5 +1,10 @@
 class FallbackMailer < ApplicationMailer
-  default from: -> { SiteConfig.get("author_email").presence || "noreply@example.com" }
+  class MissingSenderError < StandardError; end
+
+  default from: -> {
+    SiteConfig.get("author_email").presence ||
+      raise(MissingSenderError, "Set author_email in Settings → General before sending member email.")
+  }
 
   def generic(to:, subject:, html_content:)
     mail(

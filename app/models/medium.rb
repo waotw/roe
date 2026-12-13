@@ -1,4 +1,17 @@
 class Medium < ApplicationRecord
+  IMAGE_EXTENSIONS = %w[png jpg jpeg webp gif svg bmp heic heif].freeze
+  AUDIO_EXTENSIONS = %w[mp3 m4a wav ogg flac aac].freeze
+  VIDEO_EXTENSIONS = %w[mp4 webm ogv mov avi mkv].freeze
+  FONT_EXTENSIONS  = %w[woff woff2 ttf otf].freeze
+
+  def self.media_type_for_extension(extension)
+    case extension.to_s.delete_prefix(".").downcase
+    when *IMAGE_EXTENSIONS then "images"
+    when *FONT_EXTENSIONS  then "fonts"
+    when *AUDIO_EXTENSIONS then "audio"
+    when *VIDEO_EXTENSIONS then "video"
+    end
+  end
   has_many :media_references, dependent: :destroy
   # `source: :referenceable` with a type is how a polymorphic through-association
   # narrows to one class. Kept because the media browser lists posts by name;
@@ -39,10 +52,16 @@ class Medium < ApplicationRecord
   # image request is one indexed column read rather than a join across posts
   # and pages.
   scope :paid, -> { where(audience: "paid") }
+  scope :lifetime, -> { where(audience: "lifetime") }
   scope :free, -> { where(audience: "free") }
+  scope :protected_media, -> { where(audience: %w[paid lifetime]) }
 
   def paid?
     audience == "paid"
+  end
+
+  def lifetime?
+    audience == "lifetime"
   end
 
   # Whether a requested /media/ path may only be served to someone entitled to
@@ -54,7 +73,11 @@ class Medium < ApplicationRecord
   # variants were being served to anyone — the lookup missed, because nothing
   # in the database has that path.
   def self.protected_path?(web_path)
-    paid.exists?(file_path: source_paths_for(web_path))
+    protected_media.exists?(file_path: source_paths_for(web_path))
+  end
+
+  def self.lifetime_path?(web_path)
+    lifetime.exists?(file_path: source_paths_for(web_path))
   end
 
   # The path itself, or — for a variant — every path its source could have.
@@ -98,20 +121,42 @@ class Medium < ApplicationRecord
   # public wins — so they're the ones to check when something you meant to
   # protect is readable: the file is also used somewhere public.
   def self.mixed_audience_ids
-    paid_ids = MediaReference
+    restricted_ids = MediaReference
       .joins("INNER JOIN posts ON posts.id = media_references.referenceable_id AND media_references.referenceable_type = 'Post'")
-      .where("json_extract(posts.metadata, '$.audience') = ?", "paid")
+      .where("json_extract(posts.metadata, '$.audience') IN ('paid', 'lifetime')")
       .distinct.pluck(:medium_id)
 
-    paid_ids |= MediaReference
+    restricted_ids |= MediaReference
       .joins("INNER JOIN pages ON pages.id = media_references.referenceable_id AND media_references.referenceable_type = 'Page'")
-      .where("json_extract(pages.metadata, '$.audience') = ?", "paid")
+      .where("json_extract(pages.metadata, '$.audience') IN ('paid', 'lifetime')")
       .distinct.pluck(:medium_id)
 
-    return [] if paid_ids.empty?
+    return [] if restricted_ids.empty?
 
     # Of those, the ones that ended up free — i.e. something public uses them too.
-    where(id: paid_ids, audience: "free").pluck(:id)
+    where(id: restricted_ids, audience: "free").pluck(:id)
+  end
+
+  # Medium IDs referenced by content of a given audience ("paid", "lifetime", "free").
+  # Used by the Media Browser when multiple audience checkboxes are ticked together
+  # (e.g. Paid + Free, Lifetime + Free, Paid + Lifetime) to find shared files.
+  def self.referenced_by_audience_ids(audience_name)
+    case audience_name.to_s
+    when "paid", "lifetime"
+      ids = MediaReference
+        .joins("INNER JOIN posts ON posts.id = media_references.referenceable_id AND media_references.referenceable_type = 'Post'")
+        .where("json_extract(posts.metadata, '$.audience') = ?", audience_name.to_s)
+        .distinct.pluck(:medium_id)
+      ids |= MediaReference
+        .joins("INNER JOIN pages ON pages.id = media_references.referenceable_id AND media_references.referenceable_type = 'Page'")
+        .where("json_extract(pages.metadata, '$.audience') = ?", audience_name.to_s)
+        .distinct.pluck(:medium_id)
+      ids
+    when "free"
+      where(audience: "free").pluck(:id)
+    else
+      []
+    end
   end
 
   # Which post type's media a config file's audience affects. A show or a
@@ -147,7 +192,8 @@ class Medium < ApplicationRecord
   #
   # Idempotent: a row that resolves to what it already holds isn't written.
   def self.recompute_paid!
-    recompute_audience!(paid.pluck(:id))
+    ids = protected_media.pluck(:id) | referenced_by_audience_ids("lifetime")
+    recompute_audience!(ids)
   end
 
   # Recalculate the cached audience for the given media.
@@ -177,7 +223,13 @@ class Medium < ApplicationRecord
         end
       end
 
-      resolved = audiences.any? && audiences.all?("paid") ? "paid" : "free"
+      resolved = if audiences.empty? || audiences.include?("free")
+        "free"
+      elsif audiences.all?("lifetime")
+        "lifetime"
+      else
+        "paid"
+      end
       medium.update_column(:audience, resolved) unless medium.audience == resolved
     end
   end
@@ -313,17 +365,7 @@ class Medium < ApplicationRecord
       self.media_type = File.extname(file_path).delete_prefix(".").downcase
     end
 
-    extension = media_type&.downcase
-
-    case extension
-    when "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "heic", "heif"
-      self.media_type = "images"
-    when "woff", "woff2", "ttf", "otf"
-      self.media_type = "fonts"
-    when "mp3", "m4a", "wav", "ogg", "flac", "aac"
-      self.media_type = "audio"
-    when "mp4", "webm", "ogv", "mov", "avi", "mkv"
-      self.media_type = "video"
-    end
+    resolved = self.class.media_type_for_extension(media_type)
+    self.media_type = resolved if resolved
   end
 end

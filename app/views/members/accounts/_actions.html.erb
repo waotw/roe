@@ -1,0 +1,46 @@
+<div class="account-actions">
+  <%= link_to "Edit Account", account_edit_path, class: "btn-outline" %>
+
+  <% stripe_cfg = StripeConfig.current %>
+  <% if @member.stripe_customer_id.present? && stripe_cfg.connected? %>
+    <%= button_to "Manage Billing", billing_portal_path,
+        method: :post,
+        class: "btn-outline",
+        form_class: "checkout-form",
+        data: { turbo: false } %>
+  <% end %>
+
+  <% if @member.free? %>
+    <% plans = stripe_cfg.available_plans %>
+    <% if plans.size <= 1 %>
+      <%= button_to "Upgrade to Paid", create_checkout_path,
+          class: "btn-primary",
+          form_class: "checkout-form",
+          data: { turbo: false } %>
+    <% else %>
+      <% payments_cfg = SiteConfig.feature("members", "payments") || {} %>
+      <% plans.each do |plan_key| %>
+        <% label = case plan_key
+           when "monthly"  then "Monthly ($#{payments_cfg['monthly_price']}/mo)"
+           when "annual"   then "Annual ($#{payments_cfg['annual_price']}/yr)"
+           when "lifetime" then "Lifetime ($#{payments_cfg['price']})"
+           end %>
+        <%= button_to label, create_checkout_path,
+            params: { plan: plan_key },
+            class: "btn-primary",
+            form_class: "checkout-form",
+            data: { turbo: false } %>
+      <% end %>
+    <% end %>
+  <% elsif @member.recurring? && stripe_cfg.current_lifetime_price_id.present? %>
+    <%= button_to "Upgrade to Lifetime", create_checkout_path,
+        params: { plan: "lifetime" },
+        class: "btn-primary",
+        form_class: "checkout-form",
+        data: { turbo: false } %>
+  <% end %>
+  <%= button_to "Sign Out", signout_path, method: :delete, class: "btn-secondary" %>
+</div>
+<% if @member.free? %>
+  <p class="upgrade-link">Find out about <a href="<%= MemberPages.url_for!('upgrade') %>">paid membership</a></p>
+<% end %>

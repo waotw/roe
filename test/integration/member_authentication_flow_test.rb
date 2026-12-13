@@ -48,7 +48,7 @@ class MemberAuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_not_nil old_token
 
     # Step 2: Click magic link from email
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.generate_sign_in_token}"
 
     # Should be signed in and redirected to home
     assert_redirected_to "/"
@@ -98,7 +98,7 @@ class MemberAuthenticationFlowTest < ActionDispatch::IntegrationTest
 
   test "session persists across requests" do
     # Sign in
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.generate_sign_in_token}"
     follow_redirect!
 
     # Make multiple requests
@@ -114,7 +114,7 @@ class MemberAuthenticationFlowTest < ActionDispatch::IntegrationTest
 
   test "session survives page refreshes" do
     # Sign in
-    get "/signin/#{@member.access_token}"
+    get "/signin/#{@member.generate_sign_in_token}"
     follow_redirect!
 
     # Refresh account page multiple times
@@ -156,32 +156,22 @@ class MemberAuthenticationFlowTest < ActionDispatch::IntegrationTest
   # Token Security
   # ============================================================================
 
-  test "token remains valid for session duration" do
-    original_token = @member.access_token
+  test "sign-in token rotates access_token on use and cannot be reused" do
+    original_access_token = @member.access_token
+    token = @member.generate_sign_in_token
 
-    # Sign in
-    get "/signin/#{original_token}"
-    follow_redirect!
-
-    # Token should not change on sign-in
-    @member.reload
-    assert_equal original_token, @member.access_token
-  end
-
-  test "token works for multiple sign-ins" do
-    token = @member.access_token
-
-    # First sign-in
+    # First sign-in succeeds
     get "/signin/#{token}"
     follow_redirect!
+    assert_equal @member.id, session[:member_id]
+    assert_not_equal original_access_token, @member.reload.access_token
+
     delete "/signout"
     follow_redirect!
 
-    # Second sign-in with same token
+    # Second sign-in with the same link is rejected
     get "/signin/#{token}"
-    follow_redirect!
-
-    # Should work
-    assert_equal @member.id, session[:member_id]
+    assert_redirected_to "/signin"
+    assert_nil session[:member_id]
   end
 end

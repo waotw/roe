@@ -163,11 +163,29 @@ class Admin::MemberDeletionTest < ActionDispatch::IntegrationTest
     assert_no_match "Access Token", response.body
   end
 
-  test "a live member's tokens are still shown" do
+  test "a live member's media token and sign-in actions are shown, without raw access token" do
     get admin_member_path(member)
 
-    assert_match "Access Token", response.body
+    assert_no_match "Access Token", response.body
     assert_match "Media Token", response.body
+    assert_select "[data-test=member-create-sign-in-link]"
+    assert_select "[data-test=member-reset-sign-in]"
+  end
+
+  test "admin can create a single-use sign-in link and reset outstanding sign-in links" do
+    m = member
+    post create_sign_in_link_admin_member_path(m)
+    assert_redirected_to admin_member_path(m)
+    link = flash[:sign_in_link]
+    assert_match %r{/signin/}, link
+
+    token = link.split("/signin/").last
+    assert_equal m, Member.find_by_sign_in_token(token)
+
+    # Resetting sign-in cancels the link immediately
+    patch reset_sign_in_admin_member_path(m)
+    assert_redirected_to admin_member_path(m)
+    assert_nil Member.find_by_sign_in_token(token)
   end
 
   # Hiding a button doesn't close the URL behind it. Editing would put a name

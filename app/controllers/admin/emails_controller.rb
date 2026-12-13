@@ -40,6 +40,15 @@ class Admin::EmailsController < Admin::BaseController
     }
   }.freeze
 
+  OPTIONAL_TEMPLATES = %w[
+    welcome
+    upgrade_success
+    email_changed
+    membership_cancelled
+    payment_failed
+    account_deletion
+  ].freeze
+
   def index
     emails_dir = Pathname.new(File.join(RoeSitePaths::SITE_PATH, "emails"))
 
@@ -51,7 +60,9 @@ class Admin::EmailsController < Admin::BaseController
         {
           filename: filename,
           name: template_info ? template_info[:name] : filename.split(/[-_]/).map(&:capitalize).join(" "),
-          path: file_path
+          path: file_path,
+          optional: OPTIONAL_TEMPLATES.include?(filename),
+          enabled: EmailRenderer.enabled?(filename)
         }
       end.sort_by { |e| e[:filename] }
     else
@@ -60,6 +71,22 @@ class Admin::EmailsController < Admin::BaseController
 
     @title = "Email Templates"
     @description = "Manage transactional email templates sent to members."
+  end
+
+  def toggle
+    filename = params[:id].to_s
+    unless OPTIONAL_TEMPLATES.include?(filename)
+      redirect_to admin_emails_path, alert: "That email is required for sign-in or verification and can't be disabled."
+      return
+    end
+
+    new_state = !EmailRenderer.enabled?(filename)
+    if EmailRenderer.set_enabled(filename, new_state)
+      label = TEMPLATES.dig(filename, :name) || filename
+      redirect_to admin_emails_path, notice: "#{label} #{new_state ? 'enabled' : 'disabled'}."
+    else
+      redirect_to admin_emails_path, alert: "Email template not found."
+    end
   end
 
   def edit

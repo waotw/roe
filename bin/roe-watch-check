@@ -34,7 +34,7 @@ module RoeWatchCheck
 
   # The folders ContentWatcher::WATCH_PATHS watches. Keep the two in step
   # (test/bin/roe_watch_check_test.rb checks they match).
-  WATCHED = %w[posts pages documentation products system media layout theme].freeze
+  WATCHED = %w[posts pages documentation products system media layout theme javascript].freeze
 
   # A save the watcher is still handling isn't a missed one.
   GRACE_SECONDS = 10

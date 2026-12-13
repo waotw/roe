@@ -10,6 +10,12 @@ class Admin::StaticSiteSyncController < Admin::BaseController
       :protocol, :host, :port, :username, :auth_mode, :password, :ssh_private_key, :remote_path, :verify_tls, :ssh_key_passphrase
     )
 
+    if attrs[:protocol] == "roe_hosting" && !StaticSiteSyncConfig.roe_hosting_available?(config)
+      flash[:alert] = "Roe Hosting is currently in private beta."
+      redirect_to admin_site_sync_path(anchor: "static-site-sync")
+      return
+    end
+
     # Empty password / key in the form means "don't change" — let the
     # existing encrypted value stand. The admin form always submits the
     # field, so an empty string from a user who left it blank is benign;
@@ -30,7 +36,7 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     # auth_mode so the pusher picks the right path regardless of what was
     # previously stored.
     attrs[:auth_mode] = "ssh_key"  if attrs[:protocol] == "sftp"
-    attrs[:auth_mode] = "password" if attrs[:protocol] == "ftps"
+    attrs[:auth_mode] = "password" if attrs[:protocol].in?(%w[ftps roe_hosting])
 
     # A new host is a fresh trust decision — re-arm TLS verification so a
     # previous "connect without verification" never silently carries over
@@ -64,7 +70,10 @@ class Admin::StaticSiteSyncController < Admin::BaseController
       redirect_to admin_site_sync_path(tab: "static-sync") and return
     end
     unless config.configured?
-      flash[:alert] = "Fill in host, username, credentials, and remote path before testing."
+      msg = config.protocol_roe_hosting? ?
+        "Fill in Site URL and Site Token before testing." :
+        "Fill in host, username, credentials, and remote path before testing."
+      flash[:alert] = msg
       redirect_to admin_site_sync_path(tab: "static-sync") and return
     end
 
@@ -80,6 +89,67 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     config = StaticSiteSyncConfig.current
     config.update!(verify_tls: false)
     run_connection_test(config)
+    redirect_to admin_site_sync_path(tab: "static-sync")
+  end
+
+  def domains
+    config = StaticSiteSyncConfig.current
+    unless config.protocol_roe_hosting? && config.configured?
+      return head :no_content
+    end
+
+    begin
+      pusher        = StaticSiteSync::Pushers::RoeHosting.new(config: config)
+      data          = pusher.list_domains
+      @domains      = data["domains"] || []
+      @cname_target = data["cname_target"] || "sites.go-roe.net"
+      @domains_error = nil
+      @hosting_usage = (pusher.ping_info rescue nil)
+    rescue StandardError => e
+      @domains = []
+      @cname_target = "sites.go-roe.net"
+      @domains_error = e.message
+      @hosting_usage = nil
+    end
+
+    render partial: "admin/site_sync/roe_hosting_domains", layout: false
+  end
+
+  def add_domain
+    config = StaticSiteSyncConfig.current
+    hostname = params[:hostname].to_s.strip
+    if hostname.blank?
+      flash[:alert] = "Enter a domain name (for example, example.org)."
+      return redirect_to admin_site_sync_path(tab: "static-sync")
+    end
+
+    begin
+      res = StaticSiteSync::Pushers::RoeHosting.new(config: config).add_domain(hostname)
+      domain = res["domain"] || {}
+      target = res["cname_target"] || "sites.go-roe.net"
+      if domain["active"]
+        flash[:notice] = "#{domain['hostname'] || hostname} is connected and HTTPS is active."
+      else
+        flash[:notice] = "#{domain['hostname'] || hostname} registered. Point its ALIAS/CNAME record to #{target} — HTTPS activates automatically once DNS propagates."
+      end
+    rescue StandardError => e
+      flash[:alert] = "Could not connect domain: #{e.message}"
+    end
+
+    redirect_to admin_site_sync_path(tab: "static-sync")
+  end
+
+  def remove_domain
+    config = StaticSiteSyncConfig.current
+    hostname = params[:hostname].to_s.strip
+
+    begin
+      StaticSiteSync::Pushers::RoeHosting.new(config: config).remove_domain(hostname)
+      flash[:notice] = "Removed #{hostname} from Roe Hosting."
+    rescue StandardError => e
+      flash[:alert] = "Could not remove domain: #{e.message}"
+    end
+
     redirect_to admin_site_sync_path(tab: "static-sync")
   end
 

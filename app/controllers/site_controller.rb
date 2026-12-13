@@ -14,17 +14,17 @@ class SiteController < ApplicationController
     raise ActiveRecord::RecordNotFound
   end
 
-  # Check if user can access paid content
+  # Check if user can access paid / lifetime content
   def check_paid_access!(item)
     return unless helpers.members_enabled?
     # Resolved, not the raw field — an episode inherits its show's audience.
-    return unless item.audience == "paid"
+    return unless HasAudience::RESTRICTED_AUDIENCES.include?(item.audience)
 
-    # Admins can see all paid content
+    # Admins can see all paid/lifetime content
     return if authenticated?
 
-    # Paid members get full access
-    return if current_member&.paid? && current_member&.active?
+    # Check member access (handles both paid and lifetime-only)
+    return if current_member&.can_access?(item)
 
     # Check if content has a paid_content form (acts as paywall)
     has_paywall_form = item.content.include?("for: paid_content")
@@ -37,7 +37,10 @@ class SiteController < ApplicationController
       upgrade_page = Page.find_by("file_path LIKE ?", "%upgrade.md")
       upgrade_path = upgrade_page ? "/#{upgrade_page.url_name}" : "/upgrade"
 
-      redirect_to upgrade_path, alert: "This content requires a paid membership"
+      alert_msg = item.audience == "lifetime" ?
+        "This content is exclusive to lifetime members" :
+        "This content requires a paid membership"
+      redirect_to upgrade_path, alert: alert_msg
     end
   end
 end

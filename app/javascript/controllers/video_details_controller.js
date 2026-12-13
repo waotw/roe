@@ -13,9 +13,26 @@ import { Controller } from "@hotwired/stimulus";
 // shows it (the card, the progress window), found by data-video-poster.
 export default class extends Controller {
   static targets = [
-    "dialog", "body", "panel", "tab", "pane", "video", "scrub", "time", "play",
-    "jump", "search", "image", "posterNow", "caption", "footnote", "pickedNote",
-    "error", "closeButton", "useFrame", "useImage",
+    "dialog",
+    "body",
+    "panel",
+    "tab",
+    "pane",
+    "video",
+    "scrub",
+    "time",
+    "play",
+    "jump",
+    "search",
+    "image",
+    "posterNow",
+    "caption",
+    "footnote",
+    "pickedNote",
+    "error",
+    "closeButton",
+    "useFrame",
+    "useImage",
   ];
 
   // DETAILS on a card: data-video-details-id-param.
@@ -32,15 +49,18 @@ export default class extends Controller {
 
   async load(id) {
     this.picked = null;
-    this.bodyTarget.innerHTML = '<div class="bg-white p-6 font-mono text-xs text-gray-500">loading…</div>';
+    this.bodyTarget.innerHTML =
+      '<div class="bg-white p-6 font-mono text-xs text-gray-500">loading…</div>';
     this.show();
     try {
-      const response = await fetch(`/admin/medium/${id}/details`, { headers: { Accept: "text/html" } });
+      const response = await fetch(`/admin/medium/${id}/details`, {
+        headers: { Accept: "text/html" },
+      });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       this.bodyTarget.innerHTML = await response.text();
     } catch (error) {
-      // COPY: window couldn't load
-      this.bodyTarget.innerHTML = '<div class="bg-white p-6 text-sm text-red-700">Couldn\'t open this video. Try again in a moment.</div>';
+      this.bodyTarget.innerHTML =
+        '<div class="bg-white p-6 text-sm text-red-700">Couldn\'t open this video. Try again in a moment.</div>';
     }
   }
 
@@ -70,9 +90,18 @@ export default class extends Controller {
   key(event) {
     if (!this.hasVideoTarget || this.currentTab() !== "frame") return;
     if (event.target.closest("input, textarea")) return;
-    if (event.key === "ArrowLeft") { event.preventDefault(); this.stepBack(); }
-    if (event.key === "ArrowRight") { event.preventDefault(); this.stepForward(); }
-    if (event.key === " ") { event.preventDefault(); this.togglePlay(); }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      this.stepBack();
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      this.stepForward();
+    }
+    if (event.key === " ") {
+      event.preventDefault();
+      this.togglePlay();
+    }
   }
 
   // ── Tabs ─────────────────────────────────────────────────────────────
@@ -87,7 +116,9 @@ export default class extends Controller {
       tab.classList.toggle("border-transparent", !on);
       tab.classList.toggle("text-gray-500", !on);
     });
-    [...this.paneTargets, ...this.footnoteTargets].forEach((el) => { el.hidden = el.dataset.tab !== name; });
+    [...this.paneTargets, ...this.footnoteTargets].forEach((el) => {
+      el.hidden = el.dataset.tab !== name;
+    });
     this.useFrameTarget.hidden = name !== "frame";
     this.useImageTarget.hidden = name !== "image";
     this.errorTarget.hidden = true;
@@ -104,17 +135,25 @@ export default class extends Controller {
 
   togglePlay() {
     const video = this.videoTarget;
-    if (video.paused) video.play(); else video.pause();
+    if (video.paused) video.play();
+    else video.pause();
   }
 
-  stepBack() { this.step(-1); }
-  stepForward() { this.step(1); }
+  stepBack() {
+    this.step(-1);
+  }
+  stepForward() {
+    this.step(1);
+  }
 
   step(direction) {
     const video = this.videoTarget;
     video.pause();
     const fps = parseFloat(this.panelTarget.dataset.fps) || 30;
-    video.currentTime = Math.max(0, Math.min(this.duration(), video.currentTime + direction / fps));
+    video.currentTime = Math.max(
+      0,
+      Math.min(this.duration(), video.currentTime + direction / fps),
+    );
     this.tick();
   }
 
@@ -124,14 +163,16 @@ export default class extends Controller {
 
   jump(event) {
     this.videoTarget.pause();
-    this.videoTarget.currentTime = parseFloat(event.currentTarget.dataset.at) || 0;
+    this.videoTarget.currentTime =
+      parseFloat(event.currentTarget.dataset.at) || 0;
   }
 
   // The player starts on the poster's own frame (when it came from one),
   // so the window opens showing what the poster is now.
   ready() {
     const start = parseFloat(this.panelTarget.dataset.start);
-    if (start > 0 && this.videoTarget.currentTime === 0) this.videoTarget.currentTime = start;
+    if (start > 0 && this.videoTarget.currentTime === 0)
+      this.videoTarget.currentTime = start;
     this.tick();
   }
 
@@ -141,45 +182,62 @@ export default class extends Controller {
     if (!this.hasVideoTarget) return;
     const at = this.videoTarget.currentTime || 0;
     this.timeTarget.textContent = this.formatTime(at, true);
-    if (document.activeElement !== this.scrubTarget) this.scrubTarget.value = at;
+    if (document.activeElement !== this.scrubTarget)
+      this.scrubTarget.value = at;
     const paused = this.videoTarget.paused;
-    this.playTarget.querySelector("[data-icon=play]").toggleAttribute("hidden", !paused);
-    this.playTarget.querySelector("[data-icon=pause]").toggleAttribute("hidden", paused);
-    // COPY: play button label (read aloud, not shown)
+    this.playTarget
+      .querySelector("[data-icon=play]")
+      .toggleAttribute("hidden", !paused);
+    this.playTarget
+      .querySelector("[data-icon=pause]")
+      .toggleAttribute("hidden", paused);
     this.playTarget.setAttribute("aria-label", paused ? "Play" : "Pause");
     const nearest = this.jumpTargets.reduce((best, el) => {
       const d = Math.abs(parseFloat(el.dataset.at) - at);
       return !best || d < best.d ? { el, d } : best;
     }, null);
     const span = this.duration() / Math.max(this.jumpTargets.length, 1);
-    this.jumpTargets.forEach((el) => el.classList.toggle("is-current", !!nearest && el === nearest.el && nearest.d <= span / 2));
+    this.jumpTargets.forEach((el) =>
+      el.classList.toggle(
+        "is-current",
+        !!nearest && el === nearest.el && nearest.d <= span / 2,
+      ),
+    );
   }
 
   duration() {
     const fromVideo = this.hasVideoTarget ? this.videoTarget.duration : NaN;
-    return Number.isFinite(fromVideo) && fromVideo > 0 ? fromVideo : parseFloat(this.panelTarget.dataset.duration) || 0;
+    return Number.isFinite(fromVideo) && fromVideo > 0
+      ? fromVideo
+      : parseFloat(this.panelTarget.dataset.duration) || 0;
   }
 
   useFrame() {
     this.videoTarget.pause();
-    this.save({ at: this.videoTarget.currentTime.toFixed(3) }, this.useFrameTarget);
+    this.save(
+      { at: this.videoTarget.currentTime.toFixed(3) },
+      this.useFrameTarget,
+    );
   }
 
   // ── Image from media ─────────────────────────────────────────────────
 
   filter() {
     const query = this.searchTarget.value.trim().toLowerCase();
-    this.imageTargets.forEach((el) => { el.hidden = query !== "" && !el.dataset.name.includes(query); });
+    this.imageTargets.forEach((el) => {
+      el.hidden = query !== "" && !el.dataset.name.includes(query);
+    });
   }
 
   pickImage(event) {
     const picked = event.currentTarget;
-    this.imageTargets.forEach((el) => el.classList.toggle("is-picked", el === picked));
+    this.imageTargets.forEach((el) =>
+      el.classList.toggle("is-picked", el === picked),
+    );
     this.picked = picked.dataset.path;
     this.useImageTarget.disabled = false;
     const name = this.picked.split("/").pop();
-    // COPY: picked image note
-    this.pickedNoteTarget.textContent = `Roe will copy ${name} as the poster image.`;
+    this.pickedNoteTarget.textContent = `Roe will use ${name} as the poster image.`;
   }
 
   useImage() {
@@ -191,7 +249,6 @@ export default class extends Controller {
   async save(params, button) {
     const label = button.textContent;
     button.disabled = true;
-    // COPY: saving state
     button.textContent = "SAVING…";
     this.errorTarget.hidden = true;
     try {
@@ -200,15 +257,16 @@ export default class extends Controller {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+          "X-CSRF-Token":
+            document.querySelector('meta[name="csrf-token"]')?.content || "",
         },
         body: JSON.stringify(params),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(data.error || `HTTP ${response.status}`);
       this.saved(data);
     } catch (error) {
-      // COPY: save failed
       this.errorTarget.textContent = `Couldn't save the poster: ${error.message}`;
       this.errorTarget.hidden = false;
     } finally {
@@ -219,12 +277,13 @@ export default class extends Controller {
 
   saved(data) {
     const id = this.panelTarget.dataset.id;
-    document.querySelectorAll(`img[data-video-poster="${id}"]`).forEach((img) => {
-      img.src = data.poster;
-      img.hidden = false;
-    });
+    document
+      .querySelectorAll(`img[data-video-poster="${id}"]`)
+      .forEach((img) => {
+        img.src = data.poster;
+        img.hidden = false;
+      });
     this.captionTarget.textContent = data.caption;
-    // COPY: close button after a save
     this.closeButtonTarget.textContent = "CLOSE";
   }
 
@@ -237,7 +296,8 @@ export default class extends Controller {
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
     let s = String(total % 60).padStart(2, "0");
-    if (hundredths) s += `.${String(Math.floor((value - total) * 100)).padStart(2, "0")}`;
+    if (hundredths)
+      s += `.${String(Math.floor((value - total) * 100)).padStart(2, "0")}`;
     return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
   }
 }

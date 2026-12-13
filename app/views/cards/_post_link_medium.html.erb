@@ -1,4 +1,4 @@
-<div class="card post-link-medium<%= ' product-link-medium' if kind == 'product-link' %>">
+<div class="card post-link-medium<%= ' product-link-medium' if kind == 'product-link' %><%= ' is-draft' if local_assigns[:draft] %>">
   <% if image.present? %>
     <img src="<%= image %>"
          alt="<%= title %>"

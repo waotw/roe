@@ -75,8 +75,7 @@
 
     <%# What the imported site called kinds of post, from the classes on each
         post's title (link-post, audio). Rows whose files are set to Page or
-        Skip above are hidden automatically (import_review_controller.js).
-        COPY: kinds of post %>
+        Skip above are hidden automatically (import_review_controller.js). %>
     <% if @review.markup_kinds.any? %>
       <% any_active_kind = @review.markup_kinds.any? { |k| @review.active_markup_count(k.name, @nav_defaults).positive? } %>
       <div class="bg-white shadow p-6 mb-6<%= ' hidden' unless any_active_kind %>" data-test="markup-kinds" data-import-review-target="markupCard">
@@ -100,7 +99,6 @@
       </div>
     <% end %>
 
-    <%# The site's repeated parts (FilesImporter::Frame). COPY: repeated text %>
     <% if @frame&.removed? %>
       <div class="bg-white shadow p-6 mb-6" data-test="frame-offer">
         <h2 class="text-lg font-medium mb-1">Repeated page text</h2>
@@ -119,8 +117,7 @@
     <%# Navigation and footer from the imported site's pages. Replace is
         recommended when the target layout is missing, empty, or still Roe's
         shipped default; otherwise save alongside as *.imported.md so the
-        active layout stays untouched. Skip is never the default.
-        COPY: navigation and footer offers %>
+        active layout stays untouched. Skip is never the default. %>
     <% if @nav.present? %>
       <%
         nav_place = @nav.place.to_s == "sidebar" ? "sidebar" : "header"
@@ -147,10 +144,15 @@
           <% end %>
           <% if @nav.links.size > 12 %><li>…</li><% end %>
         </ul>
-        <div class="flex items-center gap-4 text-sm mb-3">
+        <div class="flex flex-wrap items-center gap-4 text-sm mb-3">
           <span class="text-gray-500">Layout:</span>
           <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "header", nav_place == "header" %> Header</label>
           <label class="flex items-center gap-1"><%= radio_button_tag :nav_target, "sidebar", nav_place == "sidebar" %> Sidebar</label>
+          <span class="flex items-center gap-3 ml-2 pl-4 border-l border-gray-200<%= ' hidden' unless nav_place == 'sidebar' %>" data-nav-side-wrap>
+            <span class="text-gray-500">Side:</span>
+            <label class="flex items-center gap-1"><%= radio_button_tag :nav_side, "left", (@nav.side || "left") != "right" %> Left</label>
+            <label class="flex items-center gap-1"><%= radio_button_tag :nav_side, "right", @nav.side == "right" %> Right</label>
+          </span>
         </div>
         <div class="space-y-1.5 text-sm">
           <label class="flex items-center gap-2">
@@ -206,6 +208,158 @@
             This will replace <code>footer.md</code>. Any existing content is backed up to <code>footer.replaced.md</code> in Layouts first.
           <% end %>
         </p>
+      </div>
+    <% end %>
+
+    <% if @theme.present? %>
+      <div class="bg-white shadow p-6 mb-6" data-test="theme-offer">
+        <h2 class="text-lg font-medium mb-1">Starter theme</h2>
+        <p class="text-sm text-gray-500 mb-3">
+          Roe found colors, fonts, or sizes in the imported CSS (<%= @theme.sources.first(3).map { |s| content_tag(:code, s) }.join(", ").html_safe %>).
+          It can create a starter theme based on Roe's Default theme with these values filled in.
+        </p>
+
+        <%# The site's colours, and which theme variable each goes to. Every
+            variable lists every colour, preset to what Roe detected (or
+            Roe's default), so one colour can fill several variables.
+            FilesImporter::ThemeExtractor::Theme#with_colors applies the
+            choices. %>
+        <% if @theme.palette.present? %>
+          <% normalize = ->(c) { FilesImporter::ThemeExtractor.normalize_color(c) } %>
+          <% variables = FilesImporter::ThemeWriter.color_variables %>
+          <% detected, others = variables.keys.partition { |var| @theme.tokens[var].present? } %>
+          <div class="mb-4" data-controller="theme-colors" data-test="theme-colors">
+            <div class="text-xs uppercase text-gray-400 mb-1.5">Colors found</div>
+            <div class="flex flex-wrap gap-2 mb-3" data-test="theme-palette">
+              <% @theme.palette.each do |entry| %>
+                <% swatch = capture do %>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-mono border border-gray-200 px-2 py-1 rounded-xs bg-gray-50" data-test="palette-color">
+                    <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-xs shrink-0" style="background-color: <%= entry[:color] %>;"></span>
+                    <span class="text-gray-600"><%= entry[:color] %></span>
+                    <span class="text-gray-400">×<%= entry[:uses] %></span>
+                  </span>
+                <% end %>
+                <% if entry[:where].any? %>
+                  <%= render layout: "shared/hover_tip", locals: { title: "Used in", items: entry[:where] } do %><%= swatch %><% end %>
+                <% else %>
+                  <%= swatch %>
+                <% end %>
+              <% end %>
+            </div>
+
+            <div class="space-y-1">
+              <% detected.each do |var| %>
+                <%= render "theme_color_row", var: var, default: variables[var], palette: @theme.palette,
+                      current: (normalize.call(@theme.tokens[var]) if @theme.tokens[var].present?) %>
+              <% end %>
+            </div>
+            <% if others.any? %>
+              <details class="mt-2">
+                <summary class="text-xs text-gray-500 cursor-pointer">More color variables (<%= others.size %>)</summary>
+                <div class="space-y-1 mt-1.5">
+                  <% others.each do |var| %>
+                    <%= render "theme_color_row", var: var, default: variables[var], palette: @theme.palette, current: nil %>
+                  <% end %>
+                </div>
+              </details>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if @theme.font_tokens.any? || @theme.size_tokens.any? %>
+          <div class="mb-4 text-xs font-mono text-gray-600 space-y-1">
+            <% @theme.font_tokens.each do |var, val| %>
+              <div><span class="text-gray-400"><%= var.delete_prefix("--") %>:</span> <%= val.truncate(70) %></div>
+            <% end %>
+            <% @theme.size_tokens.each do |var, val| %>
+              <div><span class="text-gray-400"><%= var.delete_prefix("--") %>:</span> <%= val %></div>
+            <% end %>
+            <% if @theme.dark_tokens.any? %>
+              <div class="text-gray-400">Plus <%= pluralize(@theme.dark_tokens.size, "dark-mode override") %>.</div>
+            <% end %>
+          </div>
+        <% end %>
+
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :theme_action, "create", true %>
+            <span>Create starter theme in Themes (keep current theme active)</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :theme_action, "activate", false %>
+            <span>Create starter theme and make it active</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <%= radio_button_tag :theme_action, "skip", false %>
+            <span>Skip (don't create a theme)</span>
+          </label>
+        </div>
+      </div>
+    <% end %>
+
+    <%# Fonts: files go to site/system/assets/fonts and into fonts.yml (or
+        fonts.imported.yml when fonts.yml already names fonts and the reviewer
+        keeps it); hosted fonts go into Custom Code. FilesImporter::FontWriter. %>
+    <% if @fonts.present? %>
+      <div class="bg-white shadow p-6 mb-6" data-test="fonts-offer">
+        <h2 class="text-lg font-medium mb-1">Fonts</h2>
+        <label class="flex items-center gap-2 text-sm mb-3">
+          <%= hidden_field_tag :import_fonts, "0", id: nil %>
+          <%= check_box_tag :import_fonts, "1", true %>
+          Import the fonts
+        </label>
+
+        <% if @fonts.families.any? %>
+          <p class="text-sm text-gray-500 mb-2">
+            <%= pluralize(@fonts.files.size, "font file") %> to copy into <code>site/system/assets/fonts/</code>. Files already there are skipped.
+          </p>
+          <ul class="text-xs font-mono text-gray-600 space-y-1 mb-3 ml-4">
+            <% @fonts.families.each do |family, entry| %>
+              <li data-test="font-family">
+                <span class="text-gray-900"><%= family %></span>
+                <span class="text-gray-400">· <%= entry[:role] ? "#{entry[:role]} font" : "custom" %> · <%= entry[:variants].keys.map { |v| v.tr("_", " ") }.join(", ") %></span>
+              </li>
+            <% end %>
+          </ul>
+          <% if @fonts.missing.any? %>
+            <p class="text-xs text-amber-800 mb-3">
+              The old CSS names <%= pluralize(@fonts.missing.size, "font file") %> that aren't in the upload: <%= @fonts.missing.first(5).join(", ") %>.
+            </p>
+          <% end %>
+
+          <% if @fonts_in_use %>
+            <p class="text-sm text-gray-700 mb-1.5">Do you want to replace your current fonts configuration with the imported one or save the imported config locally to reference?</p>
+            <div class="space-y-1.5 text-sm mb-3 ml-4" data-test="fonts-config-choice">
+              <label class="flex items-center gap-2">
+                <%= radio_button_tag :fonts_config, "imported", true %>
+                <span>Save it as <code>fonts.imported.yml</code> to copy from, and keep my fonts</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <%= radio_button_tag :fonts_config, "replace", false %>
+                <span>Replace <code>fonts.yml</code> (your current one is kept as <code>fonts.replaced.yml</code>)</span>
+              </label>
+            </div>
+          <% else %>
+            <p class="text-sm text-gray-500 mb-3">They're added to <%= link_to "Settings → Fonts", admin_edit_fonts_config_path, class: "text-blue-700 underline" %>, for the starter theme, or for the default theme if you don't make one.</p>
+          <% end %>
+        <% end %>
+
+        <% if @fonts.links.any? %>
+          <label class="flex items-center gap-2 text-sm">
+            <%= hidden_field_tag :font_links, "0", id: nil %>
+            <%= check_box_tag :font_links, "1", true %>
+            Add the hosted fonts to <%= link_to "Custom Code", admin_edit_custom_code_config_path, class: "text-blue-700 underline" %>
+          </label>
+          <ul class="text-xs font-mono text-gray-500 space-y-0.5 mt-1 ml-6 break-all">
+            <% @fonts.links.each do |url| %><li><%= url %></li><% end %>
+          </ul>
+          <p class="text-xs text-gray-500 mt-1 ml-6">
+            The starter theme uses these fonts by name.
+            <% if @fonts.typekit? %>
+              Adobe Fonts only serves a kit to the addresses listed in it, so add this site's address to the kit at fonts.adobe.com.
+            <% end %>
+          </p>
+        <% end %>
       </div>
     <% end %>
 

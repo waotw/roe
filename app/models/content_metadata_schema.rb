@@ -97,23 +97,17 @@ module ContentMetadataSchema
   # how you turn it on. Defaulting to the current behaviour would make the click
   # do nothing.
   def self.sidebar_field(resource_type)
+    named = Sidebar.names
+    fields = {}
+
     # Always defined, so a value already in a file renders as the checkbox it
     # is. Only *offered* in the Add Field menu when there's a sidebar to talk
     # about — a field that can't do anything shouldn't be on the menu, but a
     # value someone already set shouldn't degrade into a custom text field
     # because they later deleted their sidebar.
-    unless Sidebar.exists?
-      return {
-        "show_sidebar" => {
-          type: :checkbox, label: "show_sidebar", available: false,
-          hint: "This site has no sidebar (site/layout/sidebar.md), so this setting does nothing."
-        }
-      }
-    end
-
-    covered = Sidebar.covers?(resource_type)
-    {
-      "show_sidebar" => {
+    if Sidebar.exists?
+      covered = Sidebar.covers?(resource_type)
+      fields["show_sidebar"] = {
         type: :checkbox,
         label: "show_sidebar",
         default: covered ? "false" : "true",
@@ -125,7 +119,23 @@ module ContentMetadataSchema
           "The sidebar already shows here. Untick to hide it on this #{resource_type}." :
           "The sidebar doesn't show here. Tick to show it on this #{resource_type}."
       }
-    }
+    else
+      fields["show_sidebar"] = {
+        type: :checkbox, label: "show_sidebar", available: false,
+        hint: "This site has no sidebar (site/layout/sidebar.md), so this setting does nothing."
+      }
+    end
+
+    if named.any?
+      fields["sidebar"] = {
+        type: :select,
+        label: "sidebar",
+        options: named,
+        hint: "Use a named sidebar (site/layout/sidebar-<name>.md) instead of the default sidebar."
+      }
+    end
+
+    fields
   end
 
   def self.post_fields(metadata_hash)
@@ -154,7 +164,7 @@ module ContentMetadataSchema
       "audience" => {
         type: :select,
         label: "audience",
-        options: [ "everyone", "paid" ],
+        options: [ "everyone", "paid", "lifetime" ],
         hint: "Who should see/receive this post?",
         required: SiteFeature.memberships_enabled?
       },
@@ -166,7 +176,8 @@ module ContentMetadataSchema
         required: SiteFeature.newsletters_enabled?
       },
 
-      # Media fields — required flag comes from Post::POST_TYPES for the current type
+      # Media & link fields — required flag comes from Post::POST_TYPES for the current type
+      "link" => { type: :text, label: "link", hint: "External URL this post links to (e.g., https://example.com)", required: required_for_type.call("link") },
       "audio" => { type: :text, label: "audio", hint: "Example: /media/audio/audio-file.mp3", required: required_for_type.call("audio") },
       "video" => { type: :text, label: "video", hint: "Example: /media/video/video-file.mp4, or a YouTube link", required: required_for_type.call("video") },
       # Editable either way: with auto duration on, Roe replaces it on save
@@ -330,7 +341,7 @@ module ContentMetadataSchema
       "audience" => {
         type: :select,
         label: "audience",
-        options: [ "everyone", "paid" ],
+        options: [ "everyone", "paid", "lifetime" ],
         default: "everyone",
         hint: "Who should see this page? Public unless set to paid."
       },

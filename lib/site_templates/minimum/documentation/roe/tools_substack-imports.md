@@ -246,3 +246,16 @@ Running the import again is safe:
 - The live fetch step is skipped for posts that already exist in the database
 
 This means you can run the import multiple times without creating duplicates. It's useful for picking up new posts published since your last import.
+
+---
+
+## Transferring Paid Subscriptions (Stripe Transfer)
+
+If you imported paid Substack subscribers and connect the **same Stripe account** to Roe, you can move recurring subscribers off Substack without asking them to re-enter their payment details.
+
+Go to [Admin → Members](/admin/members) and click **`STRIPE TRANSFER`** (`/admin/members/stripe_transfer`):
+
+1. **Audit:** Roe scans your Stripe account and matches active Substack subscriptions to your imported Roe members, showing how many are ready to migrate, already linked, canceling, or missing a Roe member record.
+2. **Step 1 — Link Subscriptions:** Links Stripe customer and subscription IDs onto your Roe member records without changing billing.
+3. **Step 2 — Test Migration (1 member):** Migrates a single subscription so you can verify the new Roe-managed Stripe subscription (created with a `trial_end` matching their current Substack billing period so they are never double-charged) and verify the old Substack subscription is canceled.
+4. **Step 3 — Migrate All Off Substack:** Moves the remaining matched subscribers onto your Roe Stripe prices seamlessly, preserving each subscriber's next billing date.

@@ -53,8 +53,8 @@ module PostsHelper
   private
 
   def should_truncate_content?(item)
-    return false unless item.audience == "paid"
-    return false if current_member&.paid? && current_member&.active?
+    return false unless HasAudience::RESTRICTED_AUDIENCES.include?(item.audience)
+    return false if current_member&.can_access?(item)
     return false if authenticated? # Admins can see everything
 
     true

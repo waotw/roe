@@ -101,8 +101,8 @@
     <nav class="bg-white border-b border-gray-200 min-w-185.5">
       <div class="px-8">
         <div class="flex justify-between items-center h-13">
-          <!-- Left: Roe Title + env badge so dev and prod are visually distinct -->
-          <div class="shrink-0 flex items-center gap-2">
+          <!-- Left: Roe Title + env bookmark tab so dev and prod are visually distinct -->
+          <div class="shrink-0 flex items-center gap-2 h-full">
             <%= icon_svg("roe-icon", class: "w-7 h-auto") %>
             <%= link_to "Roe", admin_root_path, class: "text-xl font-semibold font-serif text-gray-900" %>
             <% env_classes = case Rails.env
@@ -119,11 +119,32 @@
             <%
               site_title = SiteConfig.get("title").to_s.strip.presence rescue nil
             %>
-            <span class="text-xs px-2 py-0.5 rounded-xs uppercase font-mono border <%= env_classes %>" title="Rails.env: <%= Rails.env %>">
+            <span class="self-start inline-flex items-end h-[37px] leading-4 text-xs px-2.5 pb-0.5 rounded-b-xs uppercase font-mono border border-t-0 <%= env_classes %> select-none" title="Rails.env: <%= Rails.env %>">
               <%= env_label %>: <%= site_title %>
             </span>
             <%= link_to "View site", root_path, target: "_blank", rel: "noopener",
-                  class: "text-xs px-2 py-0.5 rounded-xs uppercase font-mono border bg-blue-100 text-blue-800 border-blue-300 text-nowrap" %>
+                  class: "inline-flex items-center leading-4 text-xs px-1.5 py-0.5 rounded-xs uppercase font-mono border bg-blue-100 hover:bg-blue-200 text-blue-800 border-blue-300 text-nowrap" %>
+            <% if content_for?(:admin_nav) && Rails.env.development? %>
+              <%
+                nav_live_cfg   = SiteSync::Exchange.can_call_peer?
+                nav_static_cfg = SiteConfig.current("site")&.static_generation_enabled &&
+                                 StaticSiteSyncConfig.current.configured? &&
+                                 !StaticSiteSyncConfig.current.protocol_zip?
+                nav_placeholder_label = if nav_live_cfg
+                                          "Sync live"
+                                        elsif nav_static_cfg
+                                          "Push site"
+                                        end
+              %>
+              <turbo-frame id="site-sync-nav-action" src="<%= admin_site_sync_nav_action_path %>" loading="eager" class="inline-flex items-center">
+                <% if nav_placeholder_label %>
+                  <span class="inline-flex items-center leading-4 text-xs px-1.5 py-0.5 rounded-xs uppercase font-mono border bg-gray-100 text-gray-400 border-gray-200 text-nowrap select-none"
+                        title="Checking sync status…">
+                    <%= nav_placeholder_label %>
+                  </span>
+                <% end %>
+              </turbo-frame>
+            <% end %>
           </div>
           <!-- Right: Settings, Updates & Logout -->
           <% if content_for?(:admin_nav) %>
@@ -176,7 +197,6 @@
                 <%= link_to "Account", admin_account_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" %>
               </div>
             </div>
-            <a href="/documentation/roe" class="text-sm font-medium text-gray-500 hover:text-gray-900">Docs</a>
             <%= button_to "Logout", session_path, method: :delete, class: "text-sm font-medium text-gray-500 hover:text-gray-900", form: { style: "display: inline;" } %>
           </div>
         </div>
@@ -220,6 +240,7 @@
                 <%= link_to "Developer Tools", admin_development_dependencies_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" %>
               </div>
             </div>
+            <a href="https://go-roe.com/documentation/roe" target="_blank" rel="noopener" class="text-sm font-medium text-gray-500 hover:text-gray-900">Docs</a>
           </div>
           <% end %>
         </div>

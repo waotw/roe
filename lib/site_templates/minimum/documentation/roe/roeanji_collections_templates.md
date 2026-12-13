@@ -33,7 +33,10 @@ The `list` template looks like the feed on most blogs and newsletters. Each item
 
 - `title`
 - `subtitle` — on by default; `show_subtitle: false` to hide it
-- `date` — on by default; `show_date: false` to hide it
+- `player` — off by default; `show_player: true` shows a bare audio or video player inline for posts that have one
+- `excerpt` — off by default; `show_excerpt: true` to show it (add `read_more: show notes »` to link to the post page below the excerpt)
+- `content` — off by default; `show_content: true` renders the full post body inline for items without an `excerpt`
+- `date` — on by default; `show_date: false` to hide it (hidden on `link` posts unless `show_link_dates: true`)
 - `author` — off by default; `show_author: true` to show it
 
 `author` is off by default because most sites have a single author, so repeating the name under every item just adds noise. `list` never shows an image — for an image feed, use `full`.
@@ -43,7 +46,7 @@ The `list` template looks like the feed on most blogs and newsletters. Each item
 The `compact` template gives you a tighter, cleaner list. Each item shows:
 
 - `title`
-- `date`
+- `date` — on by default (hidden on `link` posts unless `show_link_dates: true`)
 - `author` — off by default; `show_author: true` to show it
 
 Reach for `compact` when you want a short, dated list of posts.
@@ -55,8 +58,10 @@ The `full` template adds an image and an excerpt to the feed. Each item shows:
 - `image` — whenever the item has one
 - `title`
 - `subtitle` — on by default; `show_subtitle: false` to hide it
-- `excerpt` — whenever the item has one
-- `date` — on by default; `show_date: false` to hide it
+- `player` — off by default; `show_player: true` shows a bare audio or video player inline for posts that have one
+- `excerpt` — on by default; `show_excerpt: false` to hide it (add `read_more: Read more »` to link to the post page below the excerpt)
+- `content` — off by default; `show_content: true` renders the full post body inline for items without an `excerpt`
+- `date` — on by default; `show_date: false` to hide it (hidden on `link` posts unless `show_link_dates: true`)
 - `author` — off by default; `show_author: true` to show it
 
 ## When to use the `links` template
@@ -67,6 +72,32 @@ The `links` template is a plain list of links — to pages on your site or anywh
 - `subtitle`, when the item has one
 
 A common use: tag a set of posts with `tags: links`, then point a `links` Collection at that tag to show only those. That way you can keep "link posts" out of your main feed and gather them here instead.
+
+## Custom item layouts
+
+For `list`, `full`, and `links` collections, you can control the exact parts and order by adding `[part]` lines right inside the `collection` block — the same syntax used in Content Layouts:
+
+````markdown
+```collection
+source: posts
+limit: 10
+read_more: show notes »
+
+[title]
+[date] • [author]
+[player]
+[excerpt]
+[content]
+[read_more]
+```
+````
+
+Available parts: `[title]`, `[number]` (`episode_number` or `track_number`), `[episode]` (`episode_number` only), `[track]` (`track_number` only), `[subtitle]`, `[date]`, `[author]`, `[player]`, `[excerpt]`, `[content]`, `[read_more]`, and `[image]`.
+
+- Writing a part in the layout turns it on in that exact spot — you don't need `show_player: true` or `show_excerpt: true` alongside it.
+- Put two parts on the same line with any separator (like `[author] · [date]`); if one side is blank, the separator is dropped automatically.
+- Wrap a part with outer brackets to attach conditional text that only appears when the part exists — for example `[EP: [episode]] [title] [date]` prints `EP: 09` on podcast episodes and nothing on regular articles.
+- When both `[excerpt]` and `[content]` appear, items with an `excerpt` show the excerpt (and `[read_more]`), while items without an `excerpt` show their full body inline.
 
 ## What are the special templates?
 

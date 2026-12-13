@@ -161,7 +161,7 @@ The short version: `audio` is the track/mp3, `release` picks which release it be
 
 ## Showing a release on your site
 
-Add `release: summer-release` to a page. It uses the `music-page` [content layout](/documentation/roe/layouts#content-layouts): the cover, release name, artist and release date, subscribe links if the release has a feed, a player and the tracks in running order, then your writing. More here: [Release and Podcast Pages](/documentation/roe/pages#release-and-podcast-pages)
+Add `release: summer-release` to a page. It uses the `music-page` [content layout](/documentation/roe/layouts#content-layouts): the cover, release name, artist and release date, feed links (`[feed links]`) if the release has a feed, a player and the tracks in running order, then your writing. More here: [Release and Podcast Pages](/documentation/roe/pages#release-and-podcast-pages)
 
 Each track's own page has a player too, with ⏮ ⏭ to the tracks either side. `[playlist]` in the `music` layout lists the whole release, folded.
 

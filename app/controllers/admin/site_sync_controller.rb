@@ -12,6 +12,11 @@ class Admin::SiteSyncController < Admin::BaseController
     render partial: "admin/site_sync/nav_dot", locals: { conclusion: conclusion }, layout: false
   end
 
+  def nav_action
+    action = Rails.env.development? ? build_nav_sync_action : nil
+    render partial: "admin/site_sync/nav_action", locals: { action: action }, layout: false
+  end
+
   def index
     @status             = SiteSync::Checker.status
     @local_backups      = SiteSync::BackupManager.list
@@ -31,6 +36,7 @@ class Admin::SiteSyncController < Admin::BaseController
     # enqueue a background ping if the cached value is older than
     # the threshold; the current request just gets whatever's
     # already cached, so the page doesn't block on the HTTP call.
+    @live_sync_enabled     = SiteSync::Exchange.live_sync_enabled?
     @peer_state            = SiteSync::Exchange.refresh_if_stale
     @peer_drift            = SiteSync::Exchange.peer_has_drift?
     @peer_call_configured  = SiteSync::Exchange.can_call_peer?
@@ -92,6 +98,7 @@ class Admin::SiteSyncController < Admin::BaseController
       manifest = StaticSiteSync::PushManifest.new
       @static_site_sync_manifest = manifest
       @static_site_sync_diff = manifest.diff if @static_site_sync_config.configured?
+      @static_site_size_check = compute_static_site_size_check
     end
   end
 
@@ -645,6 +652,20 @@ class Admin::SiteSyncController < Admin::BaseController
   # debounce) to see fresh peer state. Synchronous so the user gets
   # an immediate result, with a brief HTTP timeout to keep the
   # request from hanging if the peer is unreachable.
+  def toggle_live_sync
+    return redirect_to admin_site_sync_path if Rails.env.production?
+
+    enabled = ActiveModel::Type::Boolean.new.cast(params[:enabled]) == true
+    site_file = SiteConfig::SITE_FILE
+    data = File.exist?(site_file) ? (SiteFile.read_yaml(site_file) || {}) : {}
+    data["live_sync_enabled"] = enabled
+    File.write(site_file, data.to_yaml.sub(/\A---\n/, ""))
+    ContentSync.sync_file(site_file)
+
+    msg = enabled ? "Live Site Sync enabled." : "Live Site Sync disabled — Roe will no longer check for a live server."
+    redirect_to admin_site_sync_path, notice: msg
+  end
+
   def refresh_exchange
     if !SiteSync::Exchange.can_call_peer?
       flash[:alert] = "This side doesn't initiate exchanges (no peer URL configured)."
@@ -701,6 +722,8 @@ class Admin::SiteSyncController < Admin::BaseController
   #            (nil unless that's the case; [] when they couldn't be listed)
   #   count:   files to sync, as the panel lists them
   def live_sync_overview
+    return { state: :disabled, count: 0 } unless @live_sync_enabled
+    return { state: :not_deployed, count: 0 } unless @peer_call_configured
     return { state: :error, count: 0 } if @status[:state] == :error
 
     local = @status[:state] == :local_drift ? @status[:local] : nil
@@ -755,5 +778,74 @@ class Admin::SiteSyncController < Admin::BaseController
       { state: :running, kind: kind, started_at: Time.current },
       expires_in: SiteSyncTransferJob::STATUS_TTL
     )
+  end
+
+  # Quick-action pill for the local admin nav bar. Prefers whichever sync flow
+  # has pending changes; falls back to Live Sync when both are configured and
+  # clean, or Static Push when only static hosting is configured.
+  def build_nav_sync_action
+    live_configured = SiteSync::Exchange.can_call_peer?
+    static_config   = SiteConfig.current("site")&.static_generation_enabled ? StaticSiteSyncConfig.current : nil
+    static_pushable = static_config&.configured? && !static_config.protocol_zip?
+
+    return nil unless live_configured || static_pushable
+
+    live_pending = false
+    if live_configured
+      conclusion = SiteSync::Conclusion.current
+      live_pending = conclusion.configured && !conclusion.in_sync? && !conclusion.undecided?
+    end
+
+    static_count = 0
+    static_pending = false
+    if static_pushable
+      manifest = StaticSiteSync::PushManifest.new
+      diff = manifest.diff
+      static_count = diff.count
+      static_pending = manifest.empty? || static_count.positive?
+    end
+
+    if live_configured && (live_pending || !static_pending)
+      {
+        label: "Sync Live",
+        path: admin_sync_site_path,
+        pending: live_pending,
+        title: live_pending ? "Sync local changes with your live site" : "Already in sync with live"
+      }
+    else
+      label = static_count.positive? ? "Push Site (#{static_count})" : "Push Site"
+      {
+        label: label,
+        path: admin_push_static_site_path,
+        pending: static_pending,
+        title: static_pending ? "Push changed static files to your host" : "Static site is up to date"
+      }
+    end
+  end
+
+  def compute_static_site_size_check
+    root = Pathname.new(RoeSitePaths::STATIC_SITE_PATH)
+    return nil unless root.exist?
+
+    max_file_bytes = 100 * 1024 * 1024
+    default_quota  = 5 * 1024 * 1024 * 1024
+    total_bytes    = 0
+    oversized      = []
+
+    Dir.glob(root.join("**", "*")).each do |f|
+      next unless File.file?(f)
+      size = File.size(f)
+      total_bytes += size
+      oversized << { path: Pathname.new(f).relative_path_from(root).to_s, size: size } if size > max_file_bytes
+    end
+
+    {
+      total_bytes: total_bytes,
+      quota_bytes: default_quota,
+      max_file_bytes: max_file_bytes,
+      oversized: oversized,
+      over_quota: total_bytes > default_quota,
+      near_quota: total_bytes >= (default_quota * 0.85)
+    }
   end
 end

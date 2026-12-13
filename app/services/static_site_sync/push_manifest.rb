@@ -41,6 +41,8 @@ module StaticSiteSync
 
     # Scan static_site/ → { "relative/path" => "sha256" }. Files only;
     # symlinks skipped (rare in SSG output, but avoid following any).
+    # Hashes are cached by (path, mtime, nsec, size) so unchanged files
+    # don't pay a full disk read + SHA256 on every Site Sync or nav load.
     def current_files
       return {} unless @root.directory?
       result = {}
@@ -49,9 +51,17 @@ module StaticSiteSync
         basename = File.basename(path)
         next if EXCLUDED_BASENAMES.include?(basename)
         rel = Pathname.new(path).relative_path_from(@root).to_s
-        result[rel] = Digest::SHA256.file(path).hexdigest
+        result[rel] = cached_file_sha256(path)
       end
       result
+    end
+
+    def cached_file_sha256(path)
+      stat = File.stat(path)
+      cache_key = [ "static_push_sha256", path, stat.mtime.to_i, stat.mtime.nsec, stat.size ]
+      Rails.cache.fetch(cache_key, expires_in: 12.hours) do
+        Digest::SHA256.file(path).hexdigest
+      end
     end
 
     # Compare current disk state against the recorded manifest. Returns

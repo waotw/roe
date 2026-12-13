@@ -136,7 +136,8 @@ class Admin::FileImportsController < Admin::BaseController
       end
       if links.any?
         mode = nav_action.to_sym
-        FilesImporter::NavWriter.write(links, target: params[:nav_target], mode: mode)
+        side = params[:nav_side].to_s == "right" ? "right" : "left"
+        FilesImporter::NavWriter.write(links, target: params[:nav_target], mode: mode, side: side)
         if mode == :imported
           imported_layouts << "#{params[:nav_target]}.imported.md"
           nav_note = " Saved #{helpers.pluralize(links.size, 'nav link')} to #{params[:nav_target]}.imported.md in Layouts."
@@ -156,6 +157,31 @@ class Admin::FileImportsController < Admin::BaseController
       end
     end
 
+    imported_theme = nil
+    extracted_theme = FilesImporter::ThemeExtractor.extract(dir)
+    if %w[create activate].include?(params[:theme_action]) && extracted_theme
+      colors = params[:theme_colors].is_a?(ActionController::Parameters) ? params[:theme_colors].permit(*FilesImporter::ThemeWriter.color_variables.keys) : {}
+      extracted_theme = extracted_theme.with_colors(colors.to_h)
+      activate = params[:theme_action] == "activate"
+      imported_theme = FilesImporter::ThemeWriter.write(
+        extracted_theme,
+        name: params[:source_name].presence || "imported",
+        activate: activate
+      )
+      if imported_theme
+        nav_note += activate ? " Created and activated starter theme #{imported_theme}." : " Saved starter theme #{imported_theme} in Themes."
+      end
+    end
+
+    fonts_written = nil
+    if params[:import_fonts] == "1" && (fonts = FilesImporter::FontExtractor.extract(dir, theme: extracted_theme))
+      fonts_written = FilesImporter::FontWriter.write(
+        fonts, config: params[:fonts_config], links: params[:font_links] == "1",
+        theme: imported_theme&.delete_suffix(".css")
+      )
+      nav_note += fonts_note(fonts_written)
+    end
+
     FileUtils.rm_rf(dir)
 
     fetching = params[:fetch_remote_media] == "1"
@@ -169,7 +195,9 @@ class Admin::FileImportsController < Admin::BaseController
         "warnings" => result.warnings, "skipped_files" => result.skipped_files.first(500),
         "remote_media" => remote.values.sum, "remote_fetching" => fetching,
         "missing_media" => result.missing_media.first(500), "notes" => result.notes,
-        "imported_layouts" => imported_layouts
+        "imported_layouts" => imported_layouts, "imported_theme" => imported_theme,
+        "imported_fonts" => fonts_written&.copied.to_a,
+        "imported_fonts_config" => (fonts_written&.config_file if fonts_written&.config_file == FilesImporter::FontWriter::IMPORTED_CONFIG)
       }.merge(Import.address_stats(result.links_rewritten, result.old_addresses))
     )
     LinkCheck.request("import")
@@ -186,21 +214,79 @@ class Admin::FileImportsController < Admin::BaseController
     import = Import.where(source_type: "files").find(params[:id])
     deleted = import.delete_draft_content!
     removed_layouts = delete_imported_layouts(import)
+    removed_theme = delete_imported_theme(import)
+    removed_fonts = delete_imported_fonts(import)
     kept = import.ref_published_count
-    layouts_note = removed_layouts.positive? ? " and #{helpers.pluralize(removed_layouts, 'imported layout')}" : ""
+    extras = []
+    extras << helpers.pluralize(removed_layouts, "imported layout") if removed_layouts.positive?
+    extras << "starter theme" if removed_theme
+    extras << helpers.pluralize(removed_fonts, "font file") if removed_fonts.positive?
+    extras_note = extras.any? ? " and #{extras.join(' and ')}" : ""
 
     if kept.zero?
       import.destroy
-      notice = "Deleted import ##{import.id} (#{helpers.pluralize(deleted, 'draft')}#{layouts_note})."
+      notice = "Deleted import ##{import.id} (#{helpers.pluralize(deleted, 'draft')}#{extras_note})."
     else
       import.update!(status: :rolled_back)
-      notice = "Deleted #{helpers.pluralize(deleted, 'draft')}#{layouts_note}. " \
+      notice = "Deleted #{helpers.pluralize(deleted, 'draft')}#{extras_note}. " \
                "Kept #{helpers.pluralize(kept, 'published item')} — delete those manually from Posts/Pages."
     end
     redirect_to admin_file_imports_path, notice: notice
   end
 
   private
+
+  def fonts_note(written)
+    parts = []
+    if written.copied.any? || written.reused.any?
+      files = " Copied #{helpers.pluralize(written.copied.size, 'font file')}"
+      files += " (#{written.reused.size} already there)" if written.reused.any?
+      files += case written.config_file
+      when FilesImporter::FontWriter::IMPORTED_CONFIG then " and saved their settings as fonts.imported.yml."
+      when nil then "."
+      else written.backup_file ? " and replaced fonts.yml (the previous file is fonts.replaced.yml)." : " and added them to fonts.yml."
+      end
+      parts << files
+    end
+    parts << " Added #{helpers.pluralize(written.links_added.size, 'hosted font')} to Custom Code." if written.links_added.any?
+    parts.join
+  end
+
+  # The font files an import copied in, unless fonts.yml uses them now, and
+  # the fonts.imported.yml it saved. fonts.yml and Custom Code are left alone:
+  # they may have been edited since.
+  def delete_imported_fonts(import)
+    config = import.stats&.dig("imported_fonts_config")
+    if config == FilesImporter::FontWriter::IMPORTED_CONFIG
+      path = File.join(SiteConfig::SITE_PATH, config)
+      File.delete(path) if File.exist?(path)
+    end
+
+    in_use = File.exist?(SiteConfig::FONTS_FILE) ? File.read(SiteConfig::FONTS_FILE) : ""
+    dir = FilesImporter::FontWriter.fonts_dir
+    listed = File.directory?(dir) ? Dir.children(dir) : []
+    Array(import.stats&.dig("imported_fonts")).count do |name|
+      file = listed.find { |f| f == name }
+      next false unless file && !in_use.include?(file)
+
+      File.delete(File.join(dir, file))
+      true
+    end
+  end
+
+  def delete_imported_theme(import)
+    filename = import.stats&.dig("imported_theme")
+    return false if filename.blank? || filename.include?("/") || !filename.end_with?(".css")
+
+    active = SiteConfig.get("theme.active").to_s
+    return false if filename.delete_suffix(".css") == active
+
+    path = File.join(RoeSitePaths::SITE_PATH, "theme", filename)
+    return false unless File.exist?(path)
+
+    File.delete(path)
+    true
+  end
 
   def delete_imported_layouts(import)
     Array(import.stats&.dig("imported_layouts")).count do |filename|
@@ -229,6 +315,9 @@ class Admin::FileImportsController < Admin::BaseController
     @pages  = docs.select { |d| d.kind == :page }
     @nav    = FilesImporter::NavExtractor.extract(dir)
     @footer = FilesImporter::FooterExtractor.extract(dir)
+    @theme  = FilesImporter::ThemeExtractor.extract(dir)
+    @fonts  = FilesImporter::FontExtractor.extract(dir, theme: @theme)
+    @fonts_in_use = FilesImporter::FontWriter.config_in_use?
     # Media in files skipped by default isn't counted; the notice after the
     # import gives the real numbers.
     defaults = @review.overrides({}, {})

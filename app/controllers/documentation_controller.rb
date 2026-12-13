@@ -15,6 +15,7 @@ class DocumentationController < ApplicationController
   # active theme already styles — no separate styling surface to
   # keep in sync with the theme.
   def index
+    @source = "documentation"
     @docs_html = Page.new(content: index_markdown).to_html
   end
 
@@ -24,6 +25,7 @@ class DocumentationController < ApplicationController
   # roe scope root even though the user's own /documentation-all page ships
   # only on this site. Reuses the index view.
   def roe_index
+    @source = "documentation"
     @docs_html = Page.new(content: roe_index_markdown).to_html
     render :index
   end

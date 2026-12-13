@@ -149,3 +149,6 @@
     <%= render_content_layout(@page) %>
   </div>
 </article>
+<% if @reference_page.slug == "text" %>
+  <%= render "admin/theme_reference/footnote_tooltips" %>
+<% end %>

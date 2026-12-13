@@ -1,0 +1,210 @@
+<div class="px-4 sm:px-0 font-mono">
+  <div class="sm:flex sm:items-center sm:justify-between">
+    <div class="font-sans">
+      <h1 class="text-3xl font-bold text-gray-900">Stripe Subscription Transfer</h1>
+      <p class="mt-2 text-sm text-gray-700">
+        Link or migrate existing paid Stripe subscriptions (such as Substack subscribers on your Stripe account) into Roe without making readers re-enter their cards.
+      </p>
+    </div>
+    <div class="mt-4 sm:mt-0 flex gap-2">
+      <%= link_to "← Back to Members", admin_members_path,
+          class: "inline-flex items-center uppercase text-sm px-2 py-1.5 border border-gray-800 bg-gray-100 hover:bg-gray-300 font-mono rounded-xs text-nowrap" %>
+    </div>
+  </div>
+
+  <% if @audit.error.present? %>
+    <div class="mt-6 border-l-4 border-red-500 bg-red-50 p-4 font-sans text-sm text-red-900">
+      <p><strong>Could not audit Stripe:</strong> <%= @audit.error %></p>
+    </div>
+  <% else %>
+    <div class="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div class="bg-white border border-gray-300 p-4 rounded-xs flex flex-col justify-between">
+        <div class="text-xs uppercase text-gray-500 flex items-start justify-between gap-1">
+          <span>Ready to Transfer</span>
+          <%= render "shared/help_tooltip",
+              title: "Ready to Transfer",
+              text: "Active recurring Stripe subscriptions matched by email to a Roe member that haven't been moved onto a clean Roe subscription yet." %>
+        </div>
+        <div class="mt-3 text-2xl font-bold text-blue-700"><%= @audit.ready_to_migrate.size %></div>
+      </div>
+
+      <div class="bg-white border border-gray-300 p-4 rounded-xs flex flex-col justify-between">
+        <div class="text-xs uppercase text-gray-500 flex items-start justify-between gap-1">
+          <span>Already Linked</span>
+          <%= render "shared/help_tooltip",
+              title: "Already Linked",
+              text: "Active subscriptions already created and managed by Roe (including subscribers migrated in Step 2 or Step 3). No further action needed." %>
+        </div>
+        <div class="mt-3 text-2xl font-bold text-green-700"><%= @audit.already_linked.size %></div>
+      </div>
+
+      <div class="bg-white border border-gray-300 p-4 rounded-xs flex flex-col justify-between">
+        <div class="text-xs uppercase text-gray-500 flex items-start justify-between gap-1">
+          <span>Canceling (Link Only)</span>
+          <%= render "shared/help_tooltip",
+              title: "Canceling (Link Only)",
+              text: "Subscribers who already canceled at period end on Stripe. Roe links them so they keep access until their paid period expires, without renewing them." %>
+        </div>
+        <div class="mt-3 text-2xl font-bold text-amber-700"><%= @audit.canceling.size %></div>
+      </div>
+
+      <div class="bg-white border border-gray-300 p-4 rounded-xs flex flex-col justify-between">
+        <div class="text-xs uppercase text-gray-500 flex items-start justify-between gap-1">
+          <span>Unmatched / Apple IAP</span>
+          <%= render "shared/help_tooltip",
+              title: "Unmatched / Apple IAP",
+              text: "Paid Roe members with no matching Stripe subscription (such as iOS App Store subscribers billed through Apple). Invite them to resubscribe on your site." %>
+        </div>
+        <div class="mt-3 text-2xl font-bold text-gray-700"><%= @audit.unmatched_paid.size %></div>
+      </div>
+
+      <div class="bg-white border border-gray-300 p-4 rounded-xs flex flex-col justify-between">
+        <div class="text-xs uppercase text-gray-500 flex items-start justify-between gap-1">
+          <span>Est. Annual Savings</span>
+          <%= render "shared/help_tooltip",
+              title: "Est. Annual Savings",
+              text: "Estimated yearly savings from dropping Substack's 10% application fee across all subscriptions in Ready to Transfer." %>
+        </div>
+        <div class="mt-3 text-2xl font-bold text-green-800">
+          <%= number_to_currency(@audit.estimated_annual_fee_savings_cents / 100.0) %>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 bg-amber-50 border border-amber-300 p-4 rounded-xs font-sans text-sm text-amber-950">
+      <h2 class="font-semibold text-base mb-2">How the transfer works</h2>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><strong>Step 1 (Link Only)</strong> touches nothing in Stripe — it links matching Stripe subscriptions to your Roe members so you can verify every match and serve paid content right away.</li>
+        <li><strong>Step 2 (Test Migrate 1 Subscriber)</strong> moves one subscriber onto a clean Roe subscription with <code>trial_end</code> set to their existing renewal date (zero double-charge, grandfathered price preserved), then cancels their old Substack subscription so you stop paying Substack's 10% fee.</li>
+        <li><strong>Step 3 (Migrate All)</strong> runs the rest of the batch once your test subscriber looks good in Stripe.</li>
+        <li>Disconnect Substack from Stripe right before running Step 2 / Step 3 so Substack doesn't email readers confusing cancellation notices.</li>
+      </ul>
+    </div>
+
+    <% unlinked_count = (@audit.ready_to_migrate + @audit.canceling).count { |r| r.member.stripe_subscription_id != r.subscription_id } %>
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <% if unlinked_count > 0 %>
+        <%= button_to "Step 1 — Link Subscriptions Only (#{unlinked_count} unlinked)",
+            admin_link_stripe_transfer_path,
+            method: :post,
+            class: "uppercase text-sm px-4 py-2 border border-gray-800 bg-gray-100 hover:bg-gray-200 font-mono rounded-xs cursor-pointer",
+            form: { data: { turbo_confirm: "Link #{unlinked_count} matching Stripe subscriptions to Roe members? (Read-only on Stripe.)" } } %>
+      <% elsif (@audit.ready_to_migrate.size + @audit.canceling.size) > 0 %>
+        <span class="uppercase text-xs px-3 py-2 border border-green-700 bg-green-50 text-green-900 font-mono rounded-xs">
+          ✓ Step 1 done — all matching subscriptions linked in Roe
+        </span>
+      <% end %>
+
+      <% if @audit.ready_to_migrate.any? %>
+        <% if @audit.already_linked.any? %>
+          <span class="uppercase text-xs px-3 py-2 border border-green-700 bg-green-50 text-green-900 font-mono rounded-xs">
+            ✓ Step 2 done — <%= @audit.already_linked.size %> on Roe
+          </span>
+        <% else %>
+          <%= button_to "Step 2 — Test Migrate 1 Subscriber",
+              admin_migrate_stripe_transfer_path(limit: 1),
+              method: :post,
+              class: "uppercase text-sm px-4 py-2 border border-gray-800 bg-amber-200 hover:bg-amber-300 font-mono rounded-xs cursor-pointer",
+              form: { data: { turbo_confirm: "Migrate 1 subscription (#{@audit.ready_to_migrate.first.member.email}) onto Roe? Renewal date and price are preserved with zero double-charge." } } %>
+        <% end %>
+
+        <%= button_to "Step 3 — Migrate All Off Substack (#{@audit.ready_to_migrate.size})",
+            admin_migrate_stripe_transfer_path,
+            method: :post,
+            class: "uppercase text-sm px-4 py-2 border border-gray-800 bg-blue-200 hover:bg-blue-300 font-mono rounded-xs cursor-pointer",
+            form: { data: { turbo_confirm: "Migrate all #{@audit.ready_to_migrate.size} subscriptions onto Roe and cancel the old Substack subscriptions? Make sure Substack is disconnected from Stripe first." } } %>
+      <% end %>
+    </div>
+
+    <% if @audit.ready_to_migrate.any? %>
+      <div class="mt-8">
+        <h2 class="text-lg font-bold text-gray-900 font-sans mb-3">Ready to Transfer (<%= @audit.ready_to_migrate.size %>)</h2>
+        <div class="overflow-x-auto bg-white border border-gray-300 rounded-xs">
+          <table class="min-w-full divide-y divide-gray-200 text-xs">
+            <thead class="bg-gray-50 uppercase text-gray-600">
+              <tr>
+                <th class="px-3 py-2 text-left">Email</th>
+                <th class="px-3 py-2 text-left">Roe Status</th>
+                <th class="px-3 py-2 text-left">Plan</th>
+                <th class="px-3 py-2 text-left">Price</th>
+                <th class="px-3 py-2 text-left">Next Renewal</th>
+                <th class="px-3 py-2 text-left">Fee %</th>
+                <th class="px-3 py-2 text-left">Stripe Sub</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              <% @audit.ready_to_migrate.each do |row| %>
+                <% linked_in_roe = row.member.stripe_subscription_id == row.subscription_id %>
+                <tr>
+                  <td class="px-3 py-2"><%= link_to row.member.email, admin_member_path(row.member), class: "text-blue-600 underline" %></td>
+                  <td class="px-3 py-2">
+                    <% if linked_in_roe %>
+                      <span class="px-1.5 py-0.5 bg-green-100 text-green-800 font-semibold text-nowrap">Linked ✓</span>
+                    <% else %>
+                      <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600">Not linked</span>
+                    <% end %>
+                  </td>
+                  <td class="px-3 py-2 uppercase"><%= row.plan %></td>
+                  <td class="px-3 py-2"><%= number_to_currency(row.unit_amount_cents / 100.0) %>/<%= row.interval %></td>
+                  <td class="px-3 py-2"><%= row.current_period_end&.strftime("%b %-d, %Y") || "—" %></td>
+                  <td class="px-3 py-2"><%= row.application_fee_percent ? "#{row.application_fee_percent}%" : "—" %></td>
+                  <td class="px-3 py-2 text-gray-500"><%= row.subscription_id %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+
+    <% if @audit.already_linked.any? %>
+      <div class="mt-8">
+        <h2 class="text-lg font-bold text-gray-900 font-sans mb-3">Active on Roe (<%= @audit.already_linked.size %>)</h2>
+        <div class="overflow-x-auto bg-white border border-gray-300 rounded-xs">
+          <table class="min-w-full divide-y divide-gray-200 text-xs">
+            <thead class="bg-gray-50 uppercase text-gray-600">
+              <tr>
+                <th class="px-3 py-2 text-left">Email</th>
+                <th class="px-3 py-2 text-left">Plan</th>
+                <th class="px-3 py-2 text-left">Price</th>
+                <th class="px-3 py-2 text-left">Status</th>
+                <th class="px-3 py-2 text-left">Next Charge</th>
+                <th class="px-3 py-2 text-left">Roe Stripe Sub</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              <% @audit.already_linked.each do |row| %>
+                <tr>
+                  <td class="px-3 py-2"><%= link_to row.member.email, admin_member_path(row.member), class: "text-blue-600 underline" %></td>
+                  <td class="px-3 py-2 uppercase"><%= row.plan %></td>
+                  <td class="px-3 py-2"><%= number_to_currency(row.unit_amount_cents / 100.0) %>/<%= row.interval %></td>
+                  <td class="px-3 py-2">
+                    <% if row.status == "trialing" && row.member.metadata&.[]("migrated_from_subscription").present? %>
+                      <span class="px-1.5 py-0.5 bg-green-100 text-green-800 font-semibold" title="Already paid on Substack; Stripe will charge automatically on Next Charge date with no double-billing">Migrated · Paid</span>
+                    <% else %>
+                      <span class="px-1.5 py-0.5 bg-green-100 text-green-800 font-semibold"><%= row.status.humanize %></span>
+                    <% end %>
+                  </td>
+                  <td class="px-3 py-2"><%= row.current_period_end&.strftime("%b %-d, %Y") || "—" %></td>
+                  <td class="px-3 py-2 text-gray-500"><%= row.subscription_id %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+
+    <% if @audit.unmatched_paid.any? %>
+      <div class="mt-8">
+        <h2 class="text-lg font-bold text-gray-900 font-sans mb-2">Unmatched Paid Members — Likely Apple IAP or Comped (<%= @audit.unmatched_paid.size %>)</h2>
+        <p class="text-xs text-gray-600 font-sans mb-3">
+          These paid members have no matching Stripe subscription (for example, iOS App Store subscribers billed through Apple). Invite them to resubscribe directly on your site.
+        </p>
+        <div class="bg-white border border-gray-300 rounded-xs p-3 text-xs">
+          <%= @audit.unmatched_paid.map(&:email).join(", ") %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

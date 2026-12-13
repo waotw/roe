@@ -418,7 +418,6 @@ class Product < ApplicationRecord
   end
 
   # What publish_warnings? found, in words (the amber Draft badge's hover).
-  # COPY: publish warning reasons
   def publish_warning_reasons
     reasons = missing_required_fields.map { |name| "missing #{name}" }
     reasons += missing_media_refs.map { |ref| "file not found: #{ref[:path]}" }

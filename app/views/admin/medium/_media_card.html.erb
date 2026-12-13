@@ -27,6 +27,8 @@
      data-has-references="<%= usages.any? %>"
      data-usage-global="<%= usages.any? { |u| u[:global] } %>"
      data-audience="<%= media.audience %>"
+     data-has-paid-ref="<%= usages.any? { |u| u[:paid] } %>"
+     data-has-lifetime-ref="<%= usages.any? { |u| u[:lifetime] } %>"
      data-mixed="<%= local_assigns[:mixed] ? true : false %>"
      data-filename="<%= File.basename(media.file_path).downcase %>"
      data-uploaded-at="<%= media.created_at.to_i %>"

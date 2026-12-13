@@ -71,6 +71,7 @@ module Members
 
       if member&.active? && member.password_digest.present? && member.authenticate(password)
         session[:member_id] = member.id
+        session[:member_seen_at] = Time.current.to_i
         # Back to the members-only page that sent them to sign in, if any.
         redirect_to_stored_location_or root_path, notice: "Signed in successfully"
       elsif member&.status_pending? && member.password_digest.present? && member.authenticate(password)
@@ -117,10 +118,15 @@ module Members
     end
 
     def signin_with_token
-      member = Member.find_by(access_token: params[:token])
+      member = Member.find_by_sign_in_token(params[:token])
 
       if member&.active?
+        # Rotate access_token immediately so this signed link can only be used
+        # once (and any older outstanding sign-in links for this member stop
+        # working too).
+        member.regenerate_token!
         session[:member_id] = member.id
+        session[:member_seen_at] = Time.current.to_i
         # Back to the members-only page that sent them to sign in, if any.
         redirect_to_stored_location_or root_path, notice: "Signed in successfully"
       else

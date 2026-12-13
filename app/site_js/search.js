@@ -1,7 +1,7 @@
 /* ============== ROE SCRIPT ================
    Roe Script: search
-   Version: 1.1.2
-   Fingerprint: afe3ddf4
+   Version: 1.1.3
+   Fingerprint: ea377643
    Bundled with: Roe v0.4.2
 
    This file was installed from Roe. Leave this comment in place
@@ -349,23 +349,27 @@
         a.textContent = e.title;
 
         var facet = facetFor(e);
-        var type = document.createElement("button");
-        type.type = "button";
-        type.className = "site-search-result-type";
-        type.textContent = facet.value;
-        var add = document.createElement("span");
-        add.className = "site-search-result-type-add";
-        add.textContent = "+";
-        type.appendChild(add);
-        type.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          addFacet(facet.kind, facet.value);
-        });
+        var alreadyScoped =
+          facets[facet.kind] && facets[facet.kind].indexOf(facet.value) !== -1;
 
         var head = document.createElement("div");
         head.className = "site-search-result-head";
         head.appendChild(a);
-        head.appendChild(type);
+        if (!alreadyScoped) {
+          var type = document.createElement("button");
+          type.type = "button";
+          type.className = "site-search-result-type";
+          type.textContent = facet.value;
+          var add = document.createElement("span");
+          add.className = "site-search-result-type-add";
+          add.textContent = "+";
+          type.appendChild(add);
+          type.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            addFacet(facet.kind, facet.value);
+          });
+          head.appendChild(type);
+        }
         if (e.paid) {
           var paid = document.createElement("span");
           paid.className = "site-search-result-paid";

@@ -52,13 +52,12 @@
     <%= render "publish_panel", import: @import %>
   <% end %>
 
-  <%# The one redirect a Substack import writes (PostsImporter#write_old_address_rule).
-      COPY: Substack old addresses %>
+  <%# The one redirect a Substack import writes (PostsImporter#write_old_address_rule). %>
   <% if @import.stats.present? && @import.stats["old_address_rule"].present? %>
     <div class="bg-white shadow p-6 mb-6" data-test="old-address-rule">
       <h2 class="text-lg font-medium mb-1">Substack redirects</h2>
       <p class="text-sm text-gray-600">
-        Added <code>/p/* → /posts</code> to <code>redirects.yml</code>. Once your domain points to this site, links to old Substack posts (like <code>/p/my-post</code>) will redirect to their new URLs in Roe.
+        Added <code>/p/* → /posts</code> to <code>redirects.yml</code>. Once your domain points to this site, links to Substack posts (like <code>/p/my-post</code>) will redirect to their new URLs in Roe.
       </p>
     </div>
   <% end %>
@@ -393,9 +392,7 @@
 <% end %>
 </div>
 <%# Auto-refresh for in-progress imports or publishes %>
-<%
-  publish_running = Rails.cache.read(ImportPublishJob.status_cache_key(@import.id))&.dig(:state) == :running
-%>
+<% publish_running = Rails.cache.read(ImportPublishJob.status_cache_key(@import.id))&.dig(:state) == :running %>
 <% if @import.status_importing_posts? || @import.status_importing_media? || @import.status_importing_members? || @import.status_importing_deliveries? || publish_running %>
   <script>
     // Auto-refresh every 3 seconds while import or publish is in progress

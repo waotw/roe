@@ -3,9 +3,9 @@
 # footer into footer.md. If the target already has content, it's backed up
 # to <name>.replaced.md first so nothing is lost. Returns the path written.
 class FilesImporter::NavWriter
-  def self.write(links, target:, mode: :replace)
+  def self.write(links, target:, mode: :replace, side: "left")
     slot = target.to_s == "sidebar" ? "sidebar" : "header"
-    markdown = slot == "sidebar" ? sidebar_markdown(links) : header_markdown(links)
+    markdown = slot == "sidebar" ? sidebar_markdown(links, side: side) : header_markdown(links)
     if mode.to_sym == :imported
       write_imported(slot, markdown)
     else
@@ -58,8 +58,9 @@ class FilesImporter::NavWriter
     end.join("\n") + "\n"
   end
 
-  def self.sidebar_markdown(links)
-    "---\nposition: left\nscope: all\n---\n\n" +
+  def self.sidebar_markdown(links, side: "left")
+    pos = side.to_s == "right" ? "right" : "left"
+    "---\nposition: #{pos}\nscope: all\n---\n\n" +
       links.map { |l| "- [#{l[:text]}](#{l[:href]})" }.join("\n") + "\n"
   end
 end

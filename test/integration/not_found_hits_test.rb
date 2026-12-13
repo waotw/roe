@@ -93,6 +93,43 @@ class NotFoundHitsTest < ActionDispatch::IntegrationTest
     assert_select "[data-test=not-found-ignored]"
   end
 
+  test "automated noise is hidden by default, toggleable, excluded from dashboard, and cleared with the list" do
+    %w[/.well-known /.s3cfg /_profiler /telescope/requests /%2Eenv /Gemfile /nginx-status /cgi-bin].each do |p|
+      NotFoundHit.record!(p, user_agent: "Mozilla")
+    end
+    NotFoundHit.record!("/old-services", user_agent: "Mozilla")
+    NotFoundHit.record!("/contact", user_agent: "Mozilla")
+    sign_in_as(User.take)
+
+    get admin_root_path
+    assert_select "[data-test=dashboard-not-found] td", text: "2"
+
+    get admin_not_found_hits_path
+    assert_select "[data-test=not-found-path]", count: 2
+    assert_select "[data-test=not-found-noise-toggle]"
+    assert_select "label", /Noise, spam, bots \(8\)/
+
+    get admin_not_found_hits_path(noise: "1")
+    assert_select "[data-test=not-found-path]", count: 10
+    assert_select "[data-test=not-found-noise-badge]", count: 8
+
+    delete admin_clear_not_found_hits_path
+    assert_equal 0, NotFoundHit.count
+  end
+
+  test "trim drops noise before real visitor 404s" do
+    stub_const_limit(2) do
+      NotFoundHit.record!("/real-page", user_agent: "Mozilla")
+      5.times { NotFoundHit.record!("/.s3cfg", user_agent: "Mozilla") }
+      NotFoundHit.record!("/another-real-page", user_agent: "Mozilla")
+
+      assert_equal 2, NotFoundHit.count
+      assert NotFoundHit.exists?(path: "/real-page")
+      assert NotFoundHit.exists?(path: "/another-real-page")
+      assert_not NotFoundHit.exists?(path: "/.s3cfg")
+    end
+  end
+
   private
 
   def stub_const_limit(value)

@@ -9,6 +9,8 @@
       <%# $ marks a reference that protects this file. %>
       <% if usages.first[:paid] %>
         <span class="text-green-700 font-semibold shrink-0" title="Paid — this reference protects the file">$</span>
+      <% elsif usages.first[:lifetime] %>
+        <span class="text-purple-700 text-base leading-none font-semibold shrink-0" title="Lifetime — this reference protects the file for lifetime members">∞</span>
       <% end %>
       <%= link_to usages.first[:label],
                            usages.first[:url],
@@ -34,6 +36,8 @@
               <span class="text-gray-400 uppercase tracking-wide text-[10px] shrink-0"><%= usage[:type] %></span>
               <% if usage[:paid] %>
                 <span class="text-green-700 font-semibold shrink-0" title="Paid — this reference protects the file">$</span>
+              <% elsif usage[:lifetime] %>
+                <span class="text-purple-700 text-base leading-none font-semibold shrink-0" title="Lifetime — this reference protects the file for lifetime members">∞</span>
               <% end %>
               <%= link_to usage[:label],
                           usage[:url],

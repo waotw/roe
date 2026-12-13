@@ -121,8 +121,9 @@ class MediaUsageIndex
         # expected it not to be, which reference is the public one.
         # Documentation has no audience and never responds to this.
         paid = record.respond_to?(:media_audience) && record.media_audience == "paid"
+        lifetime = record.respond_to?(:media_audience) && record.media_audience == "lifetime"
         paths.each do |path|
-          index[path] << { kind: source[:kind], type: KIND_LABELS[source[:kind]], label: label, url: with_highlight(url, path), global: false, paid: paid }
+          index[path] << { kind: source[:kind], type: KIND_LABELS[source[:kind]], label: label, url: with_highlight(url, path), global: false, paid: paid, lifetime: lifetime }
         end
       end
     end

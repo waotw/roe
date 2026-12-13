@@ -199,6 +199,9 @@ class StaticGenerator
       products: build_content_manifest(Product),
       configs: {
         "site" => SiteConfig.find_by("file_path LIKE ?", "%site.yml")&.updated_at&.iso8601(6),
+        "custom_code" => SiteConfig.find_by("file_path LIKE ?", "%custom_code.yml")&.updated_at&.iso8601(6),
+        "fonts" => SiteConfig.find_by("file_path LIKE ?", "%fonts.yml")&.updated_at&.iso8601(6),
+        "content" => SiteConfig.find_by("file_path LIKE ?", "%content.yml")&.updated_at&.iso8601(6),
         "defaults/collections" => SiteConfig.find_by("file_path LIKE ?", "%collections.yml")&.updated_at&.iso8601(6),
         "defaults/cards" => SiteConfig.find_by("file_path LIKE ?", "%cards.yml")&.updated_at&.iso8601(6),
         "features/podcast" => SiteConfig.find_by("file_path LIKE ?", "%podcast.yml")&.updated_at&.iso8601(6),
@@ -225,6 +228,9 @@ class StaticGenerator
 
     # Track which specific configs changed
     site_config_changed = config_file_changed?("site")
+    custom_code_changed = config_file_changed?("custom_code")
+    fonts_config_changed = config_file_changed?("fonts")
+    content_config_changed = config_file_changed?("content")
     collections_config_changed = config_file_changed?("defaults/collections")
     cards_config_changed = config_file_changed?("defaults/cards")
     podcast_config_changed = config_file_changed?("features/podcast")
@@ -234,7 +240,7 @@ class StaticGenerator
     # embedded collections list — e.g. a page joining `collection: nav` — alters
     # every page's chrome, so it forces a full rebuild.
     layout_collections_changed = layout_collections_changed?
-    global_changed = site_config_changed || collections_config_changed || cards_config_changed || members_config_changed || layouts_changed? || layout_collections_changed
+    global_changed = site_config_changed || custom_code_changed || fonts_config_changed || content_config_changed || collections_config_changed || cards_config_changed || members_config_changed || layouts_changed? || layout_collections_changed
 
     # Pull in host pages whose EMBEDDED collections changed membership/content —
     # a new glossary definition, a retagged post, a deleted member — even though
@@ -250,7 +256,7 @@ class StaticGenerator
     podcast_posts = posts.select { |p| p.metadata["post_type"] == "podcast" }
 
     {
-      home: home_changed? || site_config_changed || collections_config_changed || members_config_changed || layouts_changed? || layout_collections_changed,
+      home: home_changed? || global_changed,
       posts: global_changed ? Post.not_draft.to_a : posts,
       pages: global_changed ? static_pages_scope.to_a : pages,
       documentation: global_changed ? Documentation.not_draft.to_a : docs,
@@ -415,7 +421,10 @@ class StaticGenerator
   def dir_checksum(path)
     return nil unless path.exist?
     files = Dir.glob(path.join("**", "*")).select { |f| File.file?(f) }
-    files.map { |f| [ f, File.mtime(f).to_i ] }.to_h
+    files.map do |f|
+      stat = File.stat(f)
+      [ f, "#{stat.mtime.to_i}:#{stat.size}" ]
+    end.to_h
   end
 
   def build_content_manifest(scope)
@@ -1173,7 +1182,7 @@ class StaticGenerator
       source_files << relative_str
       dest_file = dest.join(relative_path)
 
-      if !dest_file.exist? || File.mtime(source_file) > File.mtime(dest_file)
+      if !dest_file.exist? || File.mtime(source_file) > File.mtime(dest_file) || File.size(source_file) != File.size(dest_file)
         FileUtils.mkdir_p(dest_file.dirname)
         FileUtils.cp(source_file, dest_file)
         copied += 1
@@ -1368,7 +1377,7 @@ class StaticGenerator
   end
 
   def site_host
-    @site_host ||= SiteConfig.first&.config&.dig("url")&.gsub(%r{https?://}, "") || "localhost"
+    @site_host ||= SiteConfig.site_url.to_s.sub(%r{\Ahttps?://}i, "").sub(%r{/.*\z}, "").presence || "localhost"
   end
 
   def write_file(relative_path, content)
@@ -1399,6 +1408,17 @@ class StaticGenerator
       path, sep, tail = href.partition(/[?#]/)
       suffix = "#{sep}#{tail}"
 
+      # Editor-generated internal post links (/p/123 or /p/123#heading) rely on
+      # a Rails redirect route that doesn't exist in static HTML. Resolve them
+      # straight to the post's static .html path while preserving the #anchor.
+      if (m = path.match(%r{\A/p/(\d+)\z}))
+        slug = static_post_slug_for_id(m[1].to_i)
+        if slug.present?
+          link["href"] = "#{prefix}posts/#{slug}.html#{suffix}"
+          next
+        end
+      end
+
       clean_href = path[1..-1]
 
       # Keep root path as-is (don't convert / to /index.html)
@@ -1408,6 +1428,11 @@ class StaticGenerator
         link["href"] = "#{prefix}#{clean_href}.html#{suffix}"
       end
     end
+  end
+
+  def static_post_slug_for_id(id)
+    @static_post_slugs ||= Post.all.each_with_object({}) { |p, h| h[p.id] = p.url_name if p.url_name.present? }
+    @static_post_slugs[id]
   end
 
   def add_generator_meta(doc)

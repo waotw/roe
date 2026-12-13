@@ -1,0 +1,43 @@
+<% if @private_feeds.any? %>
+  <div class="private-feeds">
+    <h2>Your private podcast feeds</h2>
+    <p class="private-feeds-note">
+      Add these to your podcast app to get paid episodes. Each link is
+      personal to you — anyone you share it with gets your paid episodes too.
+    </p>
+
+    <ul class="private-feeds-list">
+      <% @private_feeds.each do |feed| %>
+        <li class="private-feed" data-controller="clipboard subscribe-links">
+          <% full_url = "#{request.base_url}#{feed.url}" %>
+          <span class="private-feed-title"><%= feed.title %></span>
+          <input type="text" class="private-feed-url" readonly
+                 value="<%= full_url %>"
+                 data-clipboard-target="source"
+                 onclick="this.select()">
+          <button type="button" class="btn-secondary"
+                  data-action="click->clipboard#copy">Copy</button>
+
+          <% if feed.kind.in?([ :podcast, :release ]) %>
+            <a class="btn-secondary private-feed-app" data-platforms="ios" hidden
+               href="podcast://<%= full_url.sub(%r{\Ahttps?://}, '') %>">Apple Podcasts</a>
+            <a class="btn-secondary private-feed-app" data-platforms="ios" hidden
+               href="overcast://x-callback-url/add?url=<%= CGI.escape(full_url) %>">Overcast</a>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <p class="private-feeds-regenerate">
+      <%= button_to "Refresh your private links",
+            regenerate_media_token_path,
+            method: :post,
+            class: "btn-secondary",
+            form_class: "private-feeds-regenerate-form",
+            data: { turbo_confirm: "Create new feed links? Your current links will stop working straight away, and you'll need to update your podcast app." } %>
+      <span class="private-feeds-note">
+        If your private link has been compromised, click the above button and you'll get a fresh set of links. The old links will stop working so you'll need to resubscribe in your podcast player.
+      </span>
+    </p>
+  </div>
+<% end %>

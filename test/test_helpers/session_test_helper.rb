@@ -2,7 +2,7 @@ module SessionTestHelper
   def sign_in_as(user)
     if user.is_a?(Member)
       # Member authentication uses session[:member_id]
-      post "/signin/#{user.access_token}"
+      get "/signin/#{user.generate_sign_in_token}"
       follow_redirect! if response.redirect?
     else
       # Admin user authentication
@@ -29,7 +29,7 @@ module SessionTestHelper
   def sign_in_member(member)
     # Set the session directly to authenticate the member
     # This is the most reliable way in integration tests
-    get "/signin/#{member.access_token}"
+    get "/signin/#{member.generate_sign_in_token}"
     follow_redirect! if response.redirect?
   end
 

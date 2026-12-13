@@ -1,0 +1,55 @@
+<div class="account-details">
+  <div class="detail-row">
+    <strong>Name:</strong>
+    <span><%= @member.name %></span>
+  </div>
+
+  <div class="detail-row">
+    <strong>Email:</strong>
+    <span><%= @member.email %></span>
+  </div>
+
+  <div class="detail-row">
+    <strong>Membership:</strong>
+    <span>
+      <%= @member.plan_label %>
+      <% if @member.recurring? && @member.current_period_end %>
+        <% if @member.cancel_at_period_end? %>
+          — cancels <%= @member.current_period_end.strftime("%B %-d, %Y") %>
+        <% elsif @member.subscription_status == "past_due" %>
+          — payment past due
+        <% else %>
+          — renews <%= @member.current_period_end.strftime("%B %-d, %Y") %>
+        <% end %>
+      <% end %>
+    </span>
+  </div>
+
+  <div class="detail-row">
+    <strong>Status:</strong>
+    <span><%= @member.status.titleize %></span>
+  </div>
+
+  <% if @member.paid? && @member.paid_at %>
+    <div class="detail-row">
+      <strong>Upgraded:</strong>
+      <span><%= @member.paid_at.strftime("%B %d, %Y") %></span>
+    </div>
+  <% end %>
+
+  <% if @member.paid? %>
+    <div class="detail-row">
+      <strong>Receipt:</strong>
+      <% if @receipt_url %>
+        <span><a href="<%= @receipt_url %>" target="_blank" rel="noopener">View receipt</a></span>
+      <% else %>
+        <span>Receipt emailed by Stripe</span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="detail-row">
+    <strong>Member since:</strong>
+    <span><%= @member.subscribed_at.strftime("%B %d, %Y") %></span>
+  </div>
+</div>

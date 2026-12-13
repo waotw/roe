@@ -287,6 +287,14 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (SiteConfig.word_count?).
           default: true,
           hint: "Word count for the current file in the bar above the editor."
+        },
+        "font_size" => {
+          type: :font_size,
+          label: "Editor text size",
+          default: 16,
+          min: 12,
+          max: 32,
+          hint: "Default font size in pixels for the writing editor (12–32px). Stored in editor.yml so it syncs across installs."
         }
       }
     }
@@ -316,6 +324,13 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (SiteConfig.auto_duration?).
           default: true,
           hint: "Let Roe handle the duration settings for audio and video files"
+        },
+        "date_format" => {
+          type: :select,
+          label: "Date format",
+          options: DateFormatter.select_options,
+          default: DateFormatter::DEFAULT_PRESET,
+          hint: "How dates appear on posts and in collections. Individual collections can override this with date_format."
         }
       }
     },
@@ -2001,11 +2016,11 @@ class Admin::ConfigsController < Admin::BaseController
   def resync_payments_price_for_current_mode
     stripe = StripeConfig.current
     return unless stripe.connected?
-    return if stripe.current_price_id.present?
+    return if stripe.any_price_configured?
 
     payments = SiteConfig.feature("members", "payments")
     return unless payments && ActiveModel::Type::Boolean.new.cast(payments["enabled"])
-    return if payments["price"].blank?
+    return if payments["price"].blank? && payments["monthly_price"].blank? && payments["annual_price"].blank?
 
     StripeProductManager.new.sync_from_config(payments)
   rescue StandardError => e
@@ -2578,10 +2593,14 @@ class Admin::ConfigsController < Admin::BaseController
       return { success: false, message: "Members configuration updated but Stripe not connected" }
     end
 
-    # Sync product/price with Stripe
+    # Sync product/price(s) with Stripe
     manager = StripeProductManager.new
     if manager.sync_from_config(payments_config)
-      { success: true, message: "Members configuration updated and Stripe synced (price: #{payments_config['price']})" }
+      synced_parts = []
+      synced_parts << "monthly: #{payments_config['monthly_price']}" if payments_config["monthly_price"].present? && payments_config["monthly_price"].to_f > 0
+      synced_parts << "annual: #{payments_config['annual_price']}"   if payments_config["annual_price"].present? && payments_config["annual_price"].to_f > 0
+      synced_parts << "lifetime: #{payments_config['price']}"        if payments_config["price"].present? && payments_config["price"].to_f > 0
+      { success: true, message: "Members configuration updated and Stripe synced (#{synced_parts.join(', ')})" }
     else
       { success: false, message: "Members configuration updated but Stripe sync failed: #{manager.errors.join(', ')}" }
     end
@@ -2613,7 +2632,7 @@ class Admin::ConfigsController < Admin::BaseController
       "episode_type" => [ "full", "trailer", "bonus" ],
       # Per-podcast audience gate. Renders as a select when the field is
       # present (auto-surfaced above when payments are enabled).
-      "audience" => [ "everyone", "paid" ],
+      "audience" => [ "everyone", "paid", "lifetime" ],
       # How the subscribe section renders on the episode page.
       "subscribe_display" => [ "links", "button + menu" ]
     }
@@ -2673,8 +2692,12 @@ class Admin::ConfigsController < Admin::BaseController
   # Settings that read as on/off rather than as a choice between two things.
   MEMBERS_CHECKBOX_FIELDS = [ "free_signup", "display.always_show_member_icon", "auth.email_enabled", "newsletter.enabled", "payments.enabled", "everyone.show_paid_content" ].freeze
 
-  # Labels for top-level settings whose key doesn't read well humanized.
-  MEMBERS_FIELD_LABELS = { "free_signup" => "Enable free members" }.freeze
+  # Labels for settings whose YAML key doesn't read well humanized.
+  MEMBERS_FIELD_LABELS = {
+    "free_signup" => "Enable free members",
+    "payments.price" => "Lifetime price",
+    "payments.donation_amounts" => "Suggested donation amounts"
+  }.freeze
 
   # Whether the submitted members.yml turns email from on -> off, compared to
   # the current on-disk state via the same rule SiteFeature uses (absent key =
@@ -2700,9 +2723,25 @@ class Admin::ConfigsController < Admin::BaseController
     # for a members.yml written before this setting existed — it was a
     # magic-link site, so email is on (matches SiteFeature#email_feature_enabled?).
     auth = { "email_enabled" => true }.merge(config["auth"] || {})
+    # Seed monthly_price and annual_price inside payments in display order:
+    # enabled -> mode -> monthly_price -> annual_price -> price (Lifetime) -> donation_amounts.
+    payments = if config["payments"].is_a?(Hash)
+      raw = config["payments"]
+      ordered = {}
+      ordered["enabled"]          = raw.key?("enabled") ? raw["enabled"] : false
+      ordered["mode"]             = raw["mode"] if raw.key?("mode")
+      ordered["monthly_price"]    = raw.key?("monthly_price") ? raw["monthly_price"] : ""
+      ordered["annual_price"]     = raw.key?("annual_price") ? raw["annual_price"] : ""
+      ordered["price"]            = raw.key?("price") ? raw["price"] : ""
+      ordered["donation_amounts"] = raw["donation_amounts"] if raw.key?("donation_amounts")
+      raw.each { |k, v| ordered[k] = v unless ordered.key?(k) }
+      ordered
+    end
     # free_signup leads, and defaults on for a members.yml from before it
     # existed (matches SiteFeature#free_signup_enabled?).
-    { "free_signup" => true, "display" => display, "auth" => auth }.merge(config)
+    merged = { "free_signup" => true, "display" => display, "auth" => auth }.merge(config)
+    merged["payments"] = payments if payments
+    merged
   end
 
   def build_field_options_for_members
@@ -2750,12 +2789,14 @@ class Admin::ConfigsController < Admin::BaseController
     {
       "free_signup" => "On: anyone can join as a free member, and paid membership is an upgrade. Off: people can only join by paying (needs payments, below); with payments off too, the signup form shows that sign-ups are closed. Existing free members are kept.",
       "payments.enabled" => "Turn on the payments system (requires connection to your Stripe account). Then choose what you want to offer in the mode field below.",
-      "payments.mode" => "memberships = lifetime paid access (price below). donations = one-time support payments (no membership granted). both = offer both options.",
-      "payments.price" => "Membership price in #{currency} (only used when mode is memberships or both, e.g., 49.00)",
+      "payments.mode" => "memberships = paid access (monthly, annual, and/or lifetime prices below). donations = one-time support payments (no membership granted). both = offer both options.",
+      "payments.price" => "Lifetime one-time membership price in #{currency} (leave blank or 0 to hide lifetime; e.g., 149.00)",
+      "payments.monthly_price" => "Monthly subscription price in #{currency} (optional — leave blank or 0 to hide monthly; e.g., 5.00)",
+      "payments.annual_price" => "Annual subscription price in #{currency} (optional — leave blank or 0 to hide annual; e.g., 50.00)",
       "payments.donation_amounts" => "Preset donation amounts in #{currency} (only used when mode is donations or both, e.g., [5, 10, 20, 50])",
       "auth.email_enabled" => "Use email for members (requires Postmark, about $20/month). On: members sign in with an emailed link and get account emails. Off: members sign in with a password and no email service is needed. **Must be on to send a newsletter.**",
       "newsletter.enabled" => "Enable newsletter sending via Postmark (requires Email, above, to be enabled)",
-      "everyone.show_paid_content" => "Show paid post links to public visitors and free members. They will see a lock icon next to paid content and be encouraged to upgrade to view it.",
+      "everyone.show_paid_content" => "Show paid post links to public visitors and free members. They will see a lock icon next to paid content and be encouraged to upgrade to view it. Lifetime-only content (audience: lifetime) is never shown here — create a dedicated page or collection with show_lifetime: true for lifetime members.",
       "display.always_show_member_icon" => "Keep the account icon in the site header for everyone, not just signed-in members. Signed out, it links to your sign-in page. Leave this off and the icon appears only once someone signs in."
     }
   end
@@ -2777,10 +2818,9 @@ class Admin::ConfigsController < Admin::BaseController
     begin
       new_config = YAML.safe_load(content, permitted_classes: [ Date, Time, Symbol ], aliases: true)
     rescue Psych::Exception => e
-      flash.now[:error] = "Invalid YAML syntax: #{e.message}"
-      @config_type = type.split("/").last
-      @config_content = content
-      render :edit and return
+      config_key = type.split("/").last
+      redirect_to send("admin_edit_#{config_key}_config_path"),
+                  alert: "Invalid YAML syntax: #{e.message}" and return
     end
 
     # Write to file
@@ -2796,8 +2836,17 @@ class Admin::ConfigsController < Admin::BaseController
 
       # Auto-generate when enabling static mode
       if old_config && !old_config["static_generation_enabled"] && new_config["static_generation_enabled"]
-        StaticGenerator.new.generate_all
-        flash[:notice] = "Site configuration updated and static site generated successfully"
+        begin
+          StaticGenerator.new.generate_all
+          flash[:notice] = "Site configuration updated and static site generated successfully"
+        rescue => e
+          Rails.logger.error "StaticGenerator failed on enable: #{e.class}: #{e.message}"
+          # Don't leave SSG enabled if the initial static build failed.
+          reverted = old_config.merge("static_generation_enabled" => false)
+          SiteFile.write(file_path, reverted.to_yaml.sub(/\A---\n/, ""))
+          SiteConfig.sync_from_file(type)
+          flash[:alert] = "Static site generation failed (static mode kept off): #{e.message}"
+        end
       else
         flash[:notice] = "Site configuration updated successfully"
       end
@@ -2828,10 +2877,10 @@ class Admin::ConfigsController < Admin::BaseController
     config_key = type.split("/").last
     redirect_to send("admin_edit_#{config_key}_config_path")
   rescue => e
-    flash.now[:error] = "Failed to update configuration: #{e.message}"
-    @config_type = type.split("/").last
-    @config_content = content
-    render :edit
+    config_key = type.split("/").last
+    Rails.logger.error "Failed to update #{type} config: #{e.class}: #{e.message}"
+    redirect_to send("admin_edit_#{config_key}_config_path"),
+                alert: "Failed to update configuration: #{e.message}"
   end
 
   def music_config_hash

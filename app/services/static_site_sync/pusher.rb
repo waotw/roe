@@ -19,6 +19,8 @@ module StaticSiteSync
 
     def self.for(config:, root: RoeSitePaths::STATIC_SITE_PATH, progress_proc: nil)
       case config.protocol
+      when "roe_hosting"
+        Pushers::RoeHosting.new(config: config, root: root, progress_proc: progress_proc)
       when "sftp"
         Pushers::Sftp.new(config: config, root: root, progress_proc: progress_proc)
       when "ftps"

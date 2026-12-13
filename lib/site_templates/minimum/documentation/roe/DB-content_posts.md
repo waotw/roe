@@ -35,6 +35,7 @@ Posts are dated content that appears in feeds and collections. They're the prima
 - Podcast episodes
 - Music tracks
 - Video or audio posts
+- External link posts
 
 Posts are ordered by date (newest first by default) and appear in your RSS/Atom feeds automatically.
 
@@ -49,6 +50,7 @@ Set the `post_type` in your metadata to control how a post is displayed:
 | `music` | Tracks, grouped into releases — see [Music](/documentation/roe/settings-music) |
 | `audio` | Non-podcast audio posts |
 | `video` | Video posts with player |
+| `link` | External link posts — the title links straight to the `link` URL, and dates stay hidden in collections by default |
 
 Changing the post type in the editor reveals different metadata properties. For example, `podcast` shows `episode_number`, `duration`, and `audio` file properties.
 
@@ -71,7 +73,8 @@ status: published
 | Property | Description |
 |-------|-------------|
 | `date` | Publish date with time in `2026-08-25T10:31Z` format. Controls sort order. |
-| `post_type` | `article`, `podcast`, `music`, `audio`, or `video` |
+| `post_type` | `article`, `podcast`, `music`, `audio`, `video`, or `link` |
+| `link` | External URL (for `link` posts) |
 | `author` | Post author (defaults to site author if not set) |
 | `podcast` | Which podcast feed this belongs to (for podcast episodes) |
 | `audio` | Audio file path (for podcast/audio posts) |
@@ -150,8 +153,10 @@ The [Posts](/admin/posts) index shows the status of every post and lets you act 
 
 - **`Draft !` (amber badge)** — this draft is missing required metadata or references a missing media file. Hover the badge to see the exact list of what needs attention.
 - **`⚠` next to `Published`** — the item is visible on the site, but something needs attention (such as a missing image or invalid podcast reference). Hover the `⚠` to see why.
+- **`$` (green) / `∞` (purple)** — marks `audience: paid` and `audience: lifetime` posts at a glance. Use the `$ Paid` and `∞ Lifetime` checkboxes above the table (`∞ Lifetime` appears when you have lifetime posts) to filter by audience.
+- **`AUDIENCE ▾`** — when Members is enabled, click `SELECT`, choose posts, and open `AUDIENCE ▾` to set `Everyone`, `$ Paid`, or `∞ Lifetime` in bulk. Restricting access applies immediately; opening access (`lifetime` → `paid`/`everyone` or `paid` → `everyone`) asks for confirmation first.
 - **`PUBLISH SELECTED`** — after clicking `SELECT` and choosing items, `PUBLISH SELECTED` is always available. It publishes every ready draft in your selection and skips any `Draft !` items that still need attention.
-- **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, sorting, and search still run across all of your posts.
+- **More than 100 posts** — once a site has over 100 posts, the list splits into pages of 100 rows (with `← Previous`, `Next →`, and `Show all`). Type tabs, status filters, audience filters, sorting, and search still run across all of your posts.
 
 ### Audience on a new post
 

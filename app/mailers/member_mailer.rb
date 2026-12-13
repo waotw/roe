@@ -3,7 +3,7 @@ class MemberMailer
     def magic_link(member)
       site_name = SiteConfig.get("title") || "the site"
       signin_url = Rails.application.routes.url_helpers.token_signin_url(
-        member.access_token,
+        member.generate_sign_in_token,
         host: site_url
       )
 
@@ -52,6 +52,7 @@ class MemberMailer
 
     def welcome(member)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("welcome")
 
       site_name = SiteConfig.get("title") || "the site"
 
@@ -71,6 +72,7 @@ class MemberMailer
 
     def upgrade_success(member, password)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("upgrade_success")
 
       site_name = SiteConfig.get("title") || "the site"
       account_url = Rails.application.routes.url_helpers.account_url(host: site_url)
@@ -118,6 +120,7 @@ class MemberMailer
 
     def email_changed(member, old_email)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("email_changed")
 
       site_name = SiteConfig.get("title") || "the site"
 
@@ -141,6 +144,7 @@ class MemberMailer
 
     def membership_cancelled(member)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("membership_cancelled")
 
       site_name = SiteConfig.get("title") || "the site"
 
@@ -160,6 +164,7 @@ class MemberMailer
 
     def payment_failed(member)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("payment_failed")
 
       site_name = SiteConfig.get("title") || "the site"
       update_payment_url = Rails.application.routes.url_helpers.account_url(host: site_url)
@@ -181,6 +186,7 @@ class MemberMailer
 
     def account_deletion(member)
       return skipped_result if email_off?
+      return skipped_result("template disabled") if template_disabled?("account_deletion")
 
       site_name = SiteConfig.get("title") || "the site"
 
@@ -211,8 +217,12 @@ class MemberMailer
       !SiteFeature.email_feature_enabled?
     end
 
-    def skipped_result
-      { success: false, skipped: true, reason: "email feature disabled" }
+    def template_disabled?(template_name)
+      !EmailRenderer.enabled?(template_name)
+    end
+
+    def skipped_result(reason = "email feature disabled")
+      { success: false, skipped: true, reason: reason }
     end
 
     def send_email(to:, to_name:, subject:, html_content:)
@@ -287,6 +297,9 @@ class MemberMailer
     def deliver_via_fallback(to:, subject:, html_content:)
       FallbackMailer.generic(to: to, subject: subject, html_content: html_content).deliver_now
       { success: true, fallback: true }
+    rescue FallbackMailer::MissingSenderError => e
+      Rails.logger.error "❌ #{e.message} ('#{subject}' to #{to} was not sent.)"
+      { success: false, fallback: true, error: e.message }
     rescue StandardError => e
       Rails.logger.error "❌ No email delivery configured — '#{subject}' to #{to} was not sent " \
                          "(#{e.class}: #{e.message}). Add a Postmark token in Settings → Email."

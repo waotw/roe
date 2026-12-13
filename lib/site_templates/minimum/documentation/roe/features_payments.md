@@ -41,12 +41,13 @@ The system is flexible and supports different business models:
 - All content is free
 - Send newsletters to all members
 
-### 2. Paid Membership
+### 2. Paid Membership (Monthly, Annual, and/or Lifetime)
 
 - Enable payments
-- Mark premium posts with `audience: paid`
+- Configure any combination of **Monthly**, **Annual**, and **Lifetime** prices in [Settings → Members](/admin/configs/members/edit)
+- Mark premium posts with `audience: paid` (accessible to all paying members) or `audience: lifetime` (exclusive to lifetime members)
 - Use paywall forms to show previews
-- Only paid members access full content
+- Paid members can manage, switch, or cancel recurring subscriptions anytime from **Manage billing** on `/account` (Stripe Customer Portal)
 
 ### 3. Support/Donation Model
 
@@ -67,14 +68,14 @@ The system is flexible and supports different business models:
 
 Here's what happens when someone upgrades to paid:
 
-1. **Member clicks "Upgrade"** (on their account page or the upgrade page)
+1. **Member chooses a plan** (Monthly, Annual, or Lifetime) on their `/account` page or the `/upgrade` page
 2. **Redirected to Stripe Checkout** (secure payment form)
 3. **Enters payment details** (credit card, Apple Pay, etc.)
-4. **Payment processes** and Stripe sends webhook to Roe
-5. **Member upgraded automatically** to paid tier
-6. **They can now access paid content**
+4. **Payment processes** and Stripe sends a webhook to Roe
+5. **Member upgraded automatically** to paid (or lifetime) tier — if a monthly/annual subscriber upgrades to Lifetime, their recurring subscription is cancelled automatically so they aren't billed again
+6. **They can now access paid (or lifetime) content**
 
-The entire process is handled automatically - no manual intervention needed.
+The entire process is handled automatically — no manual intervention needed. Recurring subscribers can click **Manage billing** on their `/account` page at any time to update their card, switch plans, or cancel via the Stripe Customer Portal.
 
 ## Donations (One-Time Support Payments)
 

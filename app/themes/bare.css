@@ -1,8 +1,8 @@
 /* ==== THEME INFO ====
    Roe Theme: Bare
-   Version: 1.5.16
-   Fingerprint: d9125909
-   Bundled with: Roe v0.4.5
+   Version: 1.5.8
+   Fingerprint: 0f54d322
+   Bundled with: Roe v0.7.0
 
    This theme was installed from Roe. Leave this comment
    in place and the admin will detect when a new version
@@ -78,6 +78,7 @@
   --color-really-muted: #e6e6e6;
   --color-link: #0000ee;
   --color-hover: #000000;
+  --color-hover-bg: transparent;
   --color-visited: #551a8b;
   --color-link-collection: #0000ee;
   --color-border: #cccccc;
@@ -175,6 +176,11 @@ a:visited {
 
 a:not([class*="btn-"]):hover {
   color: var(--color-hover);
+}
+
+/* No specificity, so a link with a background of its own keeps it. */
+:where(a:not([class*="btn-"]):hover) {
+  background-color: var(--color-hover-bg);
 }
 
 button,
@@ -1008,14 +1014,55 @@ a.footnote-backlink-number:hover {
   color: var(--color-text);
 }
 
-.footnote-tooltip p {
-  margin: 0;
+.footnote-tooltip > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.footnote-tooltip > * + * {
+  margin-top: var(--space-2);
+}
+
+.footnote-tooltip blockquote {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border);
+}
+
+.footnote-tooltip blockquote p {
+  margin-top: 0;
+  margin-bottom: var(--space-1);
+}
+
+.footnote-tooltip blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.footnote-tooltip ul,
+.footnote-tooltip ol {
+  padding-left: var(--space-4);
 }
 
 .footnote-tooltip code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
   background: var(--color-code-bg);
+  color: var(--color-code-text);
   padding: 0 var(--space-1);
   border: 1px solid var(--color-border);
+}
+
+.footnote-tooltip pre {
+  background-color: var(--color-code-bg);
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}
+
+.footnote-tooltip pre code {
+  background: none;
+  padding: 0;
+  border: none;
 }
 
 /* Poetry block */
@@ -1245,6 +1292,12 @@ p.collection-more a {
 .collection .item-title {
   color: var(--color-heading);
   font-weight: 700;
+}
+
+.collection .collection-item-link .item-title::after {
+  content: " \2197";
+  color: var(--color-muted);
+  font-weight: 400;
 }
 
 .collection .item-subtitle,
@@ -2342,6 +2395,22 @@ article .content,
   margin-right: auto;
 }
 
+/* An aside and the paragraph it sits beside (.aside-group, added when the
+   post is rendered). On a phone the aside goes after the paragraph; wider
+   screens keep it before, where the float and margin layouts need it. Flex
+   margins don't collapse, so the aside drops its top margin: the paragraph's
+   own bottom margin is the space above it. */
+@media (max-width: 600px) {
+  .aside-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .aside-group > .card-aside {
+    order: 1;
+    margin: 0 0 var(--space-4);
+  }
+}
+
 @media (max-width: 480px) {
   .card-aside {
     grid-template-columns: 1fr;
@@ -2432,6 +2501,9 @@ article .content,
   padding: var(--space-3) var(--space-4) var(--space-1) var(--space-4);
   --player-progress: 0;
 }
+.card-player.card-player-bare {
+  padding: var(--space-2) var(--space-4);
+}
 
 /* ⏮ ⏭ under a podcast episode's or music track's player card: the episode
    or track before and after it. Previous on the left, next on the right. */
@@ -2497,20 +2569,38 @@ article .content,
   margin-bottom: var(--space-0);
 }
 .player-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  box-sizing: content-box;
   border: 0;
-  padding: 0;
+  padding: 0.45rem;
+  margin: -0.45rem;
   background: none;
   color: inherit;
   font: inherit;
+  line-height: 1;
   cursor: pointer;
-  position: relative;
-  top: -1px;
 }
 .player-toggle::before {
-  content: "\25B6";
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 0.12em;
+  border-style: solid;
+  border-width: 0.42em 0 0.42em 0.7em;
+  border-color: transparent transparent transparent currentColor;
 }
 .player-toggle[data-playing="true"]::before {
-  content: "\23F8";
+  width: 0.64em;
+  height: 0.8em;
+  margin-left: 0;
+  border-width: 0 0.22em;
+  border-color: currentColor;
+  box-sizing: border-box;
 }
 .card-player button.player-speed {
   border: 1px solid var(--color-border);
@@ -2564,8 +2654,12 @@ article .content,
   pointer-events: none;
 }
 .player-progress-handle::before {
-  content: "\25CF";
-  font-size: 0.8em;
+  content: "";
+  display: block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: currentColor;
 }
 .card-player .player-video {
   width: 100%;
@@ -2615,7 +2709,8 @@ article .content,
   .card-player[data-player="audio"]:not(.is-enhanced) .player-main {
     position: relative;
   }
-  .card-player[data-player="audio"]:not(.is-enhanced) .player-transport[hidden] {
+  .card-player[data-player="audio"]:not(.is-enhanced)
+    .player-transport[hidden] {
     display: flex !important;
     animation: player-script-late 0s 3s forwards;
   }
@@ -2626,7 +2721,9 @@ article .content,
     visibility: hidden;
     animation: player-script-late-show 0s 3s forwards;
   }
-  body:has([data-playlist]) .card-player[data-player="audio"]:not(.is-enhanced) .player-series {
+  body:has([data-playlist])
+    .card-player[data-player="audio"]:not(.is-enhanced)
+    .player-series {
     display: none;
   }
 }
@@ -2680,7 +2777,8 @@ article .content,
     height: 2rem;
   }
   .card-player .player-progress-handle::before {
-    font-size: 1.1em;
+    width: 0.75em;
+    height: 0.75em;
   }
   .card-player .player-time-duration {
     order: 3;
@@ -3267,6 +3365,7 @@ article.post-podcast {
 .member-page .account-actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -3352,6 +3451,12 @@ article.post-podcast {
 
 .checkout-form-wrapper {
   margin-top: var(--space-6);
+}
+
+.checkout-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .checkout-form-wrapper.is-guest .member-checkout,

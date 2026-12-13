@@ -79,14 +79,14 @@ Posts are dated content — blog articles, podcast episodes, audio, and video. I
 | Property | Values | Description |
 |-------|--------|-------------|
 | `date` | `YYYY-MM-DD` | Publish date. Controls sort order in collections and feeds. Required for published posts. |
-| `post_type` | `article` `podcast` `music` `audio` `video` | Controls the post layout and which extra properties appear. Defaults to `article`. |
+| `post_type` | `article` `podcast` `music` `audio` `video` `link` | Controls the post layout and which extra properties appear. Defaults to `article`. |
 | `author` | Any text | Post author. Defaults to the site-wide author if not set. |
 
 ### Audience (when Members is enabled)
 
 | Property | Values | Description |
 |-------|--------|-------------|
-| `audience` | `everyone` `paid` | `paid` restricts it to paid members and protects its files. |
+| `audience` | `everyone` `paid` `lifetime` | `paid` restricts it to paid and lifetime members; `lifetime` restricts it exclusively to lifetime members (and hides it from public and standard paid listings). Both protect the post's files. |
 
 ### Distribution (when Newsletters is enabled)
 
@@ -162,6 +162,14 @@ A track, grouped into a release. Needs the Music feature on — see [Settings �
 
 ==Note:== Published tracks get a locked `guid` for the same reason podcast episodes do. A release can be published as a podcast feed, since podcast apps use it to track which episodes a listener has already downloaded.
 
+### `link`
+
+An external link post. In collections, its title links straight to the `link` URL and its date is hidden by default (while still using `date` for chronological sorting). Adds:
+
+| Property | Required | Description |
+|-------|----------|-------------|
+| `link` | Yes | External URL this post links to (e.g., `https://example.com`). |
+
 ---
 
 ## Pages
@@ -171,7 +179,7 @@ Pages use the shared properties. The only page-specific behavior is:
 | Property | Values | Description |
 |-------|--------|-------------|
 | `page_type` | `home`, `not_found`, member page types | Marks a special page. `home` makes the page your homepage; `not_found` makes it your 404 page. See [Pages → Special Pages](/documentation/roe/pages#special-pages-page_type). |
-| `audience` | `everyone` `paid` | When Members is enabled, restricts the page to paid members. |
+| `audience` | `everyone` `paid` `lifetime` | When Members is enabled, restricts the page to paid members (`paid`) or exclusively to lifetime members (`lifetime`). |
 | `podcast` | a podcast key | Connects the page to a podcast show: renders the show's name as the page heading and its subscribe section. (Distinct from the *post* `podcast` field above, which assigns an episode to a feed.) |
 | `release` | a release key | Connects the page to a music release: renders the cover, artist, player, and tracks. |
 

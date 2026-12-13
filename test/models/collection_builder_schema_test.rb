@@ -8,9 +8,9 @@ class CollectionBuilderSchemaTest < ActiveSupport::TestCase
   # produces a dead option, so guard the whole set.
   SUPPORTED_KEYS = %w[
     source heading template style limit order offset post_type podcast release
-    show_unlisted tags collection related
-    show_author show_excerpt show_date show_subtitle show_more show_more_text
-    category groups aspect_ratio show_description fold
+    show_unlisted show_paid show_lifetime tags collection related
+    show_author show_excerpt show_content read_more read_more_text show_player show_icons show_date show_subtitle show_more show_more_text
+    show_link_dates date_format category groups aspect_ratio show_description fold
   ].freeze
 
   test "every field is well-formed" do

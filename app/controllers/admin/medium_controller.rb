@@ -1,4 +1,6 @@
 class Admin::MediumController < Admin::BaseController
+  PAGE_SIZE = 100
+
   # Uploading, deleting, or renaming media changes the browse-page backlinks.
   after_action :invalidate_media_usage_index, only: %i[create destroy bulk_destroy rename]
 
@@ -15,15 +17,12 @@ class Admin::MediumController < Admin::BaseController
   end
 
   def browse
-    # Load only original media files (exclude variants)
-    @media = Medium.originals_only
-                   .order(created_at: :desc)
+    base = Medium.originals_only
 
     # Files used by both paid and free content. They resolve to free (public
     # wins), so they sit inside the free set rather than beside it — the
     # browse page marks them so you can find the ones that are readable when
-    # you meant them not to be. Filtering itself is client-side, alongside
-    # search and sort, so toggling doesn't reset either.
+    # you meant them not to be.
     @mixed_media_ids = Medium.mixed_audience_ids.to_set
 
     # Reverse index of everything that references each media file — posts,
@@ -33,10 +32,24 @@ class Admin::MediumController < Admin::BaseController
     # Only surface the Global tab when there's actually global (config-
     # referenced) media to show — same "show if it exists" rule as the
     # type tabs.
-    @has_global_media = @media.any? { |m| @media_usages[m.file_path].any? { |u| u[:global] } }
+    @has_global_media = @media_usages.values.any? { |list| list.any? { |u| u[:global] } }
 
     # Get distinct media types that exist
-    @existing_types = Medium.distinct.pluck(:media_type).compact
+    @existing_types = base.distinct.pluck(:media_type).compact
+    @has_lifetime_media = base.lifetime.exists?
+
+    @server_paginated = base.count > PAGE_SIZE && params[:all] != "1"
+
+    if @server_paginated
+      filtered = apply_browse_filters(base)
+      @total_count = filtered.size
+      @total_pages = [ (@total_count.to_f / PAGE_SIZE).ceil, 1 ].max
+      @page = params[:page].to_i.clamp(1, @total_pages)
+      @media = filtered.slice((@page - 1) * PAGE_SIZE, PAGE_SIZE) || []
+    else
+      @media = base.order(created_at: :desc).to_a
+      @total_count = @media.size
+    end
 
     # Videos whose web versions finished (or failed) since the notice was
     # last dismissed.
@@ -605,25 +618,14 @@ class Admin::MediumController < Admin::BaseController
   end
 
   def determine_media_type(extension)
-    ext = extension.downcase
+    media_type = Medium.media_type_for_extension(extension)
+    return media_type if media_type
 
-    case ext
-    when "png", "jpg", "jpeg", "webp", "gif", "svg", "bmp"
-      "images"
-    when "mp3", "m4a", "wav", "ogg", "flac", "aac"
-      "audio"
-    when "mp4", "webm", "ogv", "mov", "avi", "mkv"
-      "video"
-    when "woff", "woff2", "ttf", "otf"
-      "fonts"
-    else
-      # Fail loudly rather than silently misclassifying. Previously this
-      # returned "images" so a .pdf upload would land at /media/images/
-      # with media_type: "images" — wrong data quietly persisted to the
-      # DB and exposed in the picker. Better to surface the gap to the
-      # user. Tracked for 0.0.2: see "other" bucket scope discussion.
-      raise "Unsupported file type: .#{ext}. Roe currently supports images (jpg/png/gif/webp/svg/bmp), audio (mp3/m4a/wav/ogg/flac/aac), video (mp4/webm/ogv/mov/avi/mkv), and fonts (woff/woff2/ttf/otf)."
-    end
+    # Fail loudly rather than silently misclassifying. Previously this
+    # returned "images" so a .pdf upload would land at /media/images/
+    # with media_type: "images" — wrong data quietly persisted to the
+    # database. Anything outside the known extensions is rejected.
+    raise "Unsupported file type: .#{extension}"
   end
 
   def sanitize_media_filename(filename)
@@ -635,5 +637,72 @@ class Admin::MediumController < Admin::BaseController
             .gsub(/-+/, "-")
             .strip
             .gsub(/^-|-$/, "")
+  end
+
+  def apply_browse_filters(scope)
+    type = params[:type].to_s
+    case type
+    when "images", "audio", "video"
+      scope = scope.where(media_type: type)
+    when "global"
+      global_paths = @media_usages.select { |_path, list| list.any? { |u| u[:global] } }.keys
+      scope = scope.where(file_path: global_paths)
+    when "unused"
+      used_paths = @media_usages.select { |_path, list| list.any? }.keys
+      scope = scope.where.not(file_path: used_paths) if used_paths.any?
+    end
+
+    paid     = params[:paid] == "1"
+    lifetime = params[:lifetime] == "1"
+    free     = params[:free] == "1"
+    selected_audiences = []
+    selected_audiences << "paid"     if paid
+    selected_audiences << "lifetime" if lifetime
+    selected_audiences << "free"     if free
+
+    if selected_audiences.size == 1
+      scope = scope.where(audience: selected_audiences.first)
+    elsif selected_audiences.size > 1
+      shared_ids = selected_audiences.map { |a| Medium.referenced_by_audience_ids(a) }.reduce(:&)
+      scope = scope.where(id: shared_ids || [])
+    end
+
+    q = params[:q].to_s.strip.downcase
+    if q.present?
+      pattern = "%#{ActiveRecord::Base.sanitize_sql_like(q)}%"
+      scope = scope.where("LOWER(file_path) LIKE ?", pattern)
+    end
+
+    items = case params[:sort].to_s
+    when "date-asc"
+      scope.order(created_at: :asc).to_a
+    else
+      scope.order(created_at: :desc).to_a
+    end
+
+    # Match client-side search strictly against the basename so typing "images"
+    # doesn't match every "/media/images/..." path.
+    if q.present?
+      items.select! { |m| File.basename(m.file_path).downcase.include?(q) }
+    end
+
+    case params[:sort].to_s
+    when "name-asc"
+      items.sort_by! { |m| File.basename(m.file_path).downcase }
+    when "name-desc"
+      items.sort_by! { |m| File.basename(m.file_path).downcase }.reverse!
+    when "size-desc"
+      items.sort_by! { |m| -media_disk_size(m) }
+    when "size-asc"
+      items.sort_by! { |m| media_disk_size(m) }
+    end
+
+    items
+  end
+
+  def media_disk_size(medium)
+    File.size?(File.join(RoeSitePaths::SITE_PATH, medium.file_path.delete_prefix("/"))) ||
+      (medium.media_type == "video" && VideoVariantGenerator.stand_in_size_for(medium.file_path)) ||
+      0
   end
 end

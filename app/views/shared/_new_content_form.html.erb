@@ -75,7 +75,7 @@
         <select name="fields[audience]" id="fields_audience" class="<%= select_classes %>"
                 data-audience-default-target="audience"
                 data-action="change->audience-default#userChose">
-          <% [ "everyone", "paid" ].each do |value| %>
+          <% [ "everyone", "paid", "lifetime" ].each do |value| %>
             <option value="<%= value %>"><%= value %></option>
           <% end %>
         </select>

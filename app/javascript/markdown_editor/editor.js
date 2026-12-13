@@ -337,9 +337,14 @@ export class MarkdownEditor {
     let frames = 0;
     const step = () => {
       if (token !== this.settleToken) return; // a newer jump took over
+      this.view.requestMeasure();
       this.revealPos(pos, options);
       const now = window.scrollY;
-      if (now === last || ++frames > 10) return onDone?.();
+      // Wait at least 2 frames so CodeMirror finishes measuring newly drawn
+      // lines (especially when jumping to the bottom of a long post).
+      if ((frames >= 2 && last !== null && Math.abs(now - last) <= 1) || ++frames > 14) {
+        return onDone?.();
+      }
       last = now;
       requestAnimationFrame(() => requestAnimationFrame(step));
     };

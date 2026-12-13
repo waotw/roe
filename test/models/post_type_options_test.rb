@@ -14,7 +14,7 @@ class PostTypeOptionsTest < ActiveSupport::TestCase
     SiteFeature.stubs(:music_enabled?).returns(true)
     Post.stubs(:all_post_types).returns([])
 
-    assert_equal %w[article podcast music audio video], Post.post_type_options
+    assert_equal %w[article podcast music audio video link], Post.post_type_options
   end
 
   test "legacy types in use follow the known ones, alphabetically" do
@@ -22,7 +22,7 @@ class PostTypeOptionsTest < ActiveSupport::TestCase
     SiteFeature.stubs(:music_enabled?).returns(true)
     Post.stubs(:all_post_types).returns(%w[zine essay])
 
-    assert_equal %w[article podcast music audio video essay zine], Post.post_type_options
+    assert_equal %w[article podcast music audio video link essay zine], Post.post_type_options
   end
 
   # The gate is derived from each type's `feature:` key, so a type is defined in

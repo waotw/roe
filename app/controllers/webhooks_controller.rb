@@ -33,12 +33,20 @@ class WebhooksController < ApplicationController
       else
         handle_checkout_completed(session)
       end
+    when "customer.subscription.updated"
+      handle_subscription_updated(event.data.object)
+    when "customer.subscription.deleted"
+      handle_subscription_deleted(event.data.object)
+    when "invoice.paid"
+      handle_invoice_paid(event.data.object)
     when "charge.refunded"
       handle_charge_refunded(event.data.object)
     when "charge.dispute.created"
       handle_dispute_created(event.data.object)
     when "charge.dispute.closed"
       handle_dispute_closed(event.data.object)
+    when "charge.failed", "invoice.payment_failed"
+      handle_payment_failed(event.data.object)
     end
 
     head :ok
@@ -77,33 +85,173 @@ class WebhooksController < ApplicationController
       return
     end
 
-    # Skip if already paid (in case webhook fires twice)
-    if member.paid?
-      Rails.logger.info "Webhook: Member #{member.email} already paid, skipping"
+    selected_plan = session.metadata&.[]("plan").presence ||
+                    (session.respond_to?(:mode) && session.mode == "subscription" ? "monthly" : "lifetime")
+
+    # Skip if already lifetime, or already paid on a non-lifetime checkout
+    # (allows recurring -> lifetime upgrades while keeping webhooks idempotent).
+    if member.lifetime? || (member.paid? && selected_plan != "lifetime")
+      Rails.logger.info "Webhook: Member #{member.email} already paid (#{member.plan}), skipping"
       return
     end
 
-    # Generate password
-    password = Member.generate_password
+    # If a recurring subscriber is upgrading to Lifetime, cancel their old
+    # recurring subscription so they are never billed again.
+    old_subscription_id = member.stripe_subscription_id
+    if selected_plan == "lifetime" && old_subscription_id.present?
+      begin
+        Stripe::Subscription.cancel(old_subscription_id, {}, StripeConfig.request_options)
+        Rails.logger.info "✓ Cancelled previous subscription #{old_subscription_id} for #{member.email} on lifetime upgrade"
+      rescue Stripe::StripeError => e
+        Rails.logger.error "Webhook: Failed to cancel prior subscription #{old_subscription_id}: #{e.message}"
+      end
+    end
+
+    # Generate password (only if they don't already have one)
+    password = member.password_digest.present? ? nil : Member.generate_password
+
+    subscription_id = session.respond_to?(:subscription) ? session.subscription.presence : nil
+    subscription_status = nil
+    period_end = nil
+    cancel_at_end = false
+
+    if subscription_id.present?
+      subscription_status = "active"
+      begin
+        sub = Stripe::Subscription.retrieve(subscription_id, StripeConfig.request_options)
+        subscription_status = sub.status if sub.respond_to?(:status) && sub.status.present?
+        period_end = Time.at(sub.current_period_end) if sub.respond_to?(:current_period_end) && sub.current_period_end
+        cancel_at_end = !!sub.cancel_at_period_end if sub.respond_to?(:cancel_at_period_end)
+      rescue Stripe::StripeError => e
+        Rails.logger.warn "Webhook: Could not retrieve subscription #{subscription_id} details: #{e.message}"
+      end
+    end
 
     # Upgrade member — also snapshots the amount paid so the dashboard
     # can report total membership revenue without round-tripping to Stripe.
     member.upgrade_to_paid_with_stripe!(
       customer_id: session.customer,
-      payment_intent_id: session.payment_intent,
+      payment_intent_id: (session.respond_to?(:payment_intent) ? session.payment_intent : nil),
       password: password,
       amount_cents: session.amount_total,
-      currency: session.currency
+      currency: session.currency,
+      plan: selected_plan,
+      subscription_id: subscription_id,
+      subscription_status: subscription_status,
+      current_period_end: period_end,
+      cancel_at_period_end: cancel_at_end
     )
 
     # Store password temporarily for success page (expires in 1 hour)
-    Rails.cache.write("member_#{member.id}_password", password, expires_in: 1.hour)
+    Rails.cache.write("member_#{member.id}_password", password, expires_in: 1.hour) if password.present?
 
-    Rails.logger.info "✓ Member #{member.email} upgraded to paid"
+    begin
+      MemberMailer.upgrade_success(member, password)
+    rescue StandardError => e
+      Rails.logger.error "Failed to send upgrade_success email to #{member.email}: #{e.message}"
+    end
+
+    Rails.logger.info "✓ Member #{member.email} upgraded to #{selected_plan}"
   rescue => e
     Rails.logger.error "Webhook error handling checkout: #{e.message}"
     Rails.logger.error e.backtrace.join("\n")
     # Don't re-raise - we already logged it and Stripe will retry anyway
+  end
+
+  def handle_subscription_updated(sub)
+    member = find_member_for_subscription(sub)
+    return unless member
+
+    plan = plan_from_subscription(sub)
+    period_end = sub.respond_to?(:current_period_end) && sub.current_period_end ? Time.at(sub.current_period_end) : nil
+    cancel_at_end = sub.respond_to?(:cancel_at_period_end) ? !!sub.cancel_at_period_end : false
+
+    member.sync_subscription!(
+      status: sub.status,
+      plan: plan,
+      current_period_end: period_end,
+      cancel_at_period_end: cancel_at_end,
+      subscription_id: sub.id
+    )
+    Rails.logger.info "✓ Synced subscription #{sub.id} for #{member.email}: status=#{sub.status} plan=#{member.plan}"
+  rescue StandardError => e
+    Rails.logger.error "Webhook error handling subscription.updated: #{e.message}"
+  end
+
+  def handle_subscription_deleted(sub)
+    member = find_member_for_subscription(sub)
+    return unless member
+
+    member.cancel_subscription_locally!
+    Rails.logger.info "✓ Subscription #{sub.id} ended for #{member.email} (plan now #{member.plan})"
+  rescue StandardError => e
+    Rails.logger.error "Webhook error handling subscription.deleted: #{e.message}"
+  end
+
+  def handle_invoice_paid(invoice)
+    member = find_member_for_invoice(invoice)
+    return unless member
+    return if member.lifetime?
+
+    sub_id = invoice.respond_to?(:subscription) ? invoice.subscription : nil
+    period_end = invoice_period_end(invoice)
+
+    member.sync_subscription!(
+      status: "active",
+      current_period_end: period_end || member.current_period_end,
+      cancel_at_period_end: member.cancel_at_period_end?,
+      subscription_id: sub_id
+    )
+    Rails.logger.info "✓ Invoice paid for #{member.email}: subscription active"
+  rescue StandardError => e
+    Rails.logger.error "Webhook error handling invoice.paid: #{e.message}"
+  end
+
+  def handle_payment_failed(event_object)
+    member = find_member_for_invoice(event_object)
+    return unless member
+
+    if member.recurring? && !member.lifetime?
+      member.update!(subscription_status: "past_due")
+    end
+
+    MemberMailer.payment_failed(member)
+  rescue StandardError => e
+    Rails.logger.error "Webhook error handling payment_failed: #{e.message}"
+  end
+
+  def find_member_for_subscription(sub)
+    sub_id = sub.respond_to?(:id) ? sub.id : nil
+    customer_id = sub.respond_to?(:customer) ? sub.customer : nil
+    member_id = sub.respond_to?(:metadata) ? sub.metadata&.[]("member_id") : nil
+
+    (sub_id.present? && Member.find_by(stripe_subscription_id: sub_id)) ||
+      (customer_id.present? && Member.find_by(stripe_customer_id: customer_id)) ||
+      (member_id.present? && Member.find_by(id: member_id))
+  end
+
+  def find_member_for_invoice(obj)
+    sub_id = obj.respond_to?(:subscription) ? obj.subscription : nil
+    customer_id = obj.respond_to?(:customer) ? obj.customer : nil
+
+    (sub_id.present? && Member.find_by(stripe_subscription_id: sub_id)) ||
+      (customer_id.present? && Member.find_by(stripe_customer_id: customer_id))
+  end
+
+  def plan_from_subscription(sub)
+    item = sub.respond_to?(:items) ? sub.items&.data&.first : nil
+    interval = item&.price&.recurring&.interval if item&.respond_to?(:price)
+    case interval
+    when "year"  then "annual"
+    when "month" then "monthly"
+    else sub.respond_to?(:metadata) ? sub.metadata&.[]("plan") : nil
+    end
+  end
+
+  def invoice_period_end(invoice)
+    line = invoice.respond_to?(:lines) ? invoice.lines&.data&.first : nil
+    ts = line&.period&.end if line&.respond_to?(:period)
+    ts ? Time.at(ts) : nil
   end
 
   def handle_donation_completed(session)

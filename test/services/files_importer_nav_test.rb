@@ -89,4 +89,56 @@ class FilesImporterNavTest < ActiveSupport::TestCase
       assert_equal %w[footer.imported.md header.imported.md], LayoutFiles.extra_files
     end
   end
+
+  test "detects right sidebar from CSS float and DOM order, and writes position: right" do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "style.css"), "aside.sidebar { float: right; width: 200px; }\n")
+      File.write(File.join(dir, "index.html"), <<~HTML)
+        <html><body>
+          <aside class="sidebar"><nav><a href="/">Home</a><a href="/about">About</a></nav></aside>
+          <main><p>Content</p></main>
+        </body></html>
+      HTML
+
+      nav = FilesImporter::NavExtractor.extract(dir)
+      assert_equal "sidebar", nav.place
+      assert_equal "right", nav.side
+    end
+
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "index.html"), <<~HTML)
+        <html><body>
+          <main><p>Content</p></main>
+          <aside><nav><a href="/">Home</a><a href="/about">About</a></nav></aside>
+        </body></html>
+      HTML
+
+      nav = FilesImporter::NavExtractor.extract(dir)
+      assert_equal "sidebar", nav.place
+      assert_equal "right", nav.side
+    end
+
+    md = FilesImporter::NavWriter.sidebar_markdown([ { text: "Home", href: "/" } ], side: "right")
+    assert_includes md, "position: right"
+  end
+
+  test "sidebar side from CSS: compound selectors, grid areas and flex, ignoring phone rules and descendants" do
+    side = lambda do |css, body|
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "style.css"), css)
+        File.write(File.join(dir, "index.html"), "<html><body>#{body}</body></html>")
+        FilesImporter::NavExtractor.extract(dir).side
+      end
+    end
+    nav = %(<nav><a href="/">Home</a><a href="/about">About</a></nav>)
+    left_dom = %(<div class="wrap"><div class="sidebar">#{nav}</div><main>Text</main></div>)
+
+    assert_equal "right", side.call("div.sidebar { float: right }", left_dom), "a tag before the class still names the box"
+    assert_equal "left", side.call("@media (max-width: 600px) { .sidebar { float: right } }", left_dom),
+      "a phone rule doesn't decide the side"
+    assert_equal "left", side.call(".sidebar nav { float: right }", left_dom), "a rule for something inside the box doesn't count"
+    assert_equal "right", side.call(%(.wrap { display: grid; grid-template-areas: "main side"; } .sidebar { grid-area: side; }), left_dom)
+    assert_equal "right", side.call(".wrap { display: flex; flex-direction: row-reverse; }", left_dom)
+    assert_equal "right", side.call(".wrap { display: flex } .sidebar { order: 2 }", left_dom)
+  end
 end

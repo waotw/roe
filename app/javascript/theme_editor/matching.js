@@ -277,6 +277,35 @@ export function inheritedRules(el, rules, win) {
   return out;
 }
 
+// Non-inherited layout/spacing properties that live on a container and shape
+// the elements inside it (e.g. `gap` on `.collection-menu` spacing its `<li>`
+// / `<a>` children).
+export const LAYOUT_PROPS = new Set([
+  "gap", "row-gap", "column-gap",
+  "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "padding-inline", "padding-block",
+  "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+  "margin-inline", "margin-block",
+  "max-width", "width", "grid-template-columns", "flex-direction",
+]);
+
+// Layout/spacing rules on immediate ancestor containers (up to `depth` levels
+// up) so clicking a link or list item still surfaces the container rule that
+// spaces it (like `.collection-menu { gap: ... }`).
+//   [{ element, ruleIndex, decls: [decl] }]
+export function parentLayoutRules(el, rules, win, depth = 2) {
+  const out = [];
+  let a = el.parentElement;
+  for (let level = 0; level < depth && a && a !== el.ownerDocument?.body && a !== el.ownerDocument?.documentElement; level++, a = a.parentElement) {
+    const found = matchRules(a, rules, win).filter((r) => r.plain && r.active);
+    for (const r of found) {
+      const decls = rules[r.ruleIndex].decls.filter((d) => LAYOUT_PROPS.has(d.prop));
+      if (decls.length) out.push({ element: a, ruleIndex: r.ruleIndex, decls });
+    }
+  }
+  return out;
+}
+
 // "div.card-player.is-enhanced" for the breadcrumb.
 export function describe(el) {
   const tag = el.tagName.toLowerCase();

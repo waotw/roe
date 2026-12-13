@@ -42,7 +42,8 @@ module ContentLayoutHelper
     blocks = layout.blocks.filter_map do |block|
       rows = block.rows.filter_map do |row|
         parts = row.parts.filter_map do |name|
-          next if body_check.has?(name)
+          base_name, _arg = ContentLayout.split_part(name)
+          next if body_check.has?(base_name)
           render_layout_part(name, record, kind, context).to_s.presence&.html_safe
         end
         layout_row_html(row, parts) if parts.any?
@@ -68,14 +69,15 @@ module ContentLayoutHelper
   # can't reach any other template. A product's [description] is its own
   # `description:`, not a podcast's, so it has its own partial.
   def render_layout_part(name, record, kind, context)
-    if name == "description" && kind == "product"
-      render(partial: "content_layouts/parts/product_description", locals: { record: record, kind: kind, context: context })
-    elsif ContentLayout::SERIES_PARTS.include?(name)
-      render(partial: "content_layouts/parts/series", locals: { name: name, record: record, kind: kind, context: context })
-    elsif ContentLayout::BUILT_PARTS.include?(name)
-      render(partial: "content_layouts/parts/#{name}", locals: { record: record, kind: kind, context: context })
+    base_name, part_arg = ContentLayout.split_part(name)
+    if base_name == "description" && kind == "product"
+      render(partial: "content_layouts/parts/product_description", locals: { record: record, kind: kind, context: context, arg: part_arg })
+    elsif ContentLayout::SERIES_PARTS.include?(base_name)
+      render(partial: "content_layouts/parts/series", locals: { name: base_name, record: record, kind: kind, context: context, arg: part_arg })
+    elsif ContentLayout::BUILT_PARTS.include?(base_name)
+      render(partial: "content_layouts/parts/#{base_name}", locals: { record: record, kind: kind, context: context, arg: part_arg })
     else
-      render_layout_field(name, record, kind)
+      render_layout_field(base_name, record, kind)
     end
   end
 

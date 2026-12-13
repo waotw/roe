@@ -44,9 +44,11 @@ You won't need most of these. Start with a bare block and add options only as yo
 | [`collection`](#build-a-menu-in-your-header-footer-or-sidebar) | No       | Comma-separated names; gathers content tagged with a matching `collection:` field |
 | `category`                                      | No       | Filter products by category                                                       |
 | `podcast`                                       | No       | Filter posts by podcast key/name                                                  |
-| `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`,`audio`, `video` or `all`     |
+| `post_type`                                     | No       | Filter posts by type: `article`, `podcast`, `music`, `audio`, `video`, `link`, or `all`. Comma-separated; prefix with `-` to exclude (e.g. `post_type: -link`) |
 | [`related`](#show-related-content)              | No       | `true` shows items linked via frontmatter `related:`                              |
 | `show_unlisted`                                 | No       | `true` includes unlisted posts or pages                                           |
+| `show_paid`                                     | No       | `true` / `false` (overrides site default), `only` (paid items only), or one or more content types (`articles`, `podcasts`, `music`, `audio`, `videos`, `links`, `pages`) |
+| `show_lifetime`                                 | No       | `true` (include lifetime items for lifetime members), `only` (lifetime items only), or one or more content types (`articles`, `podcasts`, `music`, `audio`, `videos`, `links`, `pages`). Hidden from public and standard paid members. |
 
 ### Ordering
 
@@ -78,12 +80,18 @@ The [`menu`](#build-a-menu-in-your-header-footer-or-sidebar) template is the one
 | `limit`          | No       | Number or `all` — defaults to [collection config](/admin/configs/collections/edit) or 10                             |
 | `offset`         | No       | Skip first `N` items, e.g., `offset: 10`                                                                             |
 | `heading`        | No       | Section heading above collection                                                                                     |
-| `show_author`    | No       | `true` = show author name                                                                                            |
-| `show_date`      | No       | `true` = show date                                                                                                   |
-| `show_subtitle`  | No       | `true` = show subtitle                                                                                               |
-| `show_excerpt`   | No       | `true` = show excerpt                                                                                                |
-| `show_more`      | No       | `true` = Add "View all" link to full [collection pagination](/documentation/roe/collections_pagination) (posts only) |
-| `show_more_text` | No       | Custom text for `show_more link` (default "View all")                                                                |
+| `show_author`     | No       | `true` = show author name                                                                                              |
+| `show_date`       | No       | `true` = show date (hidden on `link` posts unless `show_link_dates: true`)                                             |
+| `show_link_dates` | No       | `true` = show dates on `link` posts (off by default; link posts still sort by date)                                    |
+| `date_format`     | No       | Override the site's date format — a preset (`long`, `day_month_year`, `short_us`, `short_uk`, `iso`, `numeric_us`, `numeric_uk`, `month_year`) or a pattern like `DD MMM YYYY` |
+| `show_subtitle`   | No       | `true` = show subtitle                                                                                                 |
+| `show_excerpt`    | No       | `true` = show excerpt (`list` defaults off; `full` defaults on)                                                        |
+| `show_content`    | No       | `true` = show each item's full body inline when it has no `excerpt` (`list` and `full`; off by default)                |
+| `read_more`       | No       | Link text below each excerpt (e.g. `show notes »` or `Read more »`); links to the post page (`list` and `full`)        |
+| `show_player`     | No       | `true` = show each item's bare audio or video player inline when present (`list` and `full`; off by default)           |
+| `show_icons`      | No       | `false` = hide audio/video icons next to post titles (on by default)                                                   |
+| `show_more`       | No       | `true` = Add "View all" link to full [collection pagination](/documentation/roe/collections_pagination) (posts only)   |
+| `show_more_text`  | No       | Custom text for `show_more link` (default "View all")                                                                  |
 
 ### Products
 

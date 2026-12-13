@@ -27,7 +27,7 @@
       </button>
 
       <!-- Show tabs for types that exist -->
-      <% ['article', 'podcast', 'music', 'audio', 'video', 'docs'].each do |type| %>
+      <% (Post::POST_TYPES.keys.map(&:to_s) + ['docs']).each do |type| %>
         <% if @existing_types.include?(type) %>
           <button data-action="click->posts-filter#filterByType" data-type="<%= type %>" data-posts-filter-target="tab"
                   class="whitespace-nowrap border-b-2 pt-2 pb-[0.4rem] px-4 text-sm font-medium uppercase border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700">
@@ -81,29 +81,60 @@
     </div>
   </div>
 
-  <!-- Results Counter + paid toggle -->
+  <!-- Results Counter + audience toggles -->
   <div class="mt-3 flex items-center justify-between gap-4">
     <p class="text-xs text-gray-500 font-sans">
-      Showing <span data-posts-filter-target="count"><%= @posts.count %></span> of <%= @posts.count %> posts
+      <% if @server_paginated %>
+        <%
+          top_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
+          top_range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
+        %>
+        Showing <span data-posts-filter-target="count"><%= top_range_start %>–<%= top_range_end %></span> of <span data-posts-filter-target="totalDisplay"><%= @total_count %></span> posts
+      <% else %>
+        Showing <span data-posts-filter-target="count"><%= @posts.size %></span> of <%= @posts.size %> posts
+      <% end %>
     </p>
 
-    <%# A post is paid or it isn't, so one toggle: on narrows to paid, off
-        shows everything. No "mixed" here — that only applies to a file, which
-        can be reached from more than one post. %>
-    <label class="flex items-center gap-1.5 text-xs font-mono cursor-pointer shrink-0">
-      <input type="checkbox"
-             data-posts-filter-target="paidToggle"
-             data-action="change->posts-filter#filterByPaid">
-      <span class="text-green-700">$ Paid only</span>
-    </label>
+    <div class="flex items-center gap-3 text-xs font-mono shrink-0">
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input type="checkbox"
+               <%= "checked" if params[:paid] == "1" %>
+               data-posts-filter-target="paidToggle"
+               data-action="change->posts-filter#filterByPaid">
+        <span class="text-green-700">$ Paid</span>
+      </label>
+      <% if @has_lifetime_posts %>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox"
+                 <%= "checked" if params[:lifetime] == "1" %>
+                 data-posts-filter-target="lifetimeToggle"
+                 data-action="change->posts-filter#filterByPaid">
+          <span class="inline-flex items-center gap-1 text-purple-700"><span class="text-lg leading-none">∞</span><span>Lifetime</span></span>
+        </label>
+      <% end %>
+    </div>
   </div>
 
   <%= render "admin/shared/tag_filter", path: request.path %>
 
+  <turbo-frame id="posts-results" target="_top" data-posts-filter-target="resultsFrame">
+  <% if @server_paginated %>
+    <%
+      frame_range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
+      frame_range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
+    %>
+    <span class="hidden"
+          data-posts-filter-target="serverCount"
+          data-range="<%= frame_range_start %>–<%= frame_range_end %>"
+          data-total="<%= @total_count %>"></span>
+  <% end %>
+
   <%= render "admin/shared/bulk_toolbar",
              destroy_path: bulk_destroy_admin_posts_path,
              publish_path: bulk_publish_admin_posts_path,
-             tags_path: bulk_tags_admin_posts_path, label: "post" %>
+             tags_path: bulk_tags_admin_posts_path,
+             audience_path: (bulk_audience_admin_posts_path if members_enabled?),
+             label: "post" %>
 
   <div class="mt-4 flex flex-col">
     <div class="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
@@ -137,6 +168,7 @@
                     data-post-type="<%= post.metadata['post_type'] || 'article' %>"
                     data-status="<%= post.status %>"
                     data-paid="<%= post.metadata['audience'].to_s == 'paid' %>"
+                    data-lifetime="<%= post.metadata['audience'].to_s == 'lifetime' %>"
                     data-date="<%= post.date&.to_time&.to_i || 0 %>"
                     data-title="<%= post.title %>"
                     data-updated-at="<%= post.updated_at.to_i %>"
@@ -156,7 +188,8 @@
                            data-status="<%= post.status %>"
                            data-warnings="<%= warnings %>"
                            data-newsletter="<%= %w[newsletter both].include?(post.metadata['published_to'].to_s) %>"
-                           data-paid="<%= post.metadata['audience'].to_s == 'paid' %>">
+                           data-paid="<%= post.metadata['audience'].to_s == 'paid' %>"
+                           data-audience="<%= post.audience %>">
                   </td>
                   <td class="max-w-[16rem] py-1.5 pl-6 md:pl-4 pr-3 text-sm font-medium text-gray-900">
                     <div class="flex items-center gap-1.5">
@@ -164,6 +197,8 @@
                       <%# Same marker as the media browser — paid content at a glance. %>
                       <% if post.metadata['audience'].to_s == 'paid' %>
                         <span class="text-green-700 font-semibold shrink-0" title="Paid — members only">$</span>
+                      <% elsif post.metadata['audience'].to_s == 'lifetime' %>
+                        <span class="text-purple-700 text-lg leading-none font-semibold shrink-0" title="Lifetime — lifetime members only">∞</span>
                       <% end %>
                       <% if post.published? && warnings %>
                         <% reasons = warning_reasons.reject { |r| r == "missing guid" } %>
@@ -236,7 +271,7 @@
 
   <% if @server_paginated %>
     <%
-      page_params = params.permit(:type, :status, :sort, :q, :tag, :paid).to_h.compact_blank
+      page_params = params.permit(:type, :status, :sort, :q, :tag, :paid, :lifetime).to_h.compact_blank
       range_start = (@total_count.zero? ? 0 : ((@page - 1) * Admin::PostsController::PAGE_SIZE) + 1)
       range_end   = [ @page * Admin::PostsController::PAGE_SIZE, @total_count ].min
     %>
@@ -247,6 +282,7 @@
       <div class="flex items-center gap-2">
         <% if @page > 1 %>
           <%= link_to "← Previous", admin_posts_path(page_params.merge(page: @page - 1)),
+                      data: { turbo_frame: "posts-results" },
                       class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
         <% end %>
         <% if @total_pages > 1 %>
@@ -254,13 +290,16 @@
         <% end %>
         <% if @page < @total_pages %>
           <%= link_to "Next →", admin_posts_path(page_params.merge(page: @page + 1)),
+                      data: { turbo_frame: "posts-results" },
                       class: "px-2 py-1 border border-gray-400 bg-white hover:bg-gray-100 rounded-xs" %>
         <% end %>
         <%= link_to "Show all", admin_posts_path(page_params.merge(all: "1")),
+                    data: { turbo_frame: "_top" },
                     class: "px-2 py-1 border border-gray-300 text-gray-600 hover:bg-gray-100 rounded-xs" %>
       </div>
     </div>
   <% end %>
+  </turbo-frame>
 
   <%# One delete modal for the whole table; delete_modal.js retargets its form
       to the clicked row's post via data-delete-url. %>

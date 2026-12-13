@@ -106,7 +106,7 @@ class FeedGenerator
 
   def filtered_episodes
     posts.select do |post|
-      if post.audience == "paid"
+      if HasAudience::RESTRICTED_AUDIENCES.include?(post.audience)
         # Include paid episodes when:
         #   - include_paid: rendering the private/full feed
         #   - show_paid_teasers: public feed where the site has opted to
@@ -147,7 +147,7 @@ class FeedGenerator
           # iTunes channel elements
           xml["itunes"].author podcast_config["author"]
           xml["itunes"].summary podcast_config["description"]
-          xml["itunes"].explicit(podcast_config["explicit"] ? "true" : "false")
+          xml["itunes"].explicit(truthy_flag?(podcast_config["explicit"]) ? "true" : "false")
           xml["itunes"].type(podcast_config["type"] || "episodic")
 
           # Music-only extras. Both are additive and in territory Apple and
@@ -192,7 +192,7 @@ class FeedGenerator
 
           # Episodes
           filtered_episodes.each do |post|
-            is_paid = post.audience == "paid"
+            is_paid = HasAudience::RESTRICTED_AUDIENCES.include?(post.audience)
 
             xml.item do
               xml.title post.title
@@ -229,13 +229,19 @@ class FeedGenerator
               xml["itunes"].summary episode_summary(post)
 
               xml["itunes"].duration post.metadata["duration"] if post.metadata["duration"].present?
-              xml["itunes"].explicit(post.metadata["explicit"] == true ? "true" : "false")
+              xml["itunes"].explicit(truthy_flag?(post.metadata["explicit"]) ? "true" : "false")
               # Music has no episode_number — a track's place in the running
               # order is its track_number, which is the same idea. A podcast
               # episode never carries one, so the fallback can't misfire.
+              # Apple Podcasts requires positive integers (e.g. 1, not "01"),
+              # so parse leading-zero strings like "01" / "001" for the feed
+              # while preserving the author's display string on the site.
               episode_number = post.metadata["episode_number"].presence || post.metadata["track_number"].presence
-              xml["itunes"].episode episode_number if episode_number.present?
-              xml["itunes"].season post.metadata["season"] if post.metadata["season"].present?
+              episode_int = episode_number.to_s.strip.to_i
+              xml["itunes"].episode episode_int if episode_number.present? && episode_int.positive?
+              season_val = post.metadata["season"]
+              season_int = season_val.to_s.strip.to_i
+              xml["itunes"].season season_int if season_val.present? && season_int.positive?
               xml["itunes"].episodeType post.metadata["episode_type"] || "full"
 
               # Episode artwork (optional override). The original, same as the
@@ -329,7 +335,7 @@ class FeedGenerator
   def visible_posts
     return posts if include_paid || show_paid_teasers
 
-    posts.reject { |post| post.respond_to?(:audience) && post.audience == "paid" }
+    posts.reject { |post| post.respond_to?(:audience) && HasAudience::RESTRICTED_AUDIENCES.include?(post.audience) }
   end
 
   def feed_description(post)
@@ -422,6 +428,10 @@ class FeedGenerator
 
     separator = url.include?("?") ? "&" : "?"
     "#{url}#{separator}token=#{CGI.escape(media_token)}"
+  end
+
+  def truthy_flag?(value)
+    ActiveModel::Type::Boolean.new.cast(value) == true
   end
 
   def audio_full_url(audio_path)

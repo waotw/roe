@@ -31,14 +31,20 @@ class CheckoutControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to "https://checkout.stripe.com/test"
   end
 
-  test "redirects to root with alert when member already paid" do
-    paid_member = create(:member, tier: :paid, status: :active)
+  test "redirects to account with alert when member already has lifetime" do
+    @stripe_config.update!(
+      publishable_key_test: "pk_test_123",
+      secret_key_test: "sk_test_123",
+      price_id_test: "price_123",
+      verified_at: Time.current
+    )
+    paid_member = create(:member, tier: :paid, plan: "lifetime", status: :active)
     sign_in_member(paid_member)
 
     post "/checkout"
 
-    assert_redirected_to root_path
-    assert_equal "You already have a paid membership", flash[:alert]
+    assert_redirected_to account_path
+    assert_match(/already have a lifetime membership/i, flash[:alert])
   end
 
   test "redirects to root when Stripe not connected" do
@@ -140,7 +146,7 @@ class CheckoutControllerTest < ActionDispatch::IntegrationTest
     mock_session = OpenStruct.new(id: "cs_test_123", url: "https://checkout.stripe.com/test")
 
     Stripe::Checkout::Session.expects(:create).with(
-      has_entry(:metadata, { member_id: @member.id }),
+      has_entry(:metadata, { member_id: @member.id, plan: "lifetime" }),
       anything
     ).returns(mock_session)
 

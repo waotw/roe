@@ -42,6 +42,7 @@ module HasMarkdownExtensions
       content.to_s
              .gsub(/```form\r?\n.*?```/m, "")
              .gsub(/```button\r?\n.*?```/m, "")
+             .gsub(/```account\r?\n.*?```/m, "")
     else
       content
     end
@@ -69,6 +70,7 @@ module HasMarkdownExtensions
     processed_content = process_search(processed_content)
     processed_content = process_cards(processed_content, preview: preview)
     processed_content = process_forms(processed_content, preview: preview)
+    processed_content = process_account_blocks(processed_content, preview: preview)
     processed_content = process_buttons(processed_content, preview: preview)
     processed_content = process_image_captions(processed_content)
     processed_content = process_strikethrough(processed_content)
@@ -135,6 +137,9 @@ module HasMarkdownExtensions
 
     # Merge floated pullquotes
     html = merge_floated_pullquotes(html)
+
+    # Tie each aside to the element it sits beside
+    html = group_asides(html)
 
     # Process images to make them responsive
     html = process_responsive_images(html)
@@ -304,7 +309,13 @@ module HasMarkdownExtensions
 
     parts = blocks.map do |config_text|
       items, = resolve_collection_items(parse_collection_config(config_text))
-      Array(items).map { |i| "#{i.class.name}:#{i.id}:#{i.updated_at.to_i}" }.join(",")
+      Array(items).map do |i|
+        if i.is_a?(MenuLink)
+          "MenuLink:#{i.title}:#{i.path}:#{i.html}"
+        else
+          "#{i.class.name}:#{i.id}:#{i.updated_at.to_i}"
+        end
+      end.join(",")
     end
     Digest::SHA1.hexdigest(parts.join("|"))
   end
@@ -322,6 +333,14 @@ module HasMarkdownExtensions
     render_player_card(config).html_safe
   end
 
+  # Bare player for inline collection items (`show_player: true`): just the
+  # audio transport or video player, with no title bar, artwork, or prev/next.
+  def collection_player_card_html
+    config = { type: "player", bare: true }
+    config[:video] = video.to_s.strip if respond_to?(:template_player_kind) && template_player_kind == :video
+    render_player_card(config).html_safe
+  end
+
   # A music or podcast page's player (`release:` / `podcast:`): the card with
   # nothing of its own to play, which plays the playlist after it on the
   # page. Empty when the theme can't draw the player; each track then plays
@@ -335,7 +354,30 @@ module HasMarkdownExtensions
   # Roe's own blocks, written as ```name fences. They're left in place for
   # their processors further down, never shown as code. Shown as code with
   # four backticks, which is how the docs show an example of one.
-  ROE_BLOCK_FENCES = %w[collection card gallery form button search].freeze
+  ROE_BLOCK_FENCES = %w[collection card gallery form button search account].freeze
+  ACCOUNT_SECTIONS = %w[details actions newsletter private_feeds security delete all].freeze
+
+  def process_account_blocks(text, preview: false)
+    text.gsub(/```account\r?\n(.*?)```/m) do
+      raw = Regexp.last_match(1)
+      section = "all"
+      raw.each_line do |line|
+        if line =~ /\A\s*show\s*:\s*(\S+)/i
+          section = Regexp.last_match(1).downcase
+        end
+      end
+
+      unless ACCOUNT_SECTIONS.include?(section)
+        next "\n\n<div class=\"roe-block-warning\">Unknown account section: <code>#{CGI.escape_html(section)}</code>. Use one of: #{ACCOUNT_SECTIONS.join(', ')}.</div>\n\n"
+      end
+
+      if preview
+        "\n\n<div class=\"account-section-preview\" style=\"border:1px dashed var(--color-border,#ccc);padding:0.75rem 1rem;margin:1rem 0;font-family:monospace;font-size:0.85em;opacity:0.8;\">Account section: <strong>#{CGI.escape_html(section)}</strong></div>\n\n"
+      else
+        "\n\n<div data-account-section=\"#{section}\"></div>\n\n"
+      end
+    end
+  end
 
   # Swap every fenced code block for a placeholder, rendered to HTML now and
   # put back after kramdown. Code is shown exactly as written: without this,
@@ -1095,13 +1137,28 @@ module HasMarkdownExtensions
     %(<div class="collection-header">#{parts.join}</div>)
   end
 
+  COLLECTION_LAYOUT_PART_RE = /\[([a-z_]+)\]/i
+  # Matches either a conditional wrapper group like `[EP: [episode]]` or a plain
+  # `[part]` token. A wrapper group only renders (with its literal prefix/suffix)
+  # when the inner part is non-empty.
+  COLLECTION_LAYOUT_TOKEN_RE = /\[([^\[\]]*)\[([a-z_]+)\]([^\[\]]*)\]|\[([a-z_]+)\]/i
+
   def parse_collection_config(text)
     config = {}
+    layout_lines = []
     text.split("\n").each do |line|
-      next if line.strip.empty?
-      key, value = line.split(":", 2).map(&:strip)
+      stripped = line.strip
+      next if stripped.empty?
+
+      if stripped.start_with?("[") && stripped.match?(COLLECTION_LAYOUT_PART_RE)
+        layout_lines << stripped
+        next
+      end
+
+      key, value = stripped.split(":", 2).map(&:strip)
       config[key.to_sym] = value if key && value
     end
+    config[:layout] = layout_lines if layout_lines.any?
     config
   end
 
@@ -1256,14 +1313,17 @@ module HasMarkdownExtensions
       end
     end
 
-    # Validate post_type in dev — catches typos like 'articles' instead of 'article'
+    # Validate post_type in dev — catches typos like 'articles' or '-links'
     if show_block_warnings? && post_type.present? && source == "posts"
       valid_types = Post.post_type_options
-      unless valid_types.include?(post_type)
+      unknown = post_type.to_s.split(",").map(&:strip).reject(&:empty?).reject { |t| t == "all" }
+                         .map { |t| t.delete_prefix("-") }
+                         .reject { |t| valid_types.include?(t) }
+      if unknown.any?
         return [ [], 0, dev_warning(
           "Unknown post_type",
-          "'#{post_type}' is not a recognised post type.",
-          "Valid types: #{valid_types.join(', ')}"
+          "'#{unknown.first}' is not a recognised post type.",
+          "Valid types: #{valid_types.join(', ')} (prefix with '-' to exclude)"
         ) ]
       end
     end
@@ -1518,15 +1578,36 @@ module HasMarkdownExtensions
     CollectionQuery.sort_keyword?(value)
   end
 
-  # A literal link in a menu's `order:` list — `[RSS](/feed.xml)` or an
-  # outside URL — standing in for a page. Quacks enough like one for
-  # render_menu: a title and a path, nothing else.
-  MenuLink = Struct.new(:title, :path, keyword_init: true) do
-    def url_name = nil
+  # A literal link (or multi-link slot like `[iTunes](/itunes) | [Feed](/feed)`)
+  # in a menu's `order:` list — standing in for a page. Quacks enough like one
+  # for render_menu: a title and a path (or pre-built html), nothing else.
+  MenuLink = Struct.new(:title, :path, :html, keyword_init: true) do
+    def id         = nil
+    def url_name   = nil
+    def updated_at = nil
+    def audience   = "everyone"
   end
 
-  # `[text](target)` — markdown link syntax, matched whole.
-  MENU_LINK_RE = /\A\[([^\]]*)\]\(([^)\s]+)\)\z/
+  # `[text](target)` — markdown link syntax, matched whole or inline.
+  MENU_LINK_RE        = /\A\[([^\]]*)\]\(([^)\s]+)\)\z/
+  MENU_INLINE_LINK_RE = /\[([^\]]*)\]\(([^)\s]+)\)/
+
+  # Render an entry containing one or more inline markdown links with literal
+  # separator text between them (e.g. `[iTunes](/itunes) | [Feed](/feed)`),
+  # escaping all literal text and link labels/targets.
+  def render_menu_inline_links(entry)
+    out = +""
+    rest = entry.to_s
+    while (m = rest.match(MENU_INLINE_LINK_RE))
+      out << ERB::Util.html_escape(m.pre_match)
+      label = ERB::Util.html_escape(m[1].strip)
+      href  = ERB::Util.html_escape(m[2])
+      out << %(<a href="#{href}">#{label}</a>)
+      rest = m.post_match
+    end
+    out << ERB::Util.html_escape(rest)
+    out
+  end
 
   # Split a menu's `order:` on commas, but not on commas inside a
   # markdown link's brackets or parentheses, so `[Hi, there](/x)` stays
@@ -1566,10 +1647,12 @@ module HasMarkdownExtensions
       missing  = []
 
       # Each entry is a page's url_name or, in the same position, an inline
-      # markdown link — a feed, an outside site, anything that isn't a page.
+      # markdown link (or multiple links separated by text like `[iTunes](/a) | [Feed](/b)`).
       listed = split_menu_order(order_list).filter_map do |entry|
         if (m = MENU_LINK_RE.match(entry))
           MenuLink.new(title: m[1].strip, path: m[2])
+        elsif entry.match?(MENU_INLINE_LINK_RE)
+          MenuLink.new(html: render_menu_inline_links(entry))
         else
           ItemName.pick(entry, all) || (missing << entry; nil)
         end
@@ -1602,7 +1685,7 @@ module HasMarkdownExtensions
     when "glossary"
       render_glossary(items)
     when "links"
-      render_links(items)
+      render_links(items, config)
     when "menu"
       render_menu(items, config)
     when "player", "playlist"
@@ -1619,42 +1702,15 @@ module HasMarkdownExtensions
   end
 
   def render_list(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
-    show_date     = collection_truthy?(config[:show_date], default: true)
+    layout_lines = config[:layout] || default_collection_layout(:list, config)
 
     items.map do |item|
       output = []
-      output << '<div class="collection-item" markdown="1">'
+      output << %(<div class="#{collection_item_classes(item)}" markdown="1">)
       output << ""
-
-      # Title (linked) with optional lock icon
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      # Subtitle
-      if show_subtitle && item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
-      # Meta row: date, optionally with " • author" appended
-      date_str = show_date ? item_date(item) : nil
-      author_str = show_author ? item_author(item) : nil
-      if date_str || author_str
-        parts = []
-        parts << "<span class=\"item-date\">#{date_str}</span>" if date_str
-        parts << "<span class=\"item-author\">#{author_str}</span>" if author_str
-        output << parts.join(" • ")
-        output << "{: .item-meta}"
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "</div>"
       output << ""
-
       output.join("\n")
     end.join("\n")
   end
@@ -1663,24 +1719,23 @@ module HasMarkdownExtensions
   # excerpt and a featured image. Like every content template, author is off
   # by default; pass `show_author: true` to add it. Subtitle, excerpt, and date
   # default on and can each be turned off. The image shows whenever the item
-  # has one (no toggle).
+  # has one (no toggle), unless an inline `[image]` part places it inside the
+  # body instead.
   #
   # Media indicators (play / headphones for video / audio / podcast posts)
   # are added next to the title by decorate_title — same as every other
   # collection template. No icon overlay on the image.
   def render_full(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
-    show_excerpt  = collection_truthy?(config[:show_excerpt], default: true)
-    show_date     = collection_truthy?(config[:show_date], default: true)
+    layout_lines = config[:layout] || default_collection_layout(:full, config)
+    inline_image = layout_lines.any? { |l| l.match?(/\[image\]/i) }
 
     items.map do |item|
       image_url = item.respond_to?(:image) ? item.image : nil
-      has_image = image_url.present?
+      has_image = !inline_image && image_url.present?
       alt = (item.title || "").to_s.gsub('"', "&quot;")
 
       output = []
-      output << '<div class="collection-item">'
+      output << %(<div class="#{collection_item_classes(item)}">)
 
       if has_image
         output << %Q(  <a class="item-image" href="#{item_path(item)}">)
@@ -1690,39 +1745,229 @@ module HasMarkdownExtensions
 
       output << '  <div class="item-body" markdown="1">'
       output << ""
-
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      if show_subtitle && item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
-      if show_excerpt && item.respond_to?(:excerpt) && item.excerpt.present?
-        output << %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
-        output << ""
-      end
-
-      date_str = show_date ? item_date(item) : nil
-      author_str = show_author ? item_author(item) : nil
-      if date_str || author_str
-        parts = []
-        parts << "<span class=\"item-date\">#{date_str}</span>" if date_str
-        parts << "<span class=\"item-author\">#{author_str}</span>" if author_str
-        output << "  #{parts.join(" • ")}"
-        output << "  {: .item-meta}"
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "  </div>"
       output << "</div>"
       output << ""
 
       output.join("\n")
     end.join("\n")
+  end
+
+  # Expresses each feed template's default item structure in the exact same
+  # `[part]` layout syntax that authors can write inline in a collection block.
+  def default_collection_layout(template, config)
+    return [ "[title]", "[subtitle]" ] if template == :links
+
+    show_author   = collection_truthy?(config[:show_author])
+    show_subtitle = collection_truthy?(config[:show_subtitle], default: true)
+    show_excerpt  = collection_truthy?(config[:show_excerpt], default: template == :full)
+    show_content  = collection_truthy?(config[:show_content], default: false)
+    show_player   = collection_truthy?(config[:show_player], default: false)
+    show_date     = collection_truthy?(config[:show_date], default: true)
+    read_more     = config[:read_more].to_s.strip.presence
+
+    lines = [ "[title]" ]
+    lines << "[subtitle]" if show_subtitle
+
+    meta_parts = []
+    meta_parts << "[date]" if show_date
+    meta_parts << "[author]" if show_author
+    lines << meta_parts.join(" • ") if meta_parts.any?
+
+    lines << "[player]" if show_player
+    lines << "[excerpt]" if show_excerpt
+    lines << "[content]" if show_content
+    lines << "[read_more]" if read_more && show_excerpt
+    lines
+  end
+
+  # Render a sequence of `[part]` layout lines for one collection item.
+  # Coordinates `[excerpt]`, `[content]`, and `[read_more]` so a mixed feed
+  # (e.g. excerpted podcast episodes + full-body articles/link posts) shows
+  # either `[excerpt]` + `[read_more]` OR `[content]`, never both.
+  def render_collection_item_lines(output, item, layout_lines, config)
+    has_excerpt_part = layout_lines.any? { |l| l.match?(/\[excerpt\]/i) }
+    item_has_excerpt = item.respond_to?(:excerpt) && item.excerpt.present?
+    rendered_content = false
+
+    layout_lines.each do |line|
+      tokens = line.scan(COLLECTION_LAYOUT_PART_RE).flatten.map(&:downcase)
+      next if tokens.empty?
+
+      if tokens.length == 1 && line.strip.match?(/\A\[[a-z_]+\]\z/i)
+        part = tokens.first
+        next if part == "content" && has_excerpt_part && item_has_excerpt
+        next if part == "read_more" && (rendered_content || (has_excerpt_part && !item_has_excerpt))
+
+        html = render_collection_part(part, item, config, standalone: true)
+        next if html.blank?
+
+        rendered_content = true if part == "content"
+        output << html
+        output << ""
+      else
+        html = render_collection_inline_line(line, item, config)
+        next if html.blank?
+
+        output << html
+        output << ""
+      end
+    end
+  end
+
+  def render_collection_inline_line(line, item, config)
+    # Split into alternating [literal, token, literal, ...]; drop empty parts
+    # (including conditional `[prefix [part] suffix]` groups) along with the
+    # separator that connected them to a missing neighbor.
+    segments = []
+    rest = line.strip
+    while (m = rest.match(COLLECTION_LAYOUT_TOKEN_RE))
+      segments << { kind: :sep, text: m.pre_match } unless m.pre_match.empty?
+      if m[2]
+        segments << { kind: :group, prefix: m[1], name: m[2].downcase, suffix: m[3] }
+      else
+        segments << { kind: :part, name: m[4].downcase }
+      end
+      rest = m.post_match
+    end
+    segments << { kind: :sep, text: rest } unless rest.empty?
+
+    rendered_parts = []
+    pending_sep = nil
+    part_names = []
+
+    segments.each do |seg|
+      if seg[:kind] == :sep
+        pending_sep = seg[:text] if rendered_parts.any?
+      else
+        value = render_collection_part(seg[:name], item, config, standalone: false)
+        next if value.blank?
+
+        rendered = if seg[:kind] == :group
+          "#{ERB::Util.html_escape(seg[:prefix])}#{value}#{ERB::Util.html_escape(seg[:suffix])}"
+        else
+          value
+        end
+
+        rendered_parts << pending_sep if pending_sep
+        rendered_parts << rendered
+        part_names << seg[:name]
+        pending_sep = nil
+      end
+    end
+
+    return nil if rendered_parts.empty?
+
+    joined = rendered_parts.join
+    if (part_names - %w[date author]).empty?
+      "#{joined}\n{: .item-meta}"
+    elsif part_names.include?("title")
+      %(<h3 class="item-title">#{joined}</h3>)
+    else
+      %(<p class="item-line">#{joined}</p>)
+    end
+  end
+
+  def render_collection_part(name, item, config, standalone:)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    show_icons      = collection_truthy?(config[:show_icons], default: true)
+
+    case name
+    when "title"
+      title_html = decorate_title(item, show_icons: show_icons)
+      if standalone
+        "### [#{title_html}](#{item_path(item)})\n{: .item-title}"
+      else
+        %(<a href="#{item_path(item)}">#{title_html}</a>)
+      end
+    when "number"
+      num = item.respond_to?(:metadata) ? (item.metadata["episode_number"].presence || item.metadata["track_number"].presence) : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
+    when "episode"
+      num = item.respond_to?(:metadata) ? item.metadata["episode_number"].presence : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
+    when "track"
+      num = item.respond_to?(:metadata) ? item.metadata["track_number"].presence : nil
+      return nil unless num
+
+      html = %(<span class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</span>)
+      standalone ? %(<p class="item-number">#{ERB::Util.html_escape(num.to_s.strip)}</p>) : html
+    when "subtitle"
+      return nil unless item.respond_to?(:subtitle) && item.subtitle.present?
+
+      standalone ? %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>) : %(<span class="item-subtitle">#{FieldText.html(item.subtitle)}</span>)
+    when "date"
+      date_str = collection_item_date(item, show_date: true, show_link_dates: show_link_dates, date_format: config[:date_format])
+      return nil unless date_str
+
+      html = %(<span class="item-date">#{date_str}</span>)
+      standalone ? "#{html}\n{: .item-meta}" : html
+    when "author"
+      author_str = item_author(item)
+      return nil unless author_str
+
+      html = %(<span class="item-author">#{author_str}</span>)
+      standalone ? "#{html}\n{: .item-meta}" : html
+    when "player"
+      collection_item_player(item)
+    when "excerpt"
+      return nil unless item.respond_to?(:excerpt) && item.excerpt.present?
+
+      %(<p class="item-excerpt">#{FieldText.html(item.excerpt)}</p>)
+    when "content"
+      return nil if item == self || !item.respond_to?(:content) || item.content.to_s.strip.empty?
+
+      %(<div class="item-content">#{item.to_html}</div>)
+    when "read_more"
+      return nil unless collection_item_has_page?(item)
+
+      label = config[:read_more].to_s.strip.presence || "Read more »"
+      %(<p class="item-read-more"><a href="#{collection_item_permalink(item)}">#{ERB::Util.html_escape(label)}</a></p>)
+    when "image"
+      image_url = item.respond_to?(:image) ? item.image : nil
+      return nil if image_url.blank?
+
+      alt = (item.title || "").to_s.gsub('"', "&quot;")
+      %(<a class="item-image" href="#{item_path(item)}">#{ResponsiveImageRenderer.render(image_url, alt: alt)}</a>)
+    end
+  end
+
+  def collection_item_has_page?(item)
+    !(item.respond_to?(:link_post?) && item.link_post? && item.content.to_s.strip.empty?)
+  end
+
+  def collection_item_permalink(item)
+    return "/posts/#{item.url_name}" if item.is_a?(Post)
+
+    item_path(item)
+  end
+
+  def collection_item_classes(item)
+    classes = [ "collection-item" ]
+    if item.respond_to?(:link_post?) && item.link_post?
+      classes << "collection-item-link" << "post-type-link"
+    end
+    classes.join(" ")
+  end
+
+  def collection_item_date(item, show_date:, show_link_dates: false, date_format: nil)
+    return nil unless show_date
+    return nil if item.respond_to?(:link_post?) && item.link_post? && !show_link_dates
+
+    item_date(item, date_format: date_format)
+  end
+
+  def collection_item_player(item)
+    return nil unless item.respond_to?(:template_player_kind) && item.template_player_kind.present?
+
+    %(<div class="item-player">#{item.collection_player_card_html}</div>)
   end
 
   # Returns :play / :headphones / nil based on post type and media fields.
@@ -1765,20 +2010,12 @@ module HasMarkdownExtensions
   # Build the "date • author" meta line for collection items. Author is
   # only included when show_author is truthy AND the post (or site
   # config) actually has an author to show.
-  def collection_item_meta(item, show_author: false)
+  def collection_item_meta(item, show_author: false, date_format: nil)
     parts = []
 
     if item.respond_to?(:date) && item.date
-      date = item.date
-      # Handle both Date objects and strings
-      if date.is_a?(String)
-        begin
-          date = Date.parse(date)
-        rescue
-          date = nil
-        end
-      end
-      parts << date.strftime("%B %d, %Y") if date
+      formatted = DateFormatter.format(item.date, date_format)
+      parts << formatted if formatted
     end
 
     if show_author
@@ -1790,18 +2027,10 @@ module HasMarkdownExtensions
     parts.join(" • ")
   end
 
-  def item_date(item)
+  def item_date(item, date_format: nil)
     return nil unless item.respond_to?(:date) && item.date
 
-    date = item.date
-    if date.is_a?(String)
-      begin
-        date = Date.parse(date)
-      rescue
-        date = nil
-      end
-    end
-    date&.strftime("%B %d, %Y")
+    DateFormatter.format(item.date, date_format)
   end
 
   def item_author(item)
@@ -1819,12 +2048,14 @@ module HasMarkdownExtensions
   end
 
   def render_compact(items, config = {})
-    show_author   = collection_truthy?(config[:show_author])
-    show_date     = collection_truthy?(config[:show_date], default: true)
-    show_subtitle = collection_truthy?(config[:show_subtitle], default: false)
+    show_author     = collection_truthy?(config[:show_author])
+    show_date       = collection_truthy?(config[:show_date], default: true)
+    show_link_dates = collection_truthy?(config[:show_link_dates], default: false)
+    show_subtitle   = collection_truthy?(config[:show_subtitle], default: false)
+    show_icons      = collection_truthy?(config[:show_icons], default: true)
 
     items_html = items.map do |item|
-      date_str   = show_date ? item_date(item) : nil
+      date_str   = collection_item_date(item, show_date: show_date, show_link_dates: show_link_dates, date_format: config[:date_format])
       author_str = show_author ? item_author(item) : nil
 
       # Subtitle: explicit config override > item's subtitle field
@@ -1844,7 +2075,7 @@ module HasMarkdownExtensions
 
       subtitle_html = subtitle_str.present? ? " — <span class=\"item-subtitle\">#{subtitle_str}</span>" : ""
 
-      title_html = decorate_title(item)
+      title_html = decorate_title(item, show_icons: show_icons)
       link_html = "<a href=\"#{item_path(item)}\">#{title_html}</a>"
       "<li><span class=\"item-title\">#{link_html}</span>#{subtitle_html}#{meta_html}</li>"
     end
@@ -1885,27 +2116,16 @@ module HasMarkdownExtensions
     "<dl class=\"glossary-list\">\n#{items_html.join("\n")}\n</dl>"
   end
 
-  def render_links(items)
+  def render_links(items, config = {})
+    layout_lines = config[:layout] || default_collection_layout(:links, config)
+
     items.map do |item|
       output = []
-      output << '<div class="collection-item" markdown="1">'
+      output << %(<div class="#{collection_item_classes(item)}" markdown="1">)
       output << ""
-
-      # Title (linked) with optional lock icon
-      title_html = decorate_title(item)
-      output << "### [#{title_html}](#{item_path(item)})"
-      output << "{: .item-title}"
-      output << ""
-
-      # Subtitle
-      if item.respond_to?(:subtitle) && item.subtitle.present?
-        output << %(<p class="item-subtitle">#{FieldText.html(item.subtitle)}</p>)
-        output << ""
-      end
-
+      render_collection_item_lines(output, item, layout_lines, config)
       output << "</div>"
       output << ""
-
       output.join("\n")
     end.join("\n")
   end
@@ -1920,9 +2140,13 @@ module HasMarkdownExtensions
     style = "vertical" unless %w[horizontal vertical].include?(style)
 
     lis = items.map do |item|
-      title = ERB::Util.html_escape(item.title.presence || "Untitled")
-      href  = item.is_a?(MenuLink) ? ERB::Util.html_escape(item.path) : item_path(item)
-      %Q(  <li class="collection-menu-item"><a href="#{href}">#{title}</a></li>)
+      if item.is_a?(MenuLink) && item.html.present?
+        %Q(  <li class="collection-menu-item">#{item.html}</li>)
+      else
+        title = ERB::Util.html_escape(item.title.presence || "Untitled")
+        href  = item.is_a?(MenuLink) ? ERB::Util.html_escape(item.path) : item_path(item)
+        %Q(  <li class="collection-menu-item"><a href="#{href}">#{title}</a></li>)
+      end
     end.join("\n")
 
     # `show_active:` explicitly overrides the file-level highlight default for
@@ -2089,6 +2313,7 @@ module HasMarkdownExtensions
   # is a `playlist` collection the transport adopts: the first one after it on
   # the page, else the first on the page.
   def render_player_card(config, preview: false)
+    bare = config[:bare] == true
     # A card naming only a video plays that video, not the post's audio.
     own_audio = config[:video].blank? && respond_to?(:audio) ? audio.to_s.strip.presence : nil
     audio_src = config[:audio].presence || own_audio
@@ -2103,6 +2328,8 @@ module HasMarkdownExtensions
         partial: "shared/video_player",
         locals: { src: video_src, label: label, extra_class: "player-video" }
       )
+      return %Q(<div class="card-player card-player-video card-player-bare">#{video}</div>) if bare
+
       return %Q(<div class="card-player card-player-video">#{video}#{player_duration_html(config)}#{player_extras_html(config)}</div>)
     end
 
@@ -2127,6 +2354,13 @@ module HasMarkdownExtensions
     # each play by themselves.
     unless PlayerThemeCheck.styled?
       return "" if audio_src.blank?
+      if bare
+        return <<~HTML
+          <div class="card-player card-player-plain card-player-bare">
+            <audio class="player-native" controls preload="metadata">#{sources_html}</audio>
+          </div>
+        HTML
+      end
       return <<~HTML
         <div class="card-player card-player-plain">
           <div class="player-now">#{player_episode_label_html(config)}<span class="player-now-title">#{title_html}</span></div>
@@ -2134,6 +2368,29 @@ module HasMarkdownExtensions
           #{player_duration_html(config)}
           #{player_chapters_html(config)}
           #{player_extras_html(config)}
+        </div>
+      HTML
+    end
+
+    if bare
+      return "" if audio_src.blank?
+      return <<~HTML
+        <div class="card-player card-player-bare" data-player="audio" data-player-skip="15"#{member_upgrade_value}>
+          <div class="player-body">
+            <div class="player-main">
+              <audio class="player-native" data-player-part="media" controls preload="metadata">#{sources_html}</audio>
+              <div class="player-transport" data-player-ui hidden>
+                <button type="button" class="player-toggle" data-player-part="play" data-playing="false" aria-label="Play"></button>
+                <span class="player-time player-time-current" data-player-part="current">0:00</span>
+                <div class="player-progress" data-player-part="progress" role="slider" aria-label="Seek" tabindex="0">
+                  <div class="player-progress-fill" data-player-part="fill"></div>
+                  <div class="player-progress-handle" data-player-part="handle"></div>
+                </div>
+                <span class="player-time player-time-duration" data-player-part="duration">0:00</span>
+                <button type="button" class="player-speed" data-player-part="speed" aria-label="Playback speed">1×</button>
+              </div>
+            </div>
+          </div>
         </div>
       HTML
     end
@@ -2590,6 +2847,8 @@ module HasMarkdownExtensions
 
   def item_path(item)
     if item.is_a?(Post)
+      return item.link if item.link_post? && item.link.present?
+
       "/posts/#{item.url_name}"
     elsif item.is_a?(Documentation)
       item.public_url
@@ -2689,7 +2948,7 @@ module HasMarkdownExtensions
     return false unless SiteConfig.feature_enabled?("members")
     return false unless item.respond_to?(:media_audience)
 
-    item.media_audience == "paid"
+    HasAudience::RESTRICTED_AUDIENCES.include?(item.media_audience)
   end
 
   def show_paid_indicator?(item)
@@ -2697,10 +2956,10 @@ module HasMarkdownExtensions
     # session there's no upgrade flow to drive viewers toward, so the
     # icon is just visual noise.
     return false if @rendering_static
-    return false unless item.respond_to?(:audience) && item.audience == "paid"
+    return false unless item.respond_to?(:audience) && HasAudience::RESTRICTED_AUDIENCES.include?(item.audience)
     return false unless SiteConfig.feature_enabled?("members")
 
-    # Always show indicator for paid content
+    # Always show indicator for paid/lifetime content
     true
   end
 
@@ -2726,12 +2985,14 @@ module HasMarkdownExtensions
   # audio, play for video/podcast-with-video). Returns plain title when
   # neither applies. The last word + icons share a nowrap span so they
   # don't break across lines.
-  def decorate_title(item)
+  def decorate_title(item, show_icons: true)
     title = item.title || "Untitled"
     icons = []
 
-    media_type = collection_media_icon(item)
-    icons << title_media_icon(media_type) if media_type
+    if show_icons
+      media_type = collection_media_icon(item)
+      icons << title_media_icon(media_type) if media_type
+    end
 
     icons << paid_lock_icon if show_paid_indicator?(item)
 
@@ -2886,7 +3147,7 @@ module HasMarkdownExtensions
   # `show_active` toggles the current-page `active` class on a menu (see
   # render_menu / LayoutHelper#add_active_nav_class). It's a layout-only
   # option with no builder field, so it lives here rather than in the schema.
-  COLLECTION_EXTRA_KEYS = %w[part scope search show_active].freeze
+  COLLECTION_EXTRA_KEYS = %w[layout part scope search show_active].freeze
 
   # Every option Roe understands, grouped by the block it belongs to. Built from
   # the same schemas that drive the builder modals, so there's no second
@@ -3153,11 +3414,19 @@ module HasMarkdownExtensions
   ### POST LINKS
 
   def render_post_link(config, preview: false, kind: "post-link")
+    is_draft_target = false
+
     # If a post reference is provided, look it up and merge its data
     if config[:post].present?
       referenced_post = find_post_by_slug(config[:post])
 
       if referenced_post
+        is_draft_target = referenced_post.respond_to?(:draft?) && referenced_post.draft?
+        # Visitors (and static builds) see nothing when a post-link points to a
+        # draft; signed-in admins and editor previews see it dimmed.
+        admin_viewing = !Current.static_generation && (preview || Current.user.present? || Current.session&.user.present?)
+        return "" if is_draft_target && !admin_viewing
+
         # Derive the public URL based on the record type
         record_url = case referenced_post
         when Page          then referenced_post.public_url
@@ -3335,7 +3604,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     elsif style == "medium"
@@ -3356,7 +3626,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     else
@@ -3377,7 +3648,8 @@ module HasMarkdownExtensions
           show_subtitle: show_subtitle,
           link_text: link_text,
           author:    author,
-          date:      date
+          date:      date,
+          draft:     is_draft_target
         },
       )
     end
@@ -3551,6 +3823,47 @@ module HasMarkdownExtensions
     # tears the card in half. The text inside was rendered to HTML above, so
     # there is nothing here kramdown needs to look at anyway.
     [ "", "{::nomarkdown}", "#{notice}#{open}#{parts.join("\n")}#{close}", "{:/nomarkdown}", "" ].join("\n")
+  end
+
+  # An aside is written just before the paragraph it belongs to, and the
+  # wider layouts depend on that order: the float has to come before the text
+  # that wraps it, and the margin aside lines up with the top of the next
+  # element because it sits just before it. On a phone the aside should come
+  # after its paragraph instead, and CSS can only reorder elements inside a
+  # flex or grid container — so the aside (or a run of them) and the element
+  # after it are wrapped in .aside-group, which the theme turns into a column
+  # with the aside last at phone width. Nothing changes on wider screens:
+  # the wrapper is a plain block there, and the aside stays the paragraph's
+  # sibling, so `.card-aside + p` still matches.
+  def group_asides(html)
+    return html unless html.include?("card-aside")
+
+    doc = Nokogiri::HTML::DocumentFragment.parse(html)
+    doc.css(".card-aside").each do |aside|
+      next if aside.parent&.[]("class").to_s.split.include?("aside-group")
+      # Only the first of a run of asides starts a group.
+      prev = aside.previous_element
+      next if prev && prev["class"].to_s.split.include?("card-aside")
+
+      run = [ aside ]
+      run << run.last.next_element while run.last.next_element&.[]("class").to_s.split.include?("card-aside")
+      target = run.last.next_element
+      next unless target
+
+      group = Nokogiri::XML::Node.new("div", doc)
+      group["class"] = "aside-group"
+      aside.add_previous_sibling(group)
+      nodes = []
+      node = aside
+      while node
+        nodes << node
+        break if node == target
+
+        node = node.next_sibling
+      end
+      nodes.each { |n| group.add_child(n) }
+    end
+    doc.to_html
   end
 
   def aside_link_conflict_warning
@@ -4071,11 +4384,13 @@ module HasMarkdownExtensions
   end
 
   def render_checkout_form(member_button_text, non_member_button_text = nil)
+    buttons_html = checkout_plan_buttons_html(member_button_text)
+
     if non_member_button_text.blank?
       return <<~HTML
         <form action="/checkout" method="post" class="checkout-form" data-turbo="false">
           <input type="hidden" name="authenticity_token" value="#{form_authenticity_token}">
-          <button type="submit" class="btn-primary">#{member_button_text}</button>
+          #{buttons_html}
         </form>
       HTML
     end
@@ -4084,7 +4399,7 @@ module HasMarkdownExtensions
       <div class="checkout-form-wrapper MEMBER_STATUS_PLACEHOLDER">
         <form action="/checkout" method="post" class="checkout-form member-checkout" data-turbo="false">
           <input type="hidden" name="authenticity_token" value="#{form_authenticity_token}">
-          <button type="submit" class="btn-primary">#{member_button_text}</button>
+          #{buttons_html}
         </form>
 
         <div class="non-member-checkout">
@@ -4092,6 +4407,23 @@ module HasMarkdownExtensions
         </div>
       </div>
     HTML
+  end
+
+  def checkout_plan_buttons_html(default_text)
+    plans = StripeConfig.current.available_plans
+    return %(<button type="submit" class="btn-primary">#{default_text}</button>) if plans.size <= 1
+
+    payments = SiteConfig.feature("members", "payments") || {}
+    plans.map do |plan|
+      label = case plan
+      when "monthly"  then "Monthly ($#{payments['monthly_price']}/mo)"
+      when "annual"   then "Annual ($#{payments['annual_price']}/yr)"
+      when "lifetime" then "Lifetime ($#{payments['price']})"
+      end
+      %(<button type="submit" name="plan" value="#{plan}" class="btn-primary">#{CGI.escape_html(label)}</button>)
+    end.join("\n          ")
+  rescue StandardError
+    %(<button type="submit" class="btn-primary">#{default_text}</button>)
   end
 
   def form_authenticity_token

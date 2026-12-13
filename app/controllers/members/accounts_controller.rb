@@ -11,6 +11,7 @@ module Members
       # Receipt link for paid members, fetched live from Stripe (see
       # Member#stripe_receipt_url — rescued, so a Stripe hiccup just hides it).
       @receipt_url = @member.stripe_receipt_url if @member.paid?
+      @page = MemberPages.find("account")
     end
 
     def edit
@@ -73,6 +74,31 @@ module Members
                 "update your podcast app with the new ones below."
     end
 
+    # Stripe Customer Portal for self-serve billing management (card updates,
+    # receipts, switching monthly <-> annual, and canceling).
+    def billing_portal
+      unless current_member.stripe_customer_id.present? && StripeConfig.current.connected?
+        redirect_to account_path, alert: "Billing management isn't available for this account."
+        return
+      end
+
+      portal_params = {
+        customer: current_member.stripe_customer_id,
+        return_url: account_url
+      }
+      portal_config = StripePortalSetup.new.find_roe_configuration
+      portal_params[:configuration] = portal_config.id if portal_config
+
+      portal = Stripe::BillingPortal::Session.create(
+        portal_params,
+        StripeConfig.request_options
+      )
+      redirect_to portal.url, allow_other_host: true
+    rescue Stripe::StripeError => e
+      Rails.logger.error "Stripe billing portal error for #{current_member.email}: #{e.message}"
+      redirect_to account_path, alert: "Couldn't open billing portal: #{e.message}"
+    end
+
     # Newsletter on or off. The token route in SubscriptionsController serves
     # the email links; this is the same switch for someone already signed
     # in. A bounced address can't be resubscribed from here — the problem
@@ -107,6 +133,13 @@ module Members
         return
       end
 
+      # Send deletion confirmation before anonymize! wipes the member's email.
+      begin
+        MemberMailer.account_deletion(current_member)
+      rescue StandardError => e
+        Rails.logger.error "Failed to send account deletion email: #{e.message}"
+      end
+
       current_member.anonymize!(by: :member)
       reset_session
 
@@ -126,10 +159,16 @@ module Members
     # so a guessed token can't plant an attacker's address — worst case it
     # finishes the member's own pending switch.
     def confirm_email
-      token  = params[:token].to_s
-      member = Member.find_by(email_confirmation_token: token) if token.present?
+      token     = params[:token].to_s
+      member    = Member.find_by(email_confirmation_token: token) if token.present?
+      old_email = member&.email
 
       if member&.confirm_email!(token)
+        begin
+          MemberMailer.email_changed(member, old_email) if old_email.present?
+        rescue StandardError => e
+          Rails.logger.error "Failed to send email_changed notice: #{e.message}"
+        end
         notice = "Email address confirmed successfully!"
         # Land them somewhere that won't bounce: the account page needs a
         # session, so only send there if they're already signed in. Otherwise

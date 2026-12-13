@@ -46,10 +46,22 @@ class MediaController < ApplicationController
   def authorize_media
     return unless protected_file?
     return if authenticated?
-    return if current_member&.may_read_protected_media?
-    return if member_from_media_token&.may_read_protected_media?
+
+    if lifetime_file?
+      return if current_member&.active_lifetime?
+      return if member_from_media_token&.active_lifetime?
+    else
+      return if current_member&.may_read_protected_media?
+      return if member_from_media_token&.may_read_protected_media?
+    end
 
     head :forbidden
+  end
+
+  def lifetime_file?
+    return @lifetime_file if defined?(@lifetime_file)
+
+    @lifetime_file = Medium.lifetime_path?(requested_media_path)
   end
 
   # Medium.protected_path? resolves a variant back to its source — variants

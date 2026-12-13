@@ -209,4 +209,45 @@ class CollectionMembersFilterTest < ActiveSupport::TestCase
     # Original relation should not be modified
     assert_equal original_count, Post.published.count
   end
+
+  test "show_paid: only and content types filter paid items accurately" do
+    SiteConfig.stubs(:feature_enabled?).with("members").returns(true)
+    SiteConfig.stubs(:feature).with("members", "everyone.show_paid_content").returns(false)
+
+    free_art  = Post.create!(file_path: "/tmp/cmf-free-art.md", content: "x", metadata: { "title" => "Free", "status" => "published", "post_type" => "article", "audience" => "everyone" })
+    paid_art  = Post.create!(file_path: "/tmp/cmf-paid-art.md", content: "x", metadata: { "title" => "Paid Art", "status" => "published", "post_type" => "article", "audience" => "paid" })
+    paid_pod  = Post.create!(file_path: "/tmp/cmf-paid-pod.md", content: "x", metadata: { "title" => "Paid Pod", "status" => "published", "post_type" => "podcast", "audience" => "paid" })
+    life_mus  = Post.create!(file_path: "/tmp/cmf-life-mus.md", content: "x", metadata: { "title" => "Life Mus", "status" => "published", "post_type" => "music", "audience" => "lifetime" })
+    paid_page = Page.create!(file_path: "/tmp/cmf-paid-page.md", content: "x", metadata: { "title" => "Paid Page", "status" => "published", "audience" => "paid" })
+
+    scope = Post.where(id: [ free_art.id, paid_art.id, paid_pod.id, life_mus.id ])
+    assert_equal [ paid_art.id, paid_pod.id ].sort, CollectionMembersFilter.filter(scope, { show_paid: "only" }).pluck(:id).sort
+    assert_equal [ paid_pod.id ], CollectionMembersFilter.filter(scope, { show_paid: "podcasts" }).pluck(:id)
+    assert_empty CollectionMembersFilter.filter(scope, { show_paid: "pages" })
+    assert_equal [ paid_page.id ], CollectionMembersFilter.filter(Page.where(id: [ paid_page.id ]), { show_paid: "pages" }).pluck(:id)
+  ensure
+    Post.where(id: [ free_art&.id, paid_art&.id, paid_pod&.id, life_mus&.id ].compact).delete_all
+    Page.where(id: [ paid_page&.id ].compact).delete_all
+  end
+
+  test "show_lifetime: content types filter lifetime items for lifetime members only" do
+    SiteConfig.stubs(:feature_enabled?).with("members").returns(true)
+    SiteConfig.stubs(:feature).with("members", "everyone.show_paid_content").returns(false)
+
+    life_mus  = Post.create!(file_path: "/tmp/cmf-l2-mus.md", content: "x", metadata: { "title" => "Life Mus", "status" => "published", "post_type" => "music", "audience" => "lifetime" })
+    life_art  = Post.create!(file_path: "/tmp/cmf-l2-art.md", content: "x", metadata: { "title" => "Life Art", "status" => "published", "post_type" => "article", "audience" => "lifetime" })
+    life_page = Page.create!(file_path: "/tmp/cmf-l2-page.md", content: "x", metadata: { "title" => "Life Page", "status" => "published", "audience" => "lifetime" })
+
+    lifetime_member = Member.create!(name: "Life", email: "cmf-life@example.com", tier: "paid", plan: "lifetime", status: "active")
+    paid_member     = Member.create!(name: "Paid", email: "cmf-paid@example.com", tier: "paid", plan: "monthly", status: "active")
+
+    scope = Post.where(id: [ life_mus.id, life_art.id ])
+    assert_equal [ life_mus.id ], CollectionMembersFilter.filter(scope, { show_lifetime: "music", current_member: lifetime_member }).pluck(:id)
+    assert_empty CollectionMembersFilter.filter(scope, { show_lifetime: "music", current_member: paid_member })
+    assert_equal [ life_page.id ], CollectionMembersFilter.filter(Page.where(id: [ life_page.id ]), { show_lifetime: "pages", current_member: lifetime_member }).pluck(:id)
+  ensure
+    Post.where(id: [ life_mus&.id, life_art&.id ].compact).delete_all
+    Page.where(id: [ life_page&.id ].compact).delete_all
+    Member.where(id: [ lifetime_member&.id, paid_member&.id ].compact).delete_all
+  end
 end

@@ -44,6 +44,13 @@ audience: paid
 ---
 ```
 
+You can also use `audience: lifetime` for content exclusive to **Lifetime** members:
+
+- **`audience: paid`** — accessible to monthly, annual, and lifetime members (marked with a green **`$`** in Posts, Pages, and Media).
+- **`audience: lifetime`** — accessible **only** to lifetime members (marked with a purple **`∞`** in Posts, Pages, and Media). Lifetime content is hidden from public and standard paid listings unless a collection explicitly opts in with `show_lifetime: true` or `show_lifetime: only`.
+
+To change the audience on several posts at once, use the **Select** button on [Admin → Posts](/admin/posts) and open **`AUDIENCE ▾`** in the bulk toolbar. Restricting access applies right away; opening access (`lifetime` → `paid`/`everyone` or `paid` → `everyone`) asks for confirmation first.
+
 ### 2. Add a Paywall (Optional)
 
 Control where the paywall appears with a `paid_content` form block. In [The Editor](/documentation/roe/the-editor), open `ACTION ▼ → Paywall` to insert one with your message and button text:
@@ -72,19 +79,19 @@ Everything below this point is only visible to paid members. This is where your 
 
 If you mark a post as `audience: paid` but don't add a paywall, visitors who try to access it will be redirected to your `/upgrade` page.
 
-## Media files and paid content
+## Media files and paid / lifetime content
 
-Adding `audience: paid` to a post or page's metadata will protect any media files in the content of that post or page. Direct links to those files are blocked as well.
+Adding `audience: paid` or `audience: lifetime` to a post or page's metadata protects any media files in the content of that post or page. Direct links to those files are blocked as well (`paid` media requires a paid or lifetime member; `lifetime` media requires a lifetime member).
 
 #### There are a few exceptions:
 
 - Roe allows you to give previews of paid content. Any media files in the content above the paywall will be public.
 - Posts and pages can have an `image` in their metadata. These images will always remain public.
-- ==A media file that is referenced in both paid and free content stays public.==
+- ==A media file that is referenced in both protected and free content stays public.== (And a file referenced by both `lifetime` and `paid` content resolves to `paid`.)
 
 #### How to know if media is public or protected
 
- The [Media browser](/documentation/roe/media#audiences) allows you to filter by `paid` and `free` media so you can verify if something is protected. Check both `paid` and `free` to find files that are in `paid` posts but are still public.
+The [Media browser](/documentation/roe/media#audiences) allows you to filter by `$ Paid`, `∞ Lifetime` (shown when you have lifetime-protected media), and `Free` so you can verify if something is protected. Check multiple boxes together (such as `$ Paid` and `Free`) to find files shared across those tiers.
 
 ![Roe - Media Browser with Paid and Free filters checked](/media/images/media_paid_free.png)
 

@@ -11,7 +11,7 @@ module Members
     }
 
     def unsubscribe
-      @member = Member.find_by(access_token: params[:token])
+      @member = Member.find_by_unsubscribe_token(params[:token])
 
       unless @member
         render plain: "Invalid unsubscribe link", status: :not_found
@@ -29,7 +29,7 @@ module Members
     end
 
     def confirm_unsubscribe
-      @member = Member.find_by(access_token: params[:token])
+      @member = Member.find_by_unsubscribe_token(params[:token])
 
       unless @member
         render plain: "Invalid unsubscribe link", status: :not_found

@@ -5,7 +5,9 @@
 # (SiteSync::RedirectMerge). Most useful on live, where visitors are.
 class Admin::NotFoundHitsController < Admin::BaseController
   def index
-    @hits = NotFoundHit.waiting
+    @show_noise = params[:noise] == "1"
+    @hits = NotFoundHit.waiting(include_noise: @show_noise)
+    @noise_count = NotFoundHit.noise_count
     @ignored = NotFoundHit.where.not(ignored_at: nil).count
     @redirected = NotFoundHit.redirected_count
   end

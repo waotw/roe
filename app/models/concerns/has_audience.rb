@@ -1,7 +1,8 @@
 module HasAudience
   extend ActiveSupport::Concern
 
-  AUDIENCES = %w[everyone paid only_paid].freeze
+  AUDIENCES = %w[everyone paid only_paid lifetime].freeze
+  RESTRICTED_AUDIENCES = %w[paid only_paid lifetime].freeze
 
   included do
     # NOTE: no audience validation. Roe is file-first — the user can edit
@@ -22,11 +23,16 @@ module HasAudience
       SQL
     }
     scope :premium_content, -> {
-      where("json_extract(metadata, '$.audience') = 'paid'")
+      where("json_extract(metadata, '$.audience') IN ('paid', 'only_paid', 'lifetime')")
+    }
+    scope :lifetime_content, -> {
+      where("json_extract(metadata, '$.audience') = 'lifetime'")
     }
     scope :accessible_to, ->(member) {
-      if member&.paid? && member&.active?
-        all  # Paid members see everything
+      if member&.active_lifetime?
+        all  # Lifetime members see everything
+      elsif member&.active_paid?
+        where("COALESCE(json_extract(metadata, '$.audience'), '') != 'lifetime'")
       else
         public_content  # Free/nil members see only public
       end
@@ -51,7 +57,11 @@ module HasAudience
   end
 
   def premium?
-    audience == "paid"
+    audience == "paid" || audience == "lifetime"
+  end
+
+  def lifetime_only?
+    audience == "lifetime"
   end
 
   def accessible_to?(member)
@@ -61,6 +71,12 @@ module HasAudience
   end
 
   def newsletter_audience
+    return "lifetime" if lifetime_only?
     premium? ? "paid" : "everyone"
+  end
+
+  def media_audience
+    return "lifetime" if lifetime_only?
+    audience == "paid" ? "paid" : "free"
   end
 end

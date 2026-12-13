@@ -1,12 +1,61 @@
 class EmailRenderer
-  def self.render(template_name, variables = {})
-    template_path = File.join(RoeSitePaths::SITE_PATH, "emails", "#{template_name}.md")
+  FRONTMATTER_RE = /\A---\r?\n(.*?)\r?\n---\r?\n?/m
 
-    unless File.exist?(template_path)
+  def self.template_path(template_name)
+    File.join(RoeSitePaths::SITE_PATH, "emails", "#{template_name}.md")
+  end
+
+  def self.parse_template(raw)
+    text = raw.to_s
+    match = text.match(FRONTMATTER_RE)
+    return [ {}, text ] unless match
+
+    metadata = YAML.safe_load(match[1], permitted_classes: [ Date, Time ])
+    metadata = {} unless metadata.is_a?(Hash)
+    [ metadata, text[match[0].length..] ]
+  rescue Psych::SyntaxError
+    [ {}, text ]
+  end
+
+  # Templates default to enabled when omitted (no frontmatter needed).
+  # Set `enabled: false` in the template's frontmatter to turn it off.
+  def self.enabled?(template_name)
+    path = template_path(template_name)
+    return true unless File.exist?(path)
+
+    metadata, = parse_template(File.read(path))
+    metadata["enabled"] != false
+  end
+
+  def self.set_enabled(template_name, enabled)
+    path = template_path(template_name)
+    return false unless File.exist?(path)
+
+    metadata, body = parse_template(File.read(path))
+    if enabled
+      metadata.delete("enabled")
+    else
+      metadata["enabled"] = false
+    end
+
+    updated = if metadata.empty?
+      body
+    else
+      "#{metadata.to_yaml}---\n#{body}"
+    end
+    File.write(path, updated)
+    true
+  end
+
+  def self.render(template_name, variables = {})
+    path = template_path(template_name)
+
+    unless File.exist?(path)
       raise "Email template not found: #{template_name}"
     end
 
-    content = File.read(template_path)
+    _, content = parse_template(File.read(path))
+    content = content.dup
 
     # Replace @variables with actual values
     variables.each do |key, value|
@@ -21,8 +70,10 @@ class EmailRenderer
   end
 
   def self.render_content(content)
+    _, body = parse_template(content)
+
     # Convert markdown to HTML
-    html = Kramdown::Document.new(content).to_html
+    html = Kramdown::Document.new(body).to_html
 
     # Wrap in basic email styling
     wrap_in_email_layout(html)

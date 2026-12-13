@@ -47,6 +47,7 @@ Rails.application.routes.draw do
 
     # Updates & Deploy
     get  "updates",                   to: "updates#index",          as: "updates"
+    get  "updates/version_status",    to: "updates#version_status", as: "updates_version_status"
     post "updates/check",             to: "updates#check",          as: "check_updates"
     post "updates/start",             to: "updates#start",          as: "start_update"
     post "updates/confirm_ruby",      to: "updates#confirm_ruby",   as: "confirm_ruby_update"
@@ -85,6 +86,7 @@ Rails.application.routes.draw do
     # Site Sync
     get "site_sync", to: "site_sync#index", as: "site_sync"
     get "site_sync/nav_dot", to: "site_sync#nav_dot", as: "site_sync_nav_dot"
+    get "site_sync/nav_action", to: "site_sync#nav_action", as: "site_sync_nav_action"
     post "pages/repair_statuses", to: "pages#repair_statuses", as: "repair_page_statuses"
     get "site_sync/history", to: "site_sync#history", as: "site_sync_history"
     post "site_sync/history/restore", to: "site_sync#restore_from_history", as: "restore_from_site_sync_history"
@@ -105,6 +107,7 @@ Rails.application.routes.draw do
     post  "site_sync/apply_backup_credentials", to: "site_sync#apply_backup_credentials", as: "apply_backup_credentials"
     post  "site_sync/dismiss_restore_recovery", to: "site_sync#dismiss_restore_recovery", as: "dismiss_restore_recovery"
     post "site_sync/config/regenerate_token", to: "site_sync#regenerate_token", as: "regenerate_site_sync_token"
+    post "site_sync/toggle_live_sync", to: "site_sync#toggle_live_sync", as: "toggle_live_site_sync"
     post "site_sync/refresh_exchange", to: "site_sync#refresh_exchange", as: "refresh_site_sync_exchange"
     post "site_sync/push_to_live",     to: "site_sync#push_to_live",    as: "push_site_to_live"
     post "site_sync/pull_from_live",   to: "site_sync#pull_from_live",  as: "pull_site_from_live"
@@ -126,6 +129,9 @@ Rails.application.routes.draw do
     get   "site_sync/static/download_zip",     to: "static_site_sync#download_zip",         as: "download_static_site_zip"
     get   "site_sync/static/transfer_status",  to: "static_site_sync#transfer_status",      as: "static_site_transfer_status"
     post  "site_sync/static/transfer_status/dismiss", to: "static_site_sync#dismiss_transfer_status", as: "dismiss_static_site_transfer_status"
+    get    "site_sync/static/domains",         to: "static_site_sync#domains",              as: "static_site_domains"
+    post   "site_sync/static/domains",         to: "static_site_sync#add_domain",           as: "add_static_site_domain"
+    delete "site_sync/static/domains",         to: "static_site_sync#remove_domain",        as: "remove_static_site_domain"
 
     # Account settings — change email/password, regenerate recovery codes.
     get   "account",                to: "account#show",                       as: "account"
@@ -143,6 +149,10 @@ Rails.application.routes.draw do
     get "layout/sidebar/edit", to: "layouts#edit_sidebar"
     patch "layout/sidebar", to: "layouts#update_sidebar"
     delete "layout/sidebar", to: "layouts#destroy_sidebar", as: "destroy_layout_sidebar"
+    post   "layout/sidebar/duplicate",   to: "layouts#duplicate_sidebar",     as: "duplicate_layout_sidebar"
+    get    "layout/sidebars/:name/edit", to: "layouts#edit_named_sidebar",    as: "edit_named_sidebar",    constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
+    patch  "layout/sidebars/:name",      to: "layouts#update_named_sidebar",  as: "named_sidebar",         constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
+    delete "layout/sidebars/:name",      to: "layouts#destroy_named_sidebar", as: "destroy_named_sidebar", constraints: { name: /[a-z0-9][a-z0-9_-]*/i }
     get    "layouts/extra/:filename/edit", to: "layouts#edit_extra",    as: "edit_extra_layout",    constraints: { filename: /[^\/]+/ }
     patch  "layouts/extra/:filename",      to: "layouts#update_extra",  as: "extra_layout",         constraints: { filename: /[^\/]+/ }
     delete "layouts/extra/:filename",      to: "layouts#destroy_extra", as: "destroy_extra_layout", constraints: { filename: /[^\/]+/ }
@@ -169,6 +179,7 @@ Rails.application.routes.draw do
         post :bulk_destroy
         post :bulk_publish
         post :bulk_tags
+        post :bulk_audience
       end
       member do
         post :publish_modal
@@ -188,6 +199,7 @@ Rails.application.routes.draw do
         post :bulk_destroy
         post :bulk_publish
         post :bulk_tags
+        post :bulk_audience
         post :restore_member_pages
         get :check_unique
       end
@@ -332,12 +344,19 @@ Rails.application.routes.draw do
       end
     end
 
+    get  "members/stripe_transfer",         to: "stripe_transfers#show",    as: :stripe_transfer
+    post "members/stripe_transfer/link",    to: "stripe_transfers#link",    as: :link_stripe_transfer
+    post "members/stripe_transfer/migrate", to: "stripe_transfers#migrate", as: :migrate_stripe_transfer
+
     resources :members do
       member do
         patch :upgrade_to_paid
+        patch :grant_lifetime
         patch :downgrade_to_free
         patch :cancel_membership
         patch :reactivate_membership
+        post :create_sign_in_link
+        patch :reset_sign_in
       end
       collection do
         post :bulk_destroy
@@ -388,6 +407,9 @@ Rails.application.routes.draw do
       end
     end
 
+    # An import's report asks for its link check result until it's ready.
+    get "imports/:id/link_check", to: "import_link_checks#show", as: :import_link_check
+
     resources :feed_imports, only: [ :index, :create, :show, :destroy ] do
       collection do
         post :preview
@@ -414,8 +436,11 @@ Rails.application.routes.draw do
       member do
         post :preview
         get :preview
+        post :toggle
       end
     end
+
+    get "live_reload/fingerprint", to: "live_reload#fingerprint", as: :live_reload_fingerprint
 
     get "static_site", to: "static_site#index", as: :static_site
     post "static_site/generate", to: "static_site#generate", as: :generate_static_site
@@ -543,6 +568,8 @@ Rails.application.routes.draw do
   # finding the unsubscribe link in an email — or on having ever received one.
   patch "account/newsletter", to: "members/accounts#update_newsletter",
         as: :account_newsletter
+  # Stripe Customer Portal for self-serve billing management.
+  post "account/billing", to: "members/accounts#billing_portal", as: :billing_portal
   delete "account", to: "members/accounts#destroy", as: :delete_account
   get "/unsubscribe/:token", to: "members/subscriptions#unsubscribe", as: :unsubscribe
   post "/unsubscribe/:token", to: "members/subscriptions#confirm_unsubscribe"

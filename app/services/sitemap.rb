@@ -63,6 +63,6 @@ module Sitemap
   end
 
   def open_to_all(scope)
-    scope.where("COALESCE(json_extract(metadata, '$.audience'), '') != ?", "only_paid")
+    scope.where("COALESCE(json_extract(metadata, '$.audience'), '') NOT IN (?, ?)", "only_paid", "lifetime")
   end
 end

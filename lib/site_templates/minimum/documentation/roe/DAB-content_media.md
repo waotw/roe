@@ -39,7 +39,8 @@ The Media Browser lives at [Admin → Media](/admin/medium/browse). It's the hom
 - **Type tabs** — filter by `Images`, `Audio`, `Video`, or `Unused` (files not referenced anywhere).
 - **Sort** — by upload date, filename, or file size.
 - **Search** — filter the list by filename.
-- **`$ Paid` / `Free`** — filter by who can read the file (see [Audiences](#audiences)).
+- **`$ Paid` / `∞ Lifetime` / `Free`** — filter by who can read the file (see [Audiences](#audiences)).
+- **More than 100 files** — once a site has over 100 media files, the browser splits into pages of 100 items (with `← Previous`, `Next →`, and `Show all`). Type tabs, sorting, filename search, and audience filters still query your entire media library.
 
 Each file shows a preview plus a few actions:
 
@@ -57,22 +58,21 @@ Roe keeps track of where each media file is used. The **Used in** list on each f
 
 ### Audiences
 
-When a post or page has `audience: paid`, the files referenced in that post or page are private: only `paid` members or signed-in site owners can access them — see [Paid Content](/documentation/roe/paid-content#media-files-and-paid-content) for more information.
+When a post or page has `audience: paid` or `audience: lifetime`, the files referenced in that post or page are protected: only `paid` (or `lifetime`) members or signed-in site owners can access them — see [Paid Content](/documentation/roe/paid-content#media-files-and-paid--lifetime-content) for more information.
 
-==Note:== If a file is referenced in a post or page with `audience: everyone` and also in one with `audience: paid`, that file stays visible publicly.
+==Note:== If a file is referenced in a post or page with `audience: everyone` and also in one with `audience: paid` or `audience: lifetime`, that file stays visible publicly.
 
-The media browser has two toggles to show paid and free files:
+The media browser has toggles for `$ Paid`, `∞ Lifetime` (shown only when your library has lifetime-protected media), and `Free`:
 
 | Toggles | Shows |
 |---------|-------|
-| neither | everything |
-| `$ Paid` | files only paid content uses |
+| none | everything |
+| `$ Paid` | files protected for paid members |
+| `∞ Lifetime` | files protected exclusively for lifetime members |
 | `Free` | files anyone can read |
-| both | files used by **both** paid and free content |
+| multiple checked | files referenced by **all** checked tiers (for example, `$ Paid` + `Free` shows files used in paid content that are still public) |
 
-That last combination is a useful one. A file used by both stays public. If you meant for something to be private and it shows up when both `$ Paid` and `Free` are checked, that file is public.
-
-Each media file has a "Used in" list which shows which posts/pages reference this file. A `$` indicates when those pages or posts are `audience: paid`.
+Each media file has a "Used in" list showing which posts and pages reference it. A green `$` marks `audience: paid` references and a purple `∞` marks `audience: lifetime` references.
 
 ### Uploading
 

@@ -50,6 +50,35 @@ module FileVersions
     file && version_for(file)
   end
 
+  CSS_URL_RE = /url\(\s*(['"]?)(\/(?:media|system|theme)\/[^)'"\s]+)\1\s*\)/
+
+  # Rewrite url(/media/...), url(/system/...), and url(/theme/...) inside CSS
+  # to carry ?v=<version> so fonts and background images cache for a year on
+  # live. Leaves data:, external, relative, and already-versioned URLs untouched.
+  def read_versioned_css(file_path)
+    version_css_urls(File.read(file_path))
+  end
+
+  def version_css_urls(css)
+    css.to_s.gsub(CSS_URL_RE) do |match|
+      quote = Regexp.last_match(1)
+      raw_url = Regexp.last_match(2)
+      next match if raw_url.include?("?v=") || raw_url.include?("&v=")
+
+      path_and_query, hash_sep, fragment = raw_url.partition("#")
+      path, query_sep, query = path_and_query.partition("?")
+      version = version_for_url(path)
+      next match unless version
+
+      versioned = if query.present?
+        "#{path}?#{query}&v=#{version}#{hash_sep}#{fragment}"
+      else
+        "#{path}?v=#{version}#{hash_sep}#{fragment}"
+      end
+      "url(#{quote}#{versioned}#{quote})"
+    end
+  end
+
   def in_folder(folder, name)
     name = URI::DEFAULT_PARSER.unescape(name)
     return nil unless name.present? && name == File.basename(name)

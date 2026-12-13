@@ -225,17 +225,33 @@ class ContentSync
     # error is swallowed and Rails finds the transaction already gone
     # by the time it tries to wind down. insert_all is one statement
     # per chunk, atomic, no per-record transaction loop.
-    existing_paths = Medium.pluck(:file_path).to_set
+    existing_media = Medium.all.index_by(&:file_path)
+    existing_paths = existing_media.keys.to_set
     real_site_path = File.realpath(RoeSitePaths::SITE_PATH.to_s)
     now = Time.current
 
     new_records = []
     image_paths_for_queue = []
     video_paths_for_queue = []
+    replaced_count = 0
 
     media_files.each do |file_path|
       web_path = File.realpath(file_path).sub(real_site_path, "")
-      next if existing_paths.include?(web_path)
+      if (existing = existing_media[web_path])
+        file_mtime = File.mtime(file_path)
+        if existing.image? && existing.uploaded_at && file_mtime.to_i != existing.uploaded_at.to_i
+          ImageVariantGenerator.delete_variants(file_path)
+          existing.update_columns(uploaded_at: file_mtime, variants_status: nil, updated_at: now)
+          image_paths_for_queue << web_path
+          replaced_count += 1
+        elsif existing.video? && existing.uploaded_at && file_mtime.to_i != existing.uploaded_at.to_i
+          VideoVariantGenerator.delete_variants(file_path)
+          existing.update_columns(uploaded_at: file_mtime, variants_status: nil, updated_at: now)
+          video_paths_for_queue << web_path
+          replaced_count += 1
+        end
+        next
+      end
 
       ext       = File.extname(file_path).delete(".").downcase
       canonical = MEDIA_TYPE_BY_EXTENSION[ext] || ext
@@ -277,6 +293,7 @@ class ContentSync
     end
 
     puts "  ✓ Added: #{inserted} new media files" if inserted.positive?
+    puts "  ↻ Refreshed: #{replaced_count} replaced media files" if replaced_count.positive?
 
     # Only the cheap baseline preview (mirrors Medium#after_create — bulk
     # insert_all skips that callback, so we queue here instead). Runs in

@@ -13,7 +13,8 @@ class ContentWatcher
     # auto-regenerate the static site. (Content/card templates live under
     # system/templates, already covered by the "system" entry above.)
     File.join(RoeSitePaths::SITE_PATH, "layout"),
-    File.join(RoeSitePaths::SITE_PATH, "theme")
+    File.join(RoeSitePaths::SITE_PATH, "theme"),
+    File.join(RoeSitePaths::SITE_PATH, "javascript")
   ].freeze
 
     # What ContentWatcher processes, split by what each half answers.
@@ -23,18 +24,15 @@ class ContentWatcher
     # is. A type in one but not the other is either watched and never recorded,
     # or recorded and never removed when the file is deleted. Derived from one
     # list now, so they can't drift.
-    CONTENT_EXTENSIONS = %w[md yml].freeze
+    CONTENT_EXTENSIONS = %w[md yml css js].freeze
 
-    # Keep in step with what the media browser accepts on upload
-    # (Admin::MediumController#determine_media_type) and what ContentSync moves.
-    # bmp was accepted by both of those and missing here, so a .bmp deleted from
-    # disk stayed in the media browser — the bug this list is now shaped to
-    # prevent, found while closing the report of it for video.
-    MEDIA_EXTENSIONS = %w[
-      jpg jpeg png gif webp svg bmp
-      mp3 m4a wav ogg flac aac
-      mp4 webm ogv mov avi mkv
-    ].freeze
+    # Derived directly from Medium's extension lists so upload, sync, and the
+    # watcher can never drift (including heic/heif dropped directly into site/media).
+    MEDIA_EXTENSIONS = (
+      Medium::IMAGE_EXTENSIONS +
+      Medium::AUDIO_EXTENSIONS +
+      Medium::VIDEO_EXTENSIONS
+    ).freeze
 
     ALLOWED_EXTENSIONS = (CONTENT_EXTENSIONS + MEDIA_EXTENSIONS).freeze
 
@@ -189,8 +187,7 @@ class ContentWatcher
 
 
   def self.static_generation_enabled?
-    site_config = SiteConfig.first
-    site_config&.config&.dig("static_generation_enabled") == true  # Change to 'config'
+    SiteConfig.current("site")&.static_generation_enabled == true
   rescue => e
     Rails.logger.debug "Static generation check failed: #{e.message}"
     false
@@ -308,8 +305,24 @@ class ContentWatcher
       web_path = media_web_path(absolute_file)
       puts "DEBUG: Web path: #{web_path}"
 
-      if Medium.exists?(file_path: web_path)
-        puts "DEBUG: Record already exists, skipping"
+      if (medium = Medium.find_by(file_path: web_path))
+        puts "DEBUG: Media file replaced in-place, refreshing variants and metadata"
+        medium.update!(uploaded_at: File.mtime(absolute_file), variants_status: nil)
+
+        if medium.image?
+          ImageVariantGenerator.delete_variants(absolute_file)
+          if ImageVariantGenerator.available?
+            ImageVariantGenerator.queue_baseline!(web_path, force: true)
+            puts "   🖼️  Cleared stale variants and queued fresh baseline\n"
+          end
+        elsif medium.video?
+          VideoVariantGenerator.delete_variants(absolute_file)
+          if VideoVariantGenerator.available?
+            VideoVariantGenerator.queue!(web_path, force: true)
+            puts "   🎬 Cleared stale video variants and queued transcode\n"
+          end
+        end
+        puts "\n   ✓ Media file replaced: #{File.basename(file)}\n"
       else
         puts "DEBUG: Creating new record..."
         extension = File.extname(absolute_file).delete_prefix(".")

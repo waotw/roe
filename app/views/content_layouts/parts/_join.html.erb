@@ -1,0 +1,9 @@
+<%# Membership / newsletter signup action ([join] or [join: Custom label]).
+    Shown only when Members is enabled and the visitor isn't already a signed-in
+    active member (admins still see it so they can preview the layout). %>
+<% if SiteFeature.members_enabled? && (authenticated? || !(current_member&.active?)) %>
+  <% label = local_assigns[:arg].to_s.strip.presence || "Join" %>
+  <div class="content-join">
+    <a href="<%= MemberPages.url_for!("signup") %>" class="btn-primary"><%= label %></a>
+  </div>
+<% end %>

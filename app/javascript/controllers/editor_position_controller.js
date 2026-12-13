@@ -26,12 +26,19 @@ export default class extends Controller {
     this.userMoved = false;
     this.programmaticScroll = false;
     this.saveTimer = null;
+    this.lastSnap = null;
     this.retryTimers = [];
     this.pathKey = window.location.pathname;
 
     this.onActivity = () => {
       if (this.programmaticScroll) return;
-      if (this.restored) this.userMoved = true;
+      if (this.restored) {
+        this.userMoved = true;
+        // Capture immediately so even a browser Back / Turbo disconnect
+        // before the debounce fires still has the real scroll position
+        // (before Turbo resets window.scrollY to 0).
+        this.lastSnap = this.snapshot();
+      }
       this.scheduleSave();
     };
     this.onLeave = () => {
@@ -39,12 +46,17 @@ export default class extends Controller {
       this.saveNow();
       this.leaving = true;
     };
+    this.onVisibilityChange = () => {
+      if (document.hidden) this.saveNow();
+    };
     this.onSubmit = () => this.saveForReload();
 
     window.addEventListener("scroll", this.onActivity, { passive: true });
     window.addEventListener("pagehide", this.onLeave);
     window.addEventListener("beforeunload", this.onLeave);
     document.addEventListener("turbo:before-visit", this.onLeave);
+    document.addEventListener("turbo:before-cache", this.onLeave);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
     this.element.addEventListener("keyup", this.onActivity);
     this.element.addEventListener("mouseup", this.onActivity);
 
@@ -62,15 +74,22 @@ export default class extends Controller {
   }
 
   disconnect() {
+    const hadPendingSave = this.saveTimer !== null;
     clearTimeout(this.saveTimer);
+    this.saveTimer = null;
     this.clearRetries();
-    // Do NOT save here: Turbo resets window.scrollY to 0 before disconnecting
-    // the outgoing page, which would overwrite the real scroll position saved
-    // in turbo:before-visit / pagehide.
+    // On browser Back (popstate), turbo:before-visit doesn't fire and Turbo
+    // resets window.scrollY to 0 before disconnect(). Flush the last snapshot
+    // captured while the user was still on the page if a save was pending.
+    if (hadPendingSave && !this.leaving && this.lastSnap) {
+      this.writeSnapshot(this.lastSnap);
+    }
     window.removeEventListener("scroll", this.onActivity);
     window.removeEventListener("pagehide", this.onLeave);
     window.removeEventListener("beforeunload", this.onLeave);
     document.removeEventListener("turbo:before-visit", this.onLeave);
+    document.removeEventListener("turbo:before-cache", this.onLeave);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.element.removeEventListener("keyup", this.onActivity);
     this.element.removeEventListener("mouseup", this.onActivity);
     if (this.form) {
@@ -115,9 +134,12 @@ export default class extends Controller {
     let topOffset = 0;
 
     if (cm && scrollY > 0) {
-      const anchorY = this.viewportAnchorY();
+      // Measure relative to the top edge of the viewport (y = 0) instead of
+      // the sticky toolbar's bottom edge: the toolbar collapses when scrolling
+      // down and starts expanded on reload, which previously shifted scroll
+      // restore upward on every reload.
       const contentTop = cm.contentDOM.getBoundingClientRect().top;
-      const relY = anchorY - contentTop;
+      const relY = -contentTop;
       if (relY > 0) {
         const block = cm.lineBlockAtHeight(relY);
         topPos = block.from;
@@ -130,7 +152,10 @@ export default class extends Controller {
 
   scheduleSave() {
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => this.saveNow(), DEBOUNCE_MS);
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      this.saveNow();
+    }, DEBOUNCE_MS);
   }
 
   saveNow() {
@@ -138,6 +163,11 @@ export default class extends Controller {
     const snap = this.snapshot();
     if (!snap) return;
 
+    this.lastSnap = snap;
+    this.writeSnapshot(snap);
+  }
+
+  writeSnapshot(snap) {
     try {
       const map = this.readMap();
       map[this.pathKey] = snap;
@@ -200,9 +230,10 @@ export default class extends Controller {
     const cm = ta.roeEditor?.view;
     if (cm && saved.topPos !== null && saved.topPos !== undefined) {
       this.scrollToDocPos(cm, saved.topPos, {
-        anchorY: () => this.viewportAnchorY(),
+        anchorY: 0,
         extraOffset: saved.topOffset || 0,
         fallbackScrollY: saved.scrollY || 0,
+        useBlockTop: true,
       });
     } else if (saved.scrollY > 0) {
       this.scrollToPosition(saved.scrollY);
@@ -213,22 +244,30 @@ export default class extends Controller {
   // viewport (minus `extraOffset` pixels into that line). Works in both Live
   // and Source modes regardless of images or preview blocks changing height
   // above the target line.
-  scrollToDocPos(cm, docPos, { anchorY, extraOffset = 0, fallbackScrollY = 0 }) {
+  scrollToDocPos(cm, docPos, { anchorY, extraOffset = 0, fallbackScrollY = 0, useBlockTop = false }) {
     const clamped = Math.max(0, Math.min(docPos, cm.state.doc.length));
     const jump = () => {
       if (this.userMoved) return;
       const targetAnchor = typeof anchorY === "function" ? anchorY() : anchorY;
-      const coords = cm.coordsAtPos(clamped);
       let nextY = null;
-      if (coords) {
-        nextY = Math.max(0, Math.round(window.scrollY + coords.top - targetAnchor + extraOffset));
-      } else {
+      if (useBlockTop) {
+        // Exact inverse of snapshot(): lineBlockAt().top matches lineBlockAtHeight().top
+        // with zero glyph-padding drift.
         const block = cm.lineBlockAt(clamped);
         const contentTop = cm.contentDOM.getBoundingClientRect().top + window.scrollY;
         nextY = Math.max(0, Math.round(contentTop + block.top - targetAnchor + extraOffset));
+      } else {
+        const coords = cm.coordsAtPos(clamped);
+        if (coords) {
+          nextY = Math.max(0, Math.round(window.scrollY + coords.top - targetAnchor + extraOffset));
+        } else {
+          const block = cm.lineBlockAt(clamped);
+          const contentTop = cm.contentDOM.getBoundingClientRect().top + window.scrollY;
+          nextY = Math.max(0, Math.round(contentTop + block.top - targetAnchor + extraOffset));
+        }
       }
       if (nextY === null && fallbackScrollY > 0) nextY = fallbackScrollY;
-      if (nextY !== null && Math.abs((window.scrollY || 0) - nextY) > 4) {
+      if (nextY !== null && Math.abs((window.scrollY || 0) - nextY) > 1) {
         this.programmaticScroll = true;
         window.scrollTo(0, nextY);
         cm.requestMeasure();

@@ -35,4 +35,23 @@ class Admin::MembersStatusFilterTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Pending payment"
     assert_includes response.body, "Payment Not Received"
   end
+
+  test "local Members page warns that live is the source of truth, with doc links only before deploy" do
+    SiteSync::Exchange.stubs(:can_call_peer?).returns(false)
+    get admin_members_path
+    assert_select "[data-test=local-members-warning]" do |el|
+      assert_includes el.text, "live site is the source of truth"
+      assert_includes el.to_html, "/documentation/roe/guide-deploy"
+      assert_includes el.to_html, "/documentation/roe/members"
+    end
+
+    SiteSync::Exchange.stubs(:can_call_peer?).returns(true)
+    SiteSync::Exchange.stubs(:peer_url).returns("https://example.com")
+    get admin_members_path
+    assert_select "[data-test=local-members-warning]" do |el|
+      assert_includes el.text, "live site is the source of truth"
+      assert_includes el.to_html, "https://example.com/admin/members"
+      assert_not_includes el.to_html, "/documentation/roe/guide-deploy"
+    end
+  end
 end
