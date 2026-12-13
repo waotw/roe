@@ -130,13 +130,34 @@ class ImageVariantGenerator
 
     def variant_exists?(source_path, variant_name)
       path = variant_path_for(source_path, variant_name)
-      File.exist?(path)
+      fresh_variant?(path, source_path)
     end
 
     def webp_variant_exists?(source_path, variant_name)
       path = variant_path_for(source_path, variant_name)
       webp_path = path.sub(File.extname(path), ".webp")
-      File.exist?(webp_path)
+      fresh_variant?(webp_path, source_path)
+    end
+
+    # Remove every generated native and WebP variant for a source image.
+    # Called when an image is replaced in-place under the same filename so
+    # stale variants are never served while fresh ones regenerate.
+    def delete_variants(source_path)
+      source_path = normalize_path(source_path)
+      VARIANTS.each_key do |name|
+        path = variant_path_for(source_path, name)
+        FileUtils.rm_f(path)
+        FileUtils.rm_f(path.sub(File.extname(path), ".webp"))
+      end
+    end
+
+    def fresh_variant?(variant_path, source_path)
+      return false unless File.exist?(variant_path)
+      return true unless File.exist?(source_path)
+
+      File.mtime(variant_path) >= File.mtime(source_path)
+    rescue SystemCallError
+      false
     end
 
     def variant_path_for(source_path, variant_name)
@@ -338,7 +359,8 @@ class ImageVariantGenerator
     def image_width(path)
       return nil unless path && File.file?(path)
 
-      Rails.cache.fetch([ "ivg_image_width", path, (File.mtime(path).to_i rescue 0) ], expires_in: 24.hours) do
+      stat = File.stat(path)
+      Rails.cache.fetch([ "ivg_image_width", path, stat.mtime.to_i, stat.size ], expires_in: 24.hours) do
         require "fastimage"
         FastImage.size(path)&.first
       end

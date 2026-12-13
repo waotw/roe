@@ -421,7 +421,10 @@ class StaticGenerator
   def dir_checksum(path)
     return nil unless path.exist?
     files = Dir.glob(path.join("**", "*")).select { |f| File.file?(f) }
-    files.map { |f| [ f, File.mtime(f).to_i ] }.to_h
+    files.map do |f|
+      stat = File.stat(f)
+      [ f, "#{stat.mtime.to_i}:#{stat.size}" ]
+    end.to_h
   end
 
   def build_content_manifest(scope)
@@ -1179,7 +1182,7 @@ class StaticGenerator
       source_files << relative_str
       dest_file = dest.join(relative_path)
 
-      if !dest_file.exist? || File.mtime(source_file) > File.mtime(dest_file)
+      if !dest_file.exist? || File.mtime(source_file) > File.mtime(dest_file) || File.size(source_file) != File.size(dest_file)
         FileUtils.mkdir_p(dest_file.dirname)
         FileUtils.cp(source_file, dest_file)
         copied += 1

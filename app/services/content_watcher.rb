@@ -305,8 +305,24 @@ class ContentWatcher
       web_path = media_web_path(absolute_file)
       puts "DEBUG: Web path: #{web_path}"
 
-      if Medium.exists?(file_path: web_path)
-        puts "DEBUG: Record already exists, skipping"
+      if (medium = Medium.find_by(file_path: web_path))
+        puts "DEBUG: Media file replaced in-place, refreshing variants and metadata"
+        medium.update!(uploaded_at: File.mtime(absolute_file), variants_status: nil)
+
+        if medium.image?
+          ImageVariantGenerator.delete_variants(absolute_file)
+          if ImageVariantGenerator.available?
+            ImageVariantGenerator.queue_baseline!(web_path, force: true)
+            puts "   🖼️  Cleared stale variants and queued fresh baseline\n"
+          end
+        elsif medium.video?
+          VideoVariantGenerator.delete_variants(absolute_file)
+          if VideoVariantGenerator.available?
+            VideoVariantGenerator.queue!(web_path, force: true)
+            puts "   🎬 Cleared stale video variants and queued transcode\n"
+          end
+        end
+        puts "\n   ✓ Media file replaced: #{File.basename(file)}\n"
       else
         puts "DEBUG: Creating new record..."
         extension = File.extname(absolute_file).delete_prefix(".")
