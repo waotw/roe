@@ -191,55 +191,8 @@
     </div>
   </div>
 
-  <%# Pre-release panel — renders when the install can see prereleases
-      (dev clone OR nightly channel) AND VersionChecker found a newer
-      `-suffix` tag. The actionable button is shown ONLY to real user
-      installs on the nightly channel; on a development checkout the
-      in-app updater is disabled (it would clone a release over your
-      working tree), so we show a "use git" note instead. %>
-  <% if @update_info && @update_info[:prerelease_available] %>
-    <div class="bg-purple-50 border border-purple-300 rounded-xs p-6 mb-6">
-      <div class="flex items-start justify-between gap-4">
-        <div class="flex-1 min-w-0">
-          <h3 class="text-sm font-semibold text-purple-900 mb-1">
-            Pre-release available: <code class="font-mono text-xs bg-purple-100 px-1 rounded">v<%= @update_info[:prerelease_version] %></code>
-          </h3>
-          <p class="text-sm text-purple-800 mb-2">
-            A <code class="font-mono text-xs bg-purple-100 px-1 rounded">-nightly</code> tag is available. This panel appears because you're on the <strong>Nightly</strong> release channel — switch to Stable for official releases.
-          </p>
-          <% if @update_info[:prerelease_url].present? %>
-            <p class="text-xs text-purple-700">
-              <a href="<%= @update_info[:prerelease_url] %>" target="_blank" rel="noopener" class="underline hover:text-purple-900">View release notes on <%= forge_name(@update_info[:prerelease_url]) %> →</a>
-            </p>
-          <% end %>
-        </div>
-        <div class="shrink-0">
-          <% if @dev_install %>
-            <p class="text-xs text-purple-700 max-w-[16rem]">
-              You're on a development checkout — switch versions with
-              <code class="font-mono bg-purple-100 px-1 rounded">git</code>, not the in-app updater.
-            </p>
-          <% else %>
-            <%= button_to "Test pre-release update",
-                          admin_start_update_path,
-                          method: :post,
-                          params: { version: @update_info[:prerelease_version], prerelease: "true" },
-                          data: { confirm: "Run the updater against v#{@update_info[:prerelease_version]}? This will overwrite your install with the tagged release contents." },
-                          class: "uppercase inline-flex items-center px-4 py-2 border border-purple-800 bg-purple-200 hover:bg-purple-300 text-purple-900 font-mono text-sm rounded-xs cursor-pointer whitespace-nowrap" %>
-          <% end %>
-        </div>
-      </div>
-    </div>
-  <% end %>
-
-  <%# Top status block. Picks one state by priority, in the order
-      they're checked: in-progress > restart-pending > restart-complete
-      > update-available > up-to-date > no-info. The restart states
-      take priority over update-available/up-to-date so the page
-      reflects "what just happened" first when there's a fresh update
-      in the picture. %>
-  <%# Rolled-back / failed update states are shown in the active-operation
-      box pinned to the top of the page (see _update_active). %>
+  <%# Pre-release + update status panels live inside _version_status so a cold
+      cache never stalls GET /admin/updates waiting on git ls-remote. %>
   <% if @in_progress %>
     <%# In-progress panel is pinned to the top of the page (_update_active). %>
   <% elsif @restart_pending %>
@@ -415,79 +368,15 @@
         Completed <%= time_ago_in_words(@last_update.completed_at) %> ago.
       </p>
     </div>
-  <% elsif @update_info %>
-    <% if @update_info[:update_available] %>
-      <div class="bg-blue-50 border border-blue-200 rounded-xs p-6 mb-6">
-        <div class="flex items-start gap-4">
-          <div class="flex-1">
-            <h2 class="text-lg font-semibold text-blue-900 mb-2">
-              Update Available
-            </h2>
-            <p class="text-blue-800 mb-4">
-              A new version of Roe is available:
-              <span class="font-mono font-bold"><%= @update_info[:latest_version] %></span>
-            </p>
-            <p class="text-sm text-blue-700 mb-2">
-              Released: <%= time_ago_in_words(@update_info[:published_at]) %> ago
-            </p>
-          </div>
-        </div>
-
-        <% if @update_info[:release_notes].present? %>
-          <%# Markdown from the release on the forge, rendered and sanitized
-              (release_notes_html). Whole notes, in a panel that scrolls
-              past ~24rem so a long release doesn't push Update Now off
-              the screen. %>
-          <div class="mt-4 p-4 bg-white border border-blue-200 rounded-xs">
-            <h3 class="text-sm font-semibold text-gray-900 mb-2">Release Notes</h3>
-            <div class="prose prose-sm max-w-none text-gray-700 max-h-96 overflow-y-auto prose-h1:text-lg prose-h2:text-base prose-h2:mt-5 prose-h3:text-sm prose-code:before:content-none prose-code:after:content-none prose-code:bg-gray-100 prose-code:px-0.5 prose-code:rounded-xs prose-code:font-normal">
-              <%= release_notes_html(@update_info[:release_notes]) %>
-            </div>
-          </div>
-        <% end %>
-
-        <div class="mt-6 pt-4 border-t border-blue-200">
-          <h3 class="text-sm font-semibold text-blue-900 mb-2">Before Updating</h3>
-          <ul class="text-sm text-blue-700 list-disc list-inside space-y-1">
-            <li>A backup of your site will be created automatically</li>
-            <li>Your site will be unavailable for approximately 30 seconds</li>
-            <li>Static site generation will be paused during the update</li>
-          </ul>
-        </div>
-
-        <div class="mt-6 flex items-center gap-3">
-          <%# Hide the action button on dev installs (would clobber the
-              branch) and in production (the in-app updater can't run
-              inside a deployed image). Both states show their own
-              explanatory banner at the top of the page. %>
-          <% unless @dev_install || Rails.env.production? %>
-            <%= button_to "Update Now",
-                          admin_start_update_path(version: @update_info[:latest_version]),
-                          method: :post,
-                          data: { confirm: "This will update Roe to v#{@update_info[:latest_version]}. Your site will be briefly unavailable. Continue?" },
-                          class: "inline-flex items-center px-4 py-2 border border-gray-800 bg-blue-600 hover:bg-blue-700 text-white font-mono rounded-xs" %>
-          <% end %>
-
-          <%= link_to "View release on #{forge_name(@update_info[:release_url])} →",
-                      @update_info[:release_url],
-                      target: "_blank", rel: "noopener",
-                      class: "text-sm text-blue-600 hover:text-blue-900 underline" %>
-        </div>
+  <% elsif @update_info_loading %>
+    <turbo-frame id="updates-version-status" src="<%= admin_updates_version_status_path %>" loading="eager" target="_top">
+      <div class="bg-gray-50 border border-gray-200 rounded-xs p-5 mb-6 flex items-center gap-3 text-sm text-gray-600">
+        <span class="inline-block h-3.5 w-3.5 rounded-full border-2 border-gray-400 border-t-transparent animate-spin"></span>
+        <span>Checking for updates…</span>
       </div>
-    <% else %>
-      <div class="bg-green-50 border border-green-200 rounded-xs p-4 mb-4">
-        <h2 class="text-base font-semibold text-green-900">You're Up to Date</h2>
-        <p class="text-green-800 mt-2 text-sm">
-          You're running the latest version of Roe (<%= @current_version %>).
-        </p>
-      </div>
-    <% end %>
+    </turbo-frame>
   <% else %>
-    <div class="bg-gray-50 border border-gray-200 rounded-xs p-6">
-      <p class="text-gray-600">
-        Click "Check for Updates" to see if a new version is available.
-      </p>
-    </div>
+    <%= render "version_status" %>
   <% end %>
     </div><%# /updates tab panel %>
 

@@ -37,6 +37,10 @@ module RoeUpdater
         dev_install?
       end
 
+      def cached_update_info
+        Rails.cache.read(CACHE_KEY)
+      end
+
       def check_for_updates
         cached = Rails.cache.read(CACHE_KEY)
         return cached if cached

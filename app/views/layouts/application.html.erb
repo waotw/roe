@@ -125,7 +125,25 @@
             <%= link_to "View site", root_path, target: "_blank", rel: "noopener",
                   class: "inline-flex items-center leading-4 text-xs px-1.5 py-0.5 rounded-xs uppercase font-mono border bg-blue-100 hover:bg-blue-200 text-blue-800 border-blue-300 text-nowrap" %>
             <% if content_for?(:admin_nav) && Rails.env.development? %>
-              <turbo-frame id="site-sync-nav-action" src="<%= admin_site_sync_nav_action_path %>" loading="eager" class="inline-flex items-center"></turbo-frame>
+              <%
+                nav_live_cfg   = SiteSync::Exchange.can_call_peer?
+                nav_static_cfg = SiteConfig.current("site")&.static_generation_enabled &&
+                                 StaticSiteSyncConfig.current.configured? &&
+                                 !StaticSiteSyncConfig.current.protocol_zip?
+                nav_placeholder_label = if nav_live_cfg
+                                          "Sync live"
+                                        elsif nav_static_cfg
+                                          "Push site"
+                                        end
+              %>
+              <turbo-frame id="site-sync-nav-action" src="<%= admin_site_sync_nav_action_path %>" loading="eager" class="inline-flex items-center">
+                <% if nav_placeholder_label %>
+                  <span class="inline-flex items-center leading-4 text-xs px-1.5 py-0.5 rounded-xs uppercase font-mono border bg-gray-100 text-gray-400 border-gray-200 text-nowrap select-none"
+                        title="Checking sync status…">
+                    <%= nav_placeholder_label %>
+                  </span>
+                <% end %>
+              </turbo-frame>
             <% end %>
           </div>
           <!-- Right: Settings, Updates & Logout -->

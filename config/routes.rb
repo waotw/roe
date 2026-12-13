@@ -47,6 +47,7 @@ Rails.application.routes.draw do
 
     # Updates & Deploy
     get  "updates",                   to: "updates#index",          as: "updates"
+    get  "updates/version_status",    to: "updates#version_status", as: "updates_version_status"
     post "updates/check",             to: "updates#check",          as: "check_updates"
     post "updates/start",             to: "updates#start",          as: "start_update"
     post "updates/confirm_ruby",      to: "updates#confirm_ruby",   as: "confirm_ruby_update"

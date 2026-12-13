@@ -54,12 +54,22 @@ class Admin::UpdatesDevBlockTest < ActionDispatch::IntegrationTest
   test "on a dev checkout the pre-release panel shows a git note, not the button" do
     with_dev_install(true) do
       with_prerelease_available do
-        get admin_updates_path
+        get admin_updates_version_status_path
       end
     end
     assert_response :success
     assert_match(/switch versions with/i, response.body)  # dev git-note shown
     refute_match(/Test pre-release update/, response.body) # destructive button hidden
+  end
+
+  test "updates index renders async version-status frame when cache is cold" do
+    RoeUpdater::VersionChecker.clear_cache
+    with_dev_install(true) do
+      get admin_updates_path
+    end
+    assert_response :success
+    assert_match(/turbo-frame id="updates-version-status"/, response.body)
+    assert_match(/Checking for updates/, response.body)
   end
 
   test "a user install (not a dev checkout) is allowed to start an update" do
