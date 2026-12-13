@@ -193,6 +193,15 @@ class SiteConfig < ApplicationRecord
     editor("word_count").to_s.strip.downcase != "false"
   end
 
+  # editor.yml `font_size`: default text size (in px) for the writing editor.
+  # Unset or invalid reads as 16; clamped to 12..32.
+  def self.editor_font_size
+    raw = editor("font_size").to_i
+    return 16 if raw <= 0
+
+    raw.clamp(12, 32)
+  end
+
   # content.yml `auto_duration` (Content → Global, "Automatically add audio
   # and video duration"). Unset means on. On, Roe sets a post's duration to
   # its file's length on every save; off, the field is the writer's, with

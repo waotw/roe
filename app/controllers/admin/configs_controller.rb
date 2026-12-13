@@ -287,6 +287,14 @@ class Admin::ConfigsController < Admin::BaseController
           # Unset reads as on (SiteConfig.word_count?).
           default: true,
           hint: "Word count for the current file in the bar above the editor."
+        },
+        "font_size" => {
+          type: :font_size,
+          label: "Editor text size",
+          default: 16,
+          min: 12,
+          max: 32,
+          hint: "Default font size in pixels for the writing editor (12–32px). Stored in editor.yml so it syncs across installs."
         }
       }
     }
