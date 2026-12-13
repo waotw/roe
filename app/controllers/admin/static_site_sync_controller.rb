@@ -93,14 +93,17 @@ class Admin::StaticSiteSyncController < Admin::BaseController
     end
 
     begin
-      data = StaticSiteSync::Pushers::RoeHosting.new(config: config).list_domains
+      pusher        = StaticSiteSync::Pushers::RoeHosting.new(config: config)
+      data          = pusher.list_domains
       @domains      = data["domains"] || []
       @cname_target = data["cname_target"] || "sites.go-roe.net"
       @domains_error = nil
+      @hosting_usage = (pusher.ping_info rescue nil)
     rescue StandardError => e
       @domains = []
       @cname_target = "sites.go-roe.net"
       @domains_error = e.message
+      @hosting_usage = nil
     end
 
     render partial: "admin/site_sync/roe_hosting_domains", layout: false

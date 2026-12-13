@@ -1,4 +1,22 @@
 <turbo-frame id="roe-hosting-domains">
+  <% if @hosting_usage && @hosting_usage["quota_bytes"].to_i.positive? %>
+    <%
+      used  = @hosting_usage["used_bytes"].to_i
+      quota = @hosting_usage["quota_bytes"].to_i
+      pct   = [ (used.to_f / quota * 100).round, 100 ].min
+      bar_color = pct >= 95 ? "bg-red-500" : (pct >= 80 ? "bg-amber-500" : "bg-green-500")
+    %>
+    <div class="mt-4 border-t border-gray-200 pt-4">
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="font-semibold text-gray-700 uppercase tracking-wide">Storage</span>
+        <span class="font-mono text-gray-600"><%= number_to_human_size(used) %> of <%= number_to_human_size(quota) %> (<%= pct %>%)</span>
+      </div>
+      <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+        <div class="h-full <%= bar_color %>" style="width: <%= pct %>%;"></div>
+      </div>
+    </div>
+  <% end %>
+
   <div class="mt-4 border-t border-gray-200 pt-4">
     <div class="flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2">

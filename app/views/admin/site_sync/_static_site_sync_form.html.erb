@@ -78,6 +78,28 @@
 
   <%# ─── Credentials block — hidden for ZIP ───────────────────── %>
   <% is_roe_hosting = config.protocol_roe_hosting? %>
+  <% if !config.configured? && is_roe_hosting && @static_site_size_check %>
+    <% check = @static_site_size_check %>
+    <% warn_size = check[:over_quota] || check[:near_quota] || check[:oversized].any? %>
+    <div class="p-3 rounded-xs border text-xs <%= warn_size ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-green-50 border-green-200 text-green-900' %>">
+      <p class="font-medium">
+        Your static site is currently <strong><%= number_to_human_size(check[:total_bytes]) %></strong>
+        <% if check[:over_quota] %>
+          — exceeds the standard <%= number_to_human_size(check[:quota_bytes]) %> Roe Hosting plan (contact support for a larger storage limit before signing up).
+        <% elsif check[:near_quota] %>
+          — close to the standard <%= number_to_human_size(check[:quota_bytes]) %> Roe Hosting limit.
+        <% else %>
+          — fits comfortably within the standard <%= number_to_human_size(check[:quota_bytes]) %> Roe Hosting plan.
+        <% end %>
+      </p>
+      <% if check[:oversized].any? %>
+        <p class="mt-1">
+          Files over the <%= number_to_human_size(check[:max_file_bytes]) %> per-file limit:
+          <%= check[:oversized].first(3).map { |o| "#{o[:path]} (#{number_to_human_size(o[:size])})" }.join(", ") %>.
+        </p>
+      <% end %>
+    </div>
+  <% end %>
   <div data-static-site-sync-form-target="credentials" class="space-y-4 <%= 'hidden' if config.protocol_zip? %>">
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="sm:col-span-2">

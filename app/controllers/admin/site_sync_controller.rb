@@ -98,6 +98,7 @@ class Admin::SiteSyncController < Admin::BaseController
       manifest = StaticSiteSync::PushManifest.new
       @static_site_sync_manifest = manifest
       @static_site_sync_diff = manifest.diff if @static_site_sync_config.configured?
+      @static_site_size_check = compute_static_site_size_check
     end
   end
 
@@ -820,5 +821,31 @@ class Admin::SiteSyncController < Admin::BaseController
         title: static_pending ? "Push changed static files to your host" : "Static site is up to date"
       }
     end
+  end
+
+  def compute_static_site_size_check
+    root = Pathname.new(RoeSitePaths::STATIC_SITE_PATH)
+    return nil unless root.exist?
+
+    max_file_bytes = 100 * 1024 * 1024
+    default_quota  = 5 * 1024 * 1024 * 1024
+    total_bytes    = 0
+    oversized      = []
+
+    Dir.glob(root.join("**", "*")).each do |f|
+      next unless File.file?(f)
+      size = File.size(f)
+      total_bytes += size
+      oversized << { path: Pathname.new(f).relative_path_from(root).to_s, size: size } if size > max_file_bytes
+    end
+
+    {
+      total_bytes: total_bytes,
+      quota_bytes: default_quota,
+      max_file_bytes: max_file_bytes,
+      oversized: oversized,
+      over_quota: total_bytes > default_quota,
+      near_quota: total_bytes >= (default_quota * 0.85)
+    }
   end
 end
