@@ -228,7 +228,7 @@ class ContentLayoutRenderingTest < ActionDispatch::IntegrationTest
     assert_equal "music-page", ContentLayout.for(page).name
     get "/#{page.url_name}"
     assert_select "h1.release-page-title", "Summer EP"
-    assert_select ".release-subscribe a.feed-link[href=?]", "/music/summer-ep.xml"
+    assert_select ".feed-links a.feed-link[href=?]", "/music/summer-ep.xml"
     assert_select ".content", /About the record/
   end
 
