@@ -55,6 +55,39 @@ class Sidebar
       p.present? && File.exist?(p)
     end
 
+    def read_named(name)
+      p = named_path(name)
+      return nil unless p && File.exist?(p)
+
+      File.read(p)
+    end
+
+    def write_named(name, content)
+      p = named_path(name)
+      return false unless p && File.exist?(p)
+
+      File.write(p, content)
+      true
+    end
+
+    def rename_named(old_name, new_name)
+      old_p = named_path(old_name)
+      new_p = named_path(new_name)
+      return :invalid unless old_p && new_p && File.exist?(old_p)
+      return :exists if File.exist?(new_p)
+
+      File.rename(old_p, new_p)
+      :ok
+    end
+
+    def delete_named(name)
+      p = named_path(name)
+      return false unless p && File.exist?(p)
+
+      File.delete(p)
+      true
+    end
+
     def path_for(name = nil)
       return named_path(name) if name.present? && named_exist?(name)
 

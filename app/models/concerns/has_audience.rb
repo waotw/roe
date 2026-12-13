@@ -57,7 +57,7 @@ module HasAudience
   end
 
   def premium?
-    RESTRICTED_AUDIENCES.include?(audience)
+    audience == "paid" || audience == "lifetime"
   end
 
   def lifetime_only?

@@ -55,6 +55,10 @@ module FileVersions
   # Rewrite url(/media/...), url(/system/...), and url(/theme/...) inside CSS
   # to carry ?v=<version> so fonts and background images cache for a year on
   # live. Leaves data:, external, relative, and already-versioned URLs untouched.
+  def read_versioned_css(file_path)
+    version_css_urls(File.read(file_path))
+  end
+
   def version_css_urls(css)
     css.to_s.gsub(CSS_URL_RE) do |match|
       quote = Regexp.last_match(1)

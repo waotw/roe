@@ -113,8 +113,8 @@ class Admin::LayoutsController < Admin::BaseController
 
   def edit_named_sidebar
     name = params[:name].to_s.strip.downcase
-    path = Sidebar.named_path(name)
-    unless path && File.exist?(path)
+    content = Sidebar.read_named(name)
+    unless content
       flash[:alert] = "Sidebar not found"
       return redirect_to admin_layouts_path
     end
@@ -123,34 +123,30 @@ class Admin::LayoutsController < Admin::BaseController
     @file_key = "sidebar-#{name}"
     @named_sidebar_name = name
     @form_url = admin_named_sidebar_path(name: name)
-    @content = File.read(path)
+    @content = content
     render :edit
   end
 
   def update_named_sidebar
     name = params[:name].to_s.strip.downcase
-    path = Sidebar.named_path(name)
-    unless path && File.exist?(path)
+    unless Sidebar.write_named(name, params[:content].gsub(/\r\n/, "\n"))
       flash[:alert] = "Sidebar not found"
       return redirect_to admin_layouts_path
     end
 
-    File.write(path, params[:content].gsub(/\r\n/, "\n"))
-
     new_name = params[:sidebar_name].to_s.strip.downcase
     if new_name.present? && new_name != name
-      new_path = Sidebar.named_path(new_name)
-      if new_path.nil?
+      case Sidebar.rename_named(name, new_name)
+      when :invalid
         flash[:alert] = "Saved content, but sidebar name can only use letters, numbers, hyphens, and underscores."
         return redirect_to admin_edit_named_sidebar_path(name: name)
-      elsif File.exist?(new_path)
+      when :exists
         flash[:alert] = "Saved content, but sidebar-#{new_name}.md already exists."
         return redirect_to admin_edit_named_sidebar_path(name: name)
+      when :ok
+        name = new_name
+        flash[:notice] = "Renamed to sidebar-#{name}.md and saved"
       end
-
-      File.rename(path, new_path)
-      name = new_name
-      flash[:notice] = "Renamed to sidebar-#{name}.md and saved"
     else
       flash[:notice] = "Sidebar (#{name}) updated"
     end
@@ -161,9 +157,7 @@ class Admin::LayoutsController < Admin::BaseController
 
   def destroy_named_sidebar
     name = params[:name].to_s.strip.downcase
-    path = Sidebar.named_path(name)
-    if path && File.exist?(path)
-      File.delete(path)
+    if Sidebar.delete_named(name)
       flash[:notice] = "Deleted sidebar-#{name}.md"
       flash[:trigger_refresh] = true
     else

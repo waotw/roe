@@ -73,7 +73,7 @@ class SubscribeLinksTest < ActionDispatch::IntegrationTest
     show_with_links
     get "/posts/sl-ep"
 
-    rss = subscribe_block[/<a[^>]*the-show\.xml[^>]*>/m]
+    rss = response.body[/<a[^>]*the-show\.xml[^>]*>/m]
     assert_match(/data-copy-on-mobile/, rss)
     assert_match(/href="\/podcast\/the-show\.xml"/, rss,
       "and stays a real link, which is what desktop and no-JS both get")
@@ -90,17 +90,24 @@ class SubscribeLinksTest < ActionDispatch::IntegrationTest
 
   test "a paid member gets one-tap add buttons, iOS only" do
     show_with_links(audience: "paid")
+    page = Page.create!(
+      file_path: File.join(RoeSitePaths::SITE_PATH, "pages", "sl-show.md"),
+      content: "Show page.",
+      metadata: { "title" => "The Show", "url_name" => "sl-show", "status" => "published", "podcast" => "the-show" }
+    )
     m = Member.create!(email: "sl@example.com", name: "SL", tier: :paid, status: :active)
     get "/signin/#{m.generate_sign_in_token}"
-    get "/posts/sl-ep"
+    get "/sl-show"
 
-    assert_match(/href="podcast:\/\/[^"]*private\.xml[^"]*token=/, subscribe_block)
-    assert_match(/href="overcast:\/\/x-callback-url\/add\?url=/, subscribe_block)
+    assert_match(/href="podcast:\/\/[^"]*private\.xml[^"]*token=/, response.body)
+    assert_match(/href="overcast:\/\/x-callback-url\/add\?url=/, response.body)
 
-    apple_add = subscribe_block[/<a[^>]*href="podcast:\/\/[^>]*>/m]
+    apple_add = response.body[/<a[^>]*href="podcast:\/\/[^>]*>/m]
     assert_match(/data-platforms="ios"/, apple_add)
     assert_match(/hidden/, apple_add,
       "hidden until the controller confirms iOS — a scheme with no handler does nothing")
+  ensure
+    page&.destroy
   end
 
   # A deep link that silently does nothing is worse than no button, so copy
@@ -111,14 +118,14 @@ class SubscribeLinksTest < ActionDispatch::IntegrationTest
     get "/signin/#{m.generate_sign_in_token}"
     get "/posts/sl-ep"
 
-    assert_match(/data-copy-on-mobile/, subscribe_block)
+    assert_match(/data-copy-on-mobile/, response.body)
   end
 
   test "a signed-out visitor gets no private links at all" do
     show_with_links(audience: "paid")
     get "/posts/sl-ep"
 
-    assert_no_match(/podcast:\/\//, subscribe_block)
-    assert_no_match(/overcast:\/\/x-callback-url/, subscribe_block)
+    assert_no_match(/podcast:\/\//, response.body)
+    assert_no_match(/overcast:\/\/x-callback-url/, response.body)
   end
 end

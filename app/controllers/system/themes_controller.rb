@@ -37,7 +37,7 @@ class System::ThemesController < ApplicationController
     return if file_fresh?(file_path)
 
     if format == "css" && FileValidators.year_cache
-      render plain: FileVersions.version_css_urls(File.read(file_path)), content_type: content_type
+      render plain: FileVersions.read_versioned_css(file_path), content_type: content_type
     else
       send_file file_path, type: content_type, disposition: "inline"
     end

@@ -38,12 +38,12 @@ class QuickBugFixesTest < ActiveSupport::TestCase
 
   test "SiteSync::Exchange.peer_url returns nil on fresh install with no deploy_target or prior ledger" do
     orig_env = Rails.env
-    orig_deploy = SiteSync.method(:deploy_target)
+    orig_deploy = SiteSync.method(:deploy_configured?)
     orig_recorded = SiteSync::Ledger.method(:recorded)
     orig_sync = SyncConfig.current.peer_url
 
     SyncConfig.current.update!(peer_url: nil)
-    SiteSync.define_singleton_method(:deploy_target) { nil }
+    SiteSync.define_singleton_method(:deploy_configured?) { false }
     SiteSync::Ledger.define_singleton_method(:recorded) { nil }
     Rails.stubs(:env).returns(ActiveSupport::StringInquirer.new("development"))
 
@@ -51,7 +51,7 @@ class QuickBugFixesTest < ActiveSupport::TestCase
     assert_not SiteSync::Exchange.can_call_peer?
   ensure
     SyncConfig.current.update!(peer_url: orig_sync) if defined?(orig_sync)
-    SiteSync.define_singleton_method(:deploy_target, orig_deploy) if orig_deploy
+    SiteSync.define_singleton_method(:deploy_configured?, orig_deploy) if orig_deploy
     SiteSync::Ledger.define_singleton_method(:recorded, orig_recorded) if orig_recorded
     Rails.unstub(:env)
   end
