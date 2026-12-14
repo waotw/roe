@@ -28,13 +28,13 @@ module EditorSave
   # submitted       — the metadata hash as the editor sent it, before Roe
   #                   tidied it
   # status_before   — the record's status before the save
-  def finish_editor_save(record:, resource_type:, edit_path:, file_path:, submitted:, status_before:)
+  def finish_editor_save(record:, resource_type:, edit_path:, file_path:, submitted:, status_before:, url_name_before: nil)
     respond_to do |format|
       format.html { redirect_to edit_path }
       format.json do
         saved_yaml = editor_metadata_yaml(file_path)
 
-        if editor_save_needs_reload?(record, status_before)
+        if editor_save_needs_reload?(record, status_before, url_name_before: url_name_before)
           render json: { saved: true, reload: true, url: edit_path }
         else
           changed = editor_metadata_hash(saved_yaml) != submitted
@@ -42,6 +42,7 @@ module EditorSave
             saved:         true,
             reload:        false,
             url_name:      record.url_name,
+            public_url:    record.public_url,
             metadata_html: (render_metadata_panel(saved_yaml, resource_type, record) if changed),
             issues_html:   render_editor_issues(resource_type, record)
           }
@@ -66,7 +67,7 @@ module EditorSave
                      locals: { resource_type.to_sym => record }, formats: [ :html ])
   end
 
-  def editor_save_needs_reload?(record, status_before)
+  def editor_save_needs_reload?(record, status_before, url_name_before: nil)
     flash[:notice].present? || flash[:warning].present? ||
       record.status.to_s != status_before.to_s
   end

@@ -4205,15 +4205,6 @@ module HasMarkdownExtensions
       HTML
     end
 
-    # Only show upgrade button if payments are enabled AND text is provided
-    upgrade_button = if upgrade_button_text.present? && payments_enabled
-      <<~HTML
-        <button type="submit" formaction="/signup_and_checkout" class="btn-primary">#{upgrade_button_text}</button>
-      HTML
-    else
-      ""
-    end
-
     # Check if there's a member with errors (from failed submission)
     # Access member from render context if available
     member = @render_context&.dig(:member)
@@ -4247,17 +4238,34 @@ module HasMarkdownExtensions
       ""
     end
 
-    # Paid only: one button, and the whole form goes to checkout, so there's
-    # no free path in it at all. Labelled with the upgrade text if the block
-    # has one, else its button text.
-    form_action = "/signup"
-    buttons = <<~HTML
-      <button type="submit" class="btn-outline">#{button_text}</button>
-      #{upgrade_button}
-    HTML
+    # Paid only: no free button, whole form goes to /signup_and_checkout.
+    # When multiple plans (monthly/annual/lifetime) are configured, render one
+    # button per plan so new members can pick their tier right on sign-up.
+    # Single-plan sites keep the exact single-button markup.
+    plans = payments_enabled ? StripeConfig.current.available_plans : []
+
     if paid_only
       form_action = "/signup_and_checkout"
-      buttons = %(<button type="submit" class="btn-primary">#{upgrade_button_text.presence || button_text}</button>\n)
+      buttons = if plans.size > 1
+        %(<div class="signup-plan-buttons">\n#{checkout_plan_buttons_html(upgrade_button_text.presence || button_text)}\n</div>\n)
+      else
+        %(<button type="submit" class="btn-primary">#{upgrade_button_text.presence || button_text}</button>\n)
+      end
+    else
+      form_action = "/signup"
+      upgrade_buttons = if upgrade_button_text.present? && payments_enabled
+        if plans.size > 1
+          checkout_plan_buttons_html(upgrade_button_text, formaction: "/signup_and_checkout")
+        else
+          %(<button type="submit" formaction="/signup_and_checkout" class="btn-primary">#{upgrade_button_text}</button>)
+        end
+      else
+        ""
+      end
+      buttons = <<~HTML
+        <button type="submit" class="btn-outline">#{button_text}</button>
+        #{upgrade_buttons}
+      HTML
     end
 
     # data-turbo="false" on the form: the upgrade button uses
@@ -4409,9 +4417,10 @@ module HasMarkdownExtensions
     HTML
   end
 
-  def checkout_plan_buttons_html(default_text)
+  def checkout_plan_buttons_html(default_text, formaction: nil)
     plans = StripeConfig.current.available_plans
-    return %(<button type="submit" class="btn-primary">#{default_text}</button>) if plans.size <= 1
+    action_attr = formaction.present? ? %( formaction="#{formaction}") : ""
+    return %(<button type="submit"#{action_attr} class="btn-primary">#{default_text}</button>) if plans.size <= 1
 
     payments = SiteConfig.feature("members", "payments") || {}
     plans.map do |plan|
@@ -4420,10 +4429,10 @@ module HasMarkdownExtensions
       when "annual"   then "Annual ($#{payments['annual_price']}/yr)"
       when "lifetime" then "Lifetime ($#{payments['price']})"
       end
-      %(<button type="submit" name="plan" value="#{plan}" class="btn-primary">#{CGI.escape_html(label)}</button>)
+      %(<button type="submit"#{action_attr} name="plan" value="#{plan}" class="btn-primary">#{CGI.escape_html(label)}</button>)
     end.join("\n          ")
   rescue StandardError
-    %(<button type="submit" class="btn-primary">#{default_text}</button>)
+    %(<button type="submit"#{action_attr} class="btn-primary">#{default_text}</button>)
   end
 
   def form_authenticity_token

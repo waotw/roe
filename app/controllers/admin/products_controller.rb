@@ -140,6 +140,7 @@ class Admin::ProductsController < Admin::BaseController
     # Capture pre-save state to detect a publishing transition for flash text.
     was_published = @product.status == "published"
     status_before = @product.status
+    url_name_before = @product.url_name
     old_address = rename_redirect_source(@product)
     link_source = internal_link_source(@product)
 
@@ -154,7 +155,8 @@ class Admin::ProductsController < Admin::BaseController
     add_rename_redirect(Product, old_address, metadata, @product.file_path)
     update_internal_links(link_source, @product, own_file: File.join(RoeSitePaths::SITE_PATH, @product.file_path))
     finish_editor_save(record: @product, resource_type: "product", edit_path: edit_admin_product_path(@product),
-                       file_path: File.join(RoeSitePaths::SITE_PATH, @product.file_path), submitted: submitted, status_before: status_before)
+                       file_path: File.join(RoeSitePaths::SITE_PATH, @product.file_path), submitted: submitted,
+                       status_before: status_before, url_name_before: url_name_before)
   end
 
   def show

@@ -358,6 +358,7 @@ class Admin::PostsController < Admin::BaseController
     # Capture pre-save publish state (newsletter transition detection below).
     was_published = @post.published?
     status_before = @post.status
+    url_name_before = @post.url_name
     old_address = rename_redirect_source(@post)
     link_source = internal_link_source(@post)
 
@@ -387,7 +388,8 @@ class Admin::PostsController < Admin::BaseController
     update_internal_links(link_source, @post, own_file: @post.file_path)
 
     finish_editor_save(record: @post, resource_type: "post", edit_path: edit_admin_post_path(@post),
-                       file_path: @post.file_path, submitted: submitted, status_before: status_before)
+                       file_path: @post.file_path, submitted: submitted, status_before: status_before,
+                       url_name_before: url_name_before)
   end
 
   # Copy a post's file verbatim into a numbered sibling — same directory, an
