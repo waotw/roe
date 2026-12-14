@@ -91,31 +91,52 @@ module Members
         # Create Stripe checkout session
         stripe_config = StripeConfig.current
 
-        unless stripe_config.connected? && stripe_config.current_price_id.present?
+        unless stripe_config.connected? && stripe_config.any_price_configured?
           redirect_to root_path, alert: "There was an issue with the upgrade system. Please contact the site owner."
           return
         end
+
+        selected_plan = resolve_signup_plan(params[:plan], stripe_config)
+        price_id = stripe_config.price_id_for_plan(selected_plan)
+        unless price_id.present?
+          redirect_to root_path, alert: "That membership plan isn't available right now."
+          return
+        end
+
+        recurring = selected_plan.in?(Member::RECURRING_PLANS)
 
         # Paid only lands on the processing page, which waits for the payment
         # to be confirmed and then signs the member in.
         success_url = paid_only ? checkout_payment_processing_url : checkout_success_url
 
+        session_params = {
+          customer_email: @member.email,
+          line_items: [ {
+            price: price_id,
+            quantity: 1
+          } ],
+          mode: recurring ? "subscription" : "payment",
+          allow_promotion_codes: true,
+          success_url: success_url + "?session_id={CHECKOUT_SESSION_ID}",
+          cancel_url: checkout_cancel_url,
+          metadata: {
+            member_id: @member.id,
+            member_email: @member.email,
+            plan: selected_plan
+          }
+        }
+        if recurring
+          session_params[:subscription_data] = {
+            metadata: {
+              member_id: @member.id,
+              plan: selected_plan
+            }
+          }
+        end
+
         begin
           checkout_session = Stripe::Checkout::Session.create(
-            {
-              customer_email: @member.email,
-              line_items: [ {
-                price: stripe_config.current_price_id,
-                quantity: 1
-              } ],
-              mode: "payment",
-              success_url: success_url + "?session_id={CHECKOUT_SESSION_ID}",
-              cancel_url: checkout_cancel_url,
-              metadata: {
-                member_id: @member.id,
-                member_email: @member.email
-              }
-            },
+            session_params,
             StripeConfig.request_options
           )
 
@@ -137,6 +158,13 @@ module Members
       # has_secure_password ignores a blank password, so email-mode signups that
       # never send the field are unaffected.
       params.require(:member).permit(:email, :name, :password)
+    end
+
+    def resolve_signup_plan(raw_plan, stripe_config)
+      requested = raw_plan.to_s.strip.downcase
+      return requested if requested.in?(Member::PAID_PLANS)
+
+      stripe_config.current_lifetime_price_id.present? ? "lifetime" : stripe_config.available_plans.first
     end
 
     # Someone who closed the Stripe page and tries again has a pending account
