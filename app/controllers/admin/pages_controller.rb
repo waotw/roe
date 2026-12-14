@@ -178,6 +178,7 @@ class Admin::PagesController < Admin::BaseController
     # Capture pre-save state to detect a publishing transition for flash text.
     was_published = @page.published?
     status_before = @page.status
+    url_name_before = @page.url_name
     old_address = rename_redirect_source(@page)
     link_source = internal_link_source(@page)
 
@@ -193,7 +194,8 @@ class Admin::PagesController < Admin::BaseController
     update_internal_links(link_source, @page, own_file: @page.file_path)
 
     finish_editor_save(record: @page, resource_type: "page", edit_path: edit_admin_page_path(@page),
-                       file_path: @page.file_path, submitted: submitted, status_before: status_before)
+                       file_path: @page.file_path, submitted: submitted, status_before: status_before,
+                       url_name_before: url_name_before)
   end
 
   # Copy a page's file into a numbered sibling — "-N" on the filename, " N" on
