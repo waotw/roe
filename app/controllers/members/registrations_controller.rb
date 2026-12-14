@@ -162,7 +162,7 @@ module Members
 
     def resolve_signup_plan(raw_plan, stripe_config)
       requested = raw_plan.to_s.strip.downcase
-      return requested if requested.in?(Member::PAID_PLANS)
+      return requested if requested.in?(%w[monthly annual lifetime])
 
       stripe_config.current_lifetime_price_id.present? ? "lifetime" : stripe_config.available_plans.first
     end

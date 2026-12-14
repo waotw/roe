@@ -138,6 +138,13 @@ function succeeded(controller, reply, sentContent, sentMetadata) {
   if (typeof reply.url_name === "string") {
     controller.originalUrlNameValue = reply.url_name;
   }
+  if (typeof reply.public_url === "string" && reply.public_url !== "") {
+    controller.element
+      .querySelectorAll("a[data-editor-view-link]")
+      .forEach((a) => {
+        a.setAttribute("href", reply.public_url);
+      });
+  }
   controller._redirectDecisionMade = false;
   if (controller.hasRedirectFromFieldTarget) {
     controller.redirectFromFieldTarget.value = "";

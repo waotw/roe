@@ -42,6 +42,7 @@ module EditorSave
             saved:         true,
             reload:        false,
             url_name:      record.url_name,
+            public_url:    record.public_url,
             metadata_html: (render_metadata_panel(saved_yaml, resource_type, record) if changed),
             issues_html:   render_editor_issues(resource_type, record)
           }
@@ -68,8 +69,7 @@ module EditorSave
 
   def editor_save_needs_reload?(record, status_before, url_name_before: nil)
     flash[:notice].present? || flash[:warning].present? ||
-      record.status.to_s != status_before.to_s ||
-      (url_name_before.present? && record.url_name.to_s != url_name_before.to_s)
+      record.status.to_s != status_before.to_s
   end
 
   # Read back exactly as the edit action does, so the panel matches a page load.
