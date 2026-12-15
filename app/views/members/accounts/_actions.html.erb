@@ -19,11 +19,12 @@
           data: { turbo: false } %>
     <% else %>
       <% payments_cfg = SiteConfig.feature("members", "payments") || {} %>
+      <% symbol = StripeConfig.current.currency_symbol %>
       <% plans.each do |plan_key| %>
         <% label = case plan_key
-           when "monthly"  then "Monthly ($#{payments_cfg['monthly_price']}/mo)"
-           when "annual"   then "Annual ($#{payments_cfg['annual_price']}/yr)"
-           when "lifetime" then "Lifetime ($#{payments_cfg['price']})"
+           when "monthly"  then "Monthly (#{symbol}#{payments_cfg['monthly_price']}/mo)"
+           when "annual"   then "Annual (#{symbol}#{payments_cfg['annual_price']}/yr)"
+           when "lifetime" then "Lifetime (#{symbol}#{payments_cfg['price']})"
            end %>
         <%= button_to label, create_checkout_path,
             params: { plan: plan_key },

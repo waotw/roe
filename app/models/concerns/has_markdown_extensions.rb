@@ -4418,16 +4418,18 @@ module HasMarkdownExtensions
   end
 
   def checkout_plan_buttons_html(default_text, formaction: nil)
-    plans = StripeConfig.current.available_plans
+    stripe = StripeConfig.current
+    plans = stripe.available_plans
     action_attr = formaction.present? ? %( formaction="#{formaction}") : ""
     return %(<button type="submit"#{action_attr} class="btn-primary">#{default_text}</button>) if plans.size <= 1
 
     payments = SiteConfig.feature("members", "payments") || {}
+    symbol = stripe.currency_symbol
     plans.map do |plan|
       label = case plan
-      when "monthly"  then "Monthly ($#{payments['monthly_price']}/mo)"
-      when "annual"   then "Annual ($#{payments['annual_price']}/yr)"
-      when "lifetime" then "Lifetime ($#{payments['price']})"
+      when "monthly"  then "Monthly (#{symbol}#{payments['monthly_price']}/mo)"
+      when "annual"   then "Annual (#{symbol}#{payments['annual_price']}/yr)"
+      when "lifetime" then "Lifetime (#{symbol}#{payments['price']})"
       end
       %(<button type="submit"#{action_attr} name="plan" value="#{plan}" class="btn-primary">#{CGI.escape_html(label)}</button>)
     end.join("\n          ")

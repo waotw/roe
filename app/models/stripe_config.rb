@@ -270,10 +270,29 @@ class StripeConfig < ApplicationRecord
     nil
   end
 
+  CURRENCY_SYMBOLS = {
+    "usd" => "$",
+    "eur" => "€",
+    "gbp" => "£",
+    "cad" => "CA$",
+    "aud" => "A$",
+    "nzd" => "NZ$",
+    "jpy" => "¥",
+    "chf" => "CHF ",
+    "sek" => "kr",
+    "nok" => "kr",
+    "dkk" => "kr"
+  }.freeze
+
   def default_currency
     return currency if currency.present?
     fetch_currency!
     currency.presence || "usd"
+  end
+
+  def currency_symbol
+    code = (currency.presence || "usd").downcase
+    CURRENCY_SYMBOLS[code] || "#{code.upcase} "
   end
 
   # ── Test config file ─────────────────────────────────────────────────────
