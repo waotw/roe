@@ -41,10 +41,10 @@ class StaticSiteSyncPushJob < ApplicationJob
     end
 
     update_step(:connecting)
-    pusher = StaticSiteSync::Pusher.for(config: @config, progress_proc: progress_proc)
+    @pusher = StaticSiteSync::Pusher.for(config: @config, progress_proc: progress_proc)
 
     update_step(:uploading)
-    result = pusher.push!(diff)
+    result = @pusher.push!(diff)
 
     update_step(:recording_manifest)
     @manifest.record_partial_push!(
@@ -57,11 +57,25 @@ class StaticSiteSyncPushJob < ApplicationJob
 
     write_completed(uploaded: result[:uploaded].size, deleted: result[:deleted].size)
   rescue => e
+    record_partial_progress_on_failure
     Rails.logger.error "[StaticSiteSyncPushJob] failed: #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
     write_failed(e)
   end
 
   private
+
+  def record_partial_progress_on_failure
+    return unless @pusher && @manifest
+
+    uploaded = Array(@pusher.completed_uploads)
+    deleted  = Array(@pusher.completed_deletes)
+    return if uploaded.empty? && deleted.empty?
+
+    @manifest.record_partial_push!(uploaded_paths: uploaded, deleted_paths: deleted)
+    Rails.logger.info "[StaticSiteSyncPushJob] recorded partial progress (#{uploaded.size} uploaded, #{deleted.size} deleted) so retry will resume"
+  rescue => manifest_err
+    Rails.logger.warn "[StaticSiteSyncPushJob] could not record partial progress: #{manifest_err.message}"
+  end
 
   def update_step(step)
     @last_step = step

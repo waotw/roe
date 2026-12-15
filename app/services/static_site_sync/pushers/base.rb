@@ -11,10 +11,14 @@ require "pathname"
 module StaticSiteSync
   module Pushers
     class Base
+      attr_reader :completed_uploads, :completed_deletes
+
       def initialize(config:, root: RoeSitePaths::STATIC_SITE_PATH, progress_proc: nil)
-        @config        = config
-        @root          = Pathname.new(root)
-        @progress_proc = progress_proc
+        @config            = config
+        @root              = Pathname.new(root)
+        @progress_proc     = progress_proc
+        @completed_uploads = []
+        @completed_deletes = []
       end
 
       # Subclass responsibilities:
@@ -40,26 +44,26 @@ module StaticSiteSync
       # the upload/delete loop identical across protocols — subclasses
       # only supply the actual transfer primitive.
       def walk(diff, upload:, delete:)
-        uploaded = []
-        deleted  = []
+        @completed_uploads = []
+        @completed_deletes = []
         total = diff.count
         done  = 0
 
         diff.upload_paths.each do |rel|
           upload.call(rel)
-          uploaded << rel
+          @completed_uploads << rel
           done += 1
           report(done, total)
         end
 
         diff.deleted.each do |rel|
           delete.call(rel)
-          deleted << rel
+          @completed_deletes << rel
           done += 1
           report(done, total)
         end
 
-        { uploaded: uploaded, deleted: deleted }
+        { uploaded: @completed_uploads, deleted: @completed_deletes }
       end
     end
   end

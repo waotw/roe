@@ -360,7 +360,10 @@ step_docs() {
     local source="$CURRENT/lib/site_templates/minimum/documentation/roe"
     local dest="$ROOT/site/documentation/roe"
     [ -d "$source" ] || { log "No bundled docs in this version."; return 0; }
-    mkdir -p "$dest"
+    # Roe's bundled docs are served directly from current/ via BundledDocumentation.
+    # Only mirror into site/documentation/roe if that directory already exists on
+    # an older install so we don't leave stale copies behind or re-create it.
+    [ -d "$dest" ] || { log "Bundled docs served from current/ (nothing to copy into site/)."; return 0; }
     local output updated deleted
     output="$(rsync -aci --delete "$source/" "$dest/" 2>&1)" ||
         { fail "Couldn't update Roe's docs: $output"; return 1; }

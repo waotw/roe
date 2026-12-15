@@ -209,8 +209,17 @@ class CollectionQuery
     when %r{^documentation/}
       dir = source.sub("documentation/", "")
       collection = Documentation.public_documentation.in_directory(dir)
-      collection = apply_tag_filters(collection, tags) if tags
-      collection
+      if collection.none? && BundledDocumentation.available?(dir)
+        docs = BundledDocumentation.all(dir)
+        if tags.present?
+          wanted = Array(tags).flat_map { |t| t.to_s.split(",") }.map { |t| t.strip.downcase }.reject(&:blank?)
+          docs = docs.select { |d| (d.tags.map { |t| t.to_s.strip.downcase } & wanted).any? } if wanted.any?
+        end
+        docs
+      else
+        collection = apply_tag_filters(collection, tags) if tags
+        collection
+      end
     when "products"
       collection = Product.published
       collection = apply_category_filter(collection, category) if category

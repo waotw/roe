@@ -38,6 +38,24 @@ class BundledDocumentation
 
     def available?(scope) = index(scope).any?
 
+    # All published unsaved Documentation objects for `scope` ("roe"), sorted by
+    # filename. Used by CollectionQuery when site/documentation/roe/ isn't present
+    # so /documentation/roe renders straight from current/.
+    def all(scope)
+      dir = safe_scope_dir(scope)
+      return [] unless dir
+
+      Dir.glob(dir.join("*.md")).sort.filter_map do |path|
+        parsed = FrontMatterParser::Parser.parse_file(path)
+        front = parsed.front_matter
+        next unless front["status"].to_s == "published"
+
+        Documentation.new(file_path: path.to_s, content: parsed.content, metadata: front)
+      rescue StandardError
+        nil
+      end
+    end
+
     private
 
     # url_name → path, built once. url_name comes from the front matter, so

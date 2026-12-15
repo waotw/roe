@@ -55,6 +55,11 @@ module SiteTemplates
       @skip        = Array(skip).map(&:to_s)
     end
 
+    # Roe's own bundled docs live in current/lib/site_templates/minimum/documentation/roe/
+    # and are served directly from current/ via BundledDocumentation — never copied
+    # into site/documentation/roe/ on fresh installs.
+    BUNDLED_ONLY_PREFIXES = [ "documentation/roe/" ].freeze
+
     def install
       unless @folder_path.directory?
         raise ArgumentError, "Site template folder not found: #{@folder_path}"
@@ -66,6 +71,11 @@ module SiteTemplates
       template_files.each do |source|
         target          = target_path_for(source)
         relative_target = target.relative_path_from(@destination).to_s
+
+        if BUNDLED_ONLY_PREFIXES.any? { |prefix| relative_target.start_with?(prefix) }
+          skipped << target.to_s
+          next
+        end
 
         if target.exist? || @skip.include?(relative_target)
           skipped << target.to_s

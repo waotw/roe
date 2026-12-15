@@ -160,7 +160,9 @@ module Api
       # sync_* loops. Safe to call repeatedly.
       def reconcile_content
         Rails.logger.info "[Api::SiteSync::ExchangeController] reconcile_content called from peer"
+        payments_before = current_payments_snapshot
         ContentSync.sync_all
+        sync_stripe_prices_after_reconcile(payments_before)
         render json: { ok: true }
       rescue => e
         Rails.logger.error "[Api::SiteSync::ExchangeController] reconcile_content FAILED: #{e.class} #{e.message}\n#{e.backtrace.first(5).join("\n")}"
@@ -315,6 +317,39 @@ module Api
         JSON.parse(value)
       rescue JSON::ParserError
         default
+      end
+
+      def current_payments_snapshot
+        payments = ::SiteConfig.feature("members", "payments")
+        return {} unless payments.is_a?(Hash)
+
+        payments.slice("enabled", "price", "monthly_price", "annual_price")
+      rescue StandardError
+        {}
+      end
+
+      # When members.yml changes on local and arrives via Site Sync, keep the
+      # live server's Stripe Prices & Customer Portal in sync automatically so
+      # the site owner never has to click Save on live Settings → Members.
+      def sync_stripe_prices_after_reconcile(payments_before)
+        stripe = ::StripeConfig.current
+        return unless stripe.connected?
+
+        payments_after = current_payments_snapshot
+        enabled = ActiveModel::Type::Boolean.new.cast(payments_after["enabled"])
+        return unless enabled
+
+        missing_price =
+          (payments_after["price"].present? && stripe.current_lifetime_price_id.blank?) ||
+          (payments_after["monthly_price"].present? && stripe.current_monthly_price_id.blank?) ||
+          (payments_after["annual_price"].present? && stripe.current_annual_price_id.blank?)
+
+        return unless payments_after != payments_before || missing_price
+
+        full_payments = ::SiteConfig.feature("members", "payments")
+        ::StripeProductManager.new.sync_from_config(full_payments)
+      rescue StandardError => e
+        Rails.logger.warn "[Api::SiteSync::ExchangeController] Stripe price sync after reconcile failed: #{e.class} #{e.message}"
       end
     end
   end
