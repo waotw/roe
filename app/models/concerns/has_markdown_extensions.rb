@@ -3814,6 +3814,9 @@ module HasMarkdownExtensions
     classes = [ "card", "card-aside" ]
     classes << "image-only" if image.present? && text.blank? && legacy_link_text.blank?
     classes << "aside-wrapper" if link
+    mobile = config[:mobile].to_s.strip.downcase
+    classes << "aside-mobile-show"   if mobile == "show"
+    classes << "aside-mobile-hidden" if mobile == "hidden"
 
     open = link ? %(<a href="#{link}" class="#{classes.join(' ')}">) : %(<div class="#{classes.join(' ')}">)
     close = link ? "</a>" : "</div>"

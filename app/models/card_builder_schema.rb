@@ -42,7 +42,10 @@ module CardBuilderSchema
       { key: "image", type: :text, label: "Image", pick: "images",
         hint: "Image URL/path to show in the aside." },
       { key: "link_url", type: :text, label: "Link URL",
-        hint: "Makes the whole aside a link — image and all. Put links inside the text instead if you only want part of it to be clickable." }
+        hint: "Makes the whole aside a link — image and all. Put links inside the text instead if you only want part of it to be clickable." },
+      { key: "mobile", type: :select, label: "Mobile",
+        options: %w[show hidden],
+        hint: "Override visibility on phones. By default, text asides show and image-only asides are hidden." }
     ],
 
     "post-link" => [
