@@ -27,12 +27,9 @@ export default class extends Controller {
     this.channel = new BroadcastChannel(`preview-${this.idValue}`);
     this.channel.onmessage = (event) => this.handleMessage(event);
 
-    // Theme previews apply CSS live: announce we're ready so the editor
-    // pushes the current (unsaved) CSS immediately, without waiting for the
-    // next keystroke. Harmless for content previews (editor ignores it).
-    if (this.idValue.startsWith("theme-")) {
-      this.channel.postMessage({ action: "preview-ready" });
-    }
+    // Announce we're ready so the editor (theme OR content) knows this preview
+    // tab is open and immediately pushes the current unsaved state.
+    this.channel.postMessage({ action: "preview-ready" });
 
     // Restore scroll position after a refresh-triggered reload.
     const savedScroll = sessionStorage.getItem("previewScrollPosition");
@@ -74,6 +71,11 @@ export default class extends Controller {
 
   handleMessage(event) {
     const data = event.data || {};
+
+    if (data.action === "ping") {
+      this.channel.postMessage({ action: "preview-ready" });
+      return;
+    }
 
     if (data.action === "render" && typeof data.html === "string") {
       this.render(data.html);

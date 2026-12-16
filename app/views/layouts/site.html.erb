@@ -562,8 +562,10 @@
 
     <%# Local-only live reload for signed-in admins. Hot-swaps theme CSS on disk
         changes without reloading; reloads the page when site JS or media change.
-        Markdown saves are already handled by the editor's live preview channel. %>
-    <% if Rails.env.development? && !Current.static_generation && respond_to?(:authenticated?) && authenticated? %>
+        Skipped in @preview_mode: preview tabs are driven by their own
+        BroadcastChannel (reloading a preview tab would GET the saved DB copy
+        and wipe unsaved editor changes). %>
+    <% if Rails.env.development? && !Current.static_generation && !@preview_mode && respond_to?(:authenticated?) && authenticated? %>
       <script nonce="<%= safe_csp_nonce %>">
         (function () {
           var lastCss = null;

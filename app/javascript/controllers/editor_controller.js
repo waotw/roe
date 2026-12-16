@@ -240,6 +240,16 @@ export default class extends Controller {
     // Setup broadcast channel for preview
     const previewId = `${this.resourceTypeValue}-${this.resourceIdValue}`;
     this.previewChannel = new BroadcastChannel(`preview-${previewId}`);
+    this.previewChannel.onmessage = (event) => {
+      if (event.data?.action === "preview-ready") {
+        this.previewOpened = true;
+        sessionStorage.setItem(this.previewStateKey, "1");
+        this.pushPreviewUpdate();
+      }
+    };
+    // Probe for an already-open preview tab (e.g. after reload or in another
+    // session) so live updates reconnect automatically.
+    this.previewChannel.postMessage({ action: "ping" });
 
     // Bind beforeunload handler
     this.beforeUnloadHandler = this.handleBeforeUnload.bind(this);
