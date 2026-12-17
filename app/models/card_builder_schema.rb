@@ -44,8 +44,8 @@ module CardBuilderSchema
       { key: "link_url", type: :text, label: "Link URL",
         hint: "Makes the whole aside a link — image and all. Put links inside the text instead if you only want part of it to be clickable." },
       { key: "mobile", type: :select, label: "Mobile",
-        options: %w[show hidden],
-        hint: "Override visibility on phones. By default, text asides show and image-only asides are hidden." }
+        options: %w[show no-image hidden],
+        hint: "Override visibility on phones. By default, text asides show and image-only asides are hidden. Use no-image to hide just the image." }
     ],
 
     "post-link" => [
