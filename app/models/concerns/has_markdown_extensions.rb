@@ -63,6 +63,11 @@ module HasMarkdownExtensions
     # is enough — no per-occurrence indexing needed.
     processed_content = processed_content.gsub("||", "PULLQUOTE_SPLIT_END")
 
+    # Process audience-gated ```block``` fences first so hidden blocks are
+    # stripped before any other processor runs, and visible blocks pass their
+    # Markdown body through the full pipeline.
+    processed_content = process_content_blocks(processed_content, preview: preview)
+
     # Process galleries, collections, cards, etc.
     processed_content = process_auto_galleries(processed_content)
     processed_content = process_galleries(processed_content, preview: preview)
@@ -354,8 +359,111 @@ module HasMarkdownExtensions
   # Roe's own blocks, written as ```name fences. They're left in place for
   # their processors further down, never shown as code. Shown as code with
   # four backticks, which is how the docs show an example of one.
-  ROE_BLOCK_FENCES = %w[collection card gallery form button search account].freeze
+  ROE_BLOCK_FENCES = %w[collection card gallery form button search account block].freeze
   ACCOUNT_SECTIONS = %w[details actions newsletter private_feeds security delete all].freeze
+  BLOCK_AUDIENCES  = %w[everyone guest free recurring paid lifetime].freeze
+
+  # Audience-gated Markdown block:
+  #
+  #   ```block
+  #   audience: lifetime
+  #   class: welcome-callout
+  #
+  #   ## Welcome to the Lifetime Vault
+  #   ...
+  #   ```
+  #
+  # Header lines (key: value) run until the first blank line; everything after
+  # is standard Roe Markdown. Supports comma-separated audiences:
+  #   everyone  — always visible
+  #   guest     — signed-out visitors
+  #   free      — signed-in free members
+  #   recurring — active monthly/annual patrons (excludes lifetime)
+  #   paid      — all active paid members (monthly, annual, and lifetime)
+  #   lifetime  — active lifetime members only
+  def process_content_blocks(text, preview: false)
+    text.gsub(/```block\r?\n(.*?)```/m) do
+      raw = Regexp.last_match(1)
+      headers, body = split_block_headers_and_body(raw)
+      audiences = parse_block_audiences(headers["audience"])
+
+      unless block_visible_to_viewer?(audiences, preview: preview)
+        next ""
+      end
+
+      classes = [ "roe-block" ]
+      if headers["class"].present?
+        safe_classes = headers["class"].to_s.split.select { |c| c.match?(/\A[a-zA-Z_-][a-zA-Z0-9_-]*\z/) }
+        classes.concat(safe_classes)
+      end
+
+      attrs = [ %(class="#{classes.join(' ')}") ]
+      attrs << %(data-audience="#{CGI.escape_html(audiences.join(','))}") if headers["audience"].present?
+
+      [
+        "",
+        "<div #{attrs.join(' ')} markdown=\"1\">",
+        "",
+        body.to_s.strip,
+        "",
+        "</div>",
+        ""
+      ].join("\n")
+    end
+  end
+
+  def split_block_headers_and_body(raw)
+    headers = {}
+    lines = raw.lines
+    idx = 0
+    while idx < lines.length
+      line = lines[idx]
+      break if line.strip.empty?
+
+      if line =~ /\A\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*\z/
+        headers[Regexp.last_match(1).downcase] = Regexp.last_match(2)
+        idx += 1
+      else
+        break
+      end
+    end
+    idx += 1 if idx < lines.length && lines[idx].strip.empty?
+    [ headers, lines[idx..].to_a.join ]
+  end
+
+  def parse_block_audiences(raw)
+    return [ "everyone" ] if raw.blank?
+
+    tokens = raw.to_s.split(",").map { |t| t.strip.downcase }.reject(&:blank?)
+    valid = tokens.select { |t| BLOCK_AUDIENCES.include?(t) }
+    valid.any? ? valid.uniq : [ "everyone" ]
+  end
+
+  def block_visible_to_viewer?(audiences, preview: false)
+    return true if audiences.include?("everyone")
+
+    # Static builds only ever render public/guest content.
+    if @rendering_static || Current.static_generation
+      return audiences.include?("guest")
+    end
+
+    # Signed-in admins see every block while previewing or reviewing pages.
+    if preview || Current.user.present? || Current.session&.user.present?
+      return true
+    end
+
+    member = @render_context&.dig(:current_member) || Current.member
+    if member.nil?
+      return audiences.include?("guest")
+    end
+
+    return true if audiences.include?("lifetime") && member.active_lifetime?
+    return true if audiences.include?("recurring") && member.active_paid? && !member.lifetime?
+    return true if audiences.include?("paid") && member.active_paid?
+    return true if audiences.include?("free") && !member.active_paid?
+
+    false
+  end
 
   def process_account_blocks(text, preview: false)
     text.gsub(/```account\r?\n(.*?)```/m) do
