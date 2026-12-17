@@ -24,6 +24,15 @@ export default class extends Controller {
     this.boundHashClick = (event) => this.handleHashClick(event);
     this.element.addEventListener("click", this.boundHashClick);
 
+    // Save scroll position before any full reload (e.g. clicking the Preview
+    // button again) so the tab stays where the writer was reading.
+    this.boundSaveScroll = () => {
+      try {
+        sessionStorage.setItem("previewScrollPosition", String(window.scrollY));
+      } catch (_e) {}
+    };
+    window.addEventListener("pagehide", this.boundSaveScroll);
+
     this.channel = new BroadcastChannel(`preview-${this.idValue}`);
     this.channel.onmessage = (event) => this.handleMessage(event);
 
@@ -34,7 +43,7 @@ export default class extends Controller {
     // Restore scroll position after a refresh-triggered reload.
     const savedScroll = sessionStorage.getItem("previewScrollPosition");
     if (savedScroll !== null) {
-      window.scrollTo(0, parseInt(savedScroll));
+      window.scrollTo(0, parseInt(savedScroll, 10));
       sessionStorage.removeItem("previewScrollPosition");
     }
   }
@@ -42,6 +51,9 @@ export default class extends Controller {
   disconnect() {
     if (this.boundHashClick) {
       this.element.removeEventListener("click", this.boundHashClick);
+    }
+    if (this.boundSaveScroll) {
+      window.removeEventListener("pagehide", this.boundSaveScroll);
     }
     if (this.channel) this.channel.close();
   }
@@ -113,29 +125,50 @@ export default class extends Controller {
   render(html) {
     const main = this.element;
 
-    // Locate the changed block (as an index path) before swapping the DOM.
+    // Diff against the previous *raw* server HTML (not the live DOM), because
+    // Stimulus controllers and site JS mutate attributes on the live DOM (e.g.
+    // footnote tooltips, audio players, subscribe links). Also strip per-request
+    // CSRF tokens before diffing so a form near the top of the page doesn't
+    // look "changed" on every keystroke and yank scroll back up.
     const staged = document.createElement("main");
     staged.innerHTML = html;
-    const path = this.firstChangedPath(main, staged);
+    this.stripVolatileTokens(staged);
+    const prevRaw = this.lastRawMain;
+    this.lastRawMain = staged;
+
+    const path = prevRaw ? this.firstChangedPath(prevRaw, staged) : null;
 
     const y = window.scrollY;
     main.innerHTML = html;
     window.scrollTo(0, y);
 
-    // Reveal the changed block only if it's off-screen; an in-view edit never
-    // causes a jump.
+    // Only auto-scroll on subsequent diffs when a specific changed block was
+    // found and is outside (or clipped to a sliver at the edge of) the preview
+    // window's own viewport.
+    if (!path || path.length === 0) return;
+
     let el = main;
     for (const idx of path) {
-      el = el.children[idx];
-      if (!el) break;
+      const next = el.children[idx];
+      if (!next) break;
+      el = next;
     }
     if (el && el !== main) {
       const rect = el.getBoundingClientRect();
-      const visible = rect.top < window.innerHeight && rect.bottom > 0;
-      if (!visible) {
+      const vh = window.innerHeight;
+      const edgeMargin = Math.min(48, Math.floor(vh * 0.1));
+      const inView =
+        rect.bottom > edgeMargin && rect.top < vh - edgeMargin;
+      if (!inView) {
         el.scrollIntoView({ behavior: "instant", block: "center" });
       }
     }
+  }
+
+  stripVolatileTokens(root) {
+    root
+      .querySelectorAll('input[name="authenticity_token"]')
+      .forEach((input) => input.setAttribute("value", ""));
   }
 
   // Descend in lock-step through matching children until the tree structure
@@ -149,13 +182,14 @@ export default class extends Controller {
       const ac = a.children;
       const bc = b.children;
       if (ac.length !== bc.length) {
-        // A block was added/removed: reveal the first divergent child.
+        // A block was added/removed: reveal the first divergent child (clamped
+        // to newEl's children so deleting the last block targets its neighbor).
         const n = Math.max(ac.length, bc.length);
         for (let i = 0; i < n; i++) {
           const av = ac[i] && ac[i].outerHTML;
           const bv = bc[i] && bc[i].outerHTML;
           if (av !== bv) {
-            path.push(i);
+            if (bc.length > 0) path.push(Math.min(i, bc.length - 1));
             break;
           }
         }
