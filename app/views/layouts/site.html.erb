@@ -189,7 +189,9 @@
         without it — zoom is CSS :target, the carousel is CSS scroll-snap. %>
     <script src="/javascript/gallery.js" nonce="<%= safe_csp_nonce %>" defer></script>
     <%# Public site search. %>
-    <script src="/javascript/search.js" nonce="<%= safe_csp_nonce %>" defer></script>
+    <% if SiteConfig.search_enabled? %>
+      <script src="/javascript/search.js" nonce="<%= safe_csp_nonce %>" defer></script>
+    <% end %>
     <%# Footnote backlinks return you to the mention you followed. Footnotes
         work without it — a multiply-referenced note renders a return link per
         mention, and single-reference notes need nothing. %>

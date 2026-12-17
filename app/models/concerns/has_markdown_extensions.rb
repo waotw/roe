@@ -1159,6 +1159,8 @@ module HasMarkdownExtensions
   #   tags: ruby, -news               (include / exclude)
   def process_search(markdown)
     replace_fenced_blocks(markdown, "search") do |config_text|
+      next "" unless SiteConfig.search_enabled?
+
       config = parse_collection_config(config_text)
       tokens = (config[:scope] || config[:source]).to_s.split(%r{[\s,/]+}).map(&:strip).reject(&:empty?)
       scope = {}
@@ -1173,7 +1175,7 @@ module HasMarkdownExtensions
 
   # Trigger for a collection with `search: true`; "" when not enabled.
   def collection_search_trigger(config)
-    return "" unless truthy_directive?(config[:search])
+    return "" unless SiteConfig.search_enabled? && truthy_directive?(config[:search])
 
     scope = {}
     base = (config[:source] || "posts").to_s.split("/").first

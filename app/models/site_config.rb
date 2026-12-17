@@ -187,6 +187,13 @@ class SiteConfig < ApplicationRecord
     nil
   end
 
+  # content.yml `search.enabled`: public site search (header icon, overlay,
+  # search-index.json). Unset reads as true so existing sites keep search on.
+  def self.search_enabled?
+    val = content("search.enabled")
+    val.nil? ? true : val.to_s.strip.downcase != "false"
+  end
+
   # editor.yml `word_count`: the live word count in the editor's tab strip.
   # Unset means on.
   def self.word_count?

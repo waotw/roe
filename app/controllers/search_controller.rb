@@ -11,10 +11,14 @@ class SearchController < ApplicationController
   skip_before_action :require_authentication
 
   def index
+    return head :not_found unless SiteConfig.search_enabled?
+
     render json: cached_index(:public)
   end
 
   def members
+    return head :not_found unless SiteConfig.search_enabled?
+
     unless can_access_premium?
       head :forbidden
       return

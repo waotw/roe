@@ -1,3 +1,4 @@
+<% return unless SiteConfig.search_enabled? %>
 <%# Public site search: a header icon that opens a top-anchored overlay.
     Works dynamic + static (fetches the prebuilt /search-index.json). The
     scope (a content directory and/or post types) auto-derives from the page

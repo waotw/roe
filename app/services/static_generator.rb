@@ -1284,6 +1284,12 @@ class StaticGenerator
   # Bake the public search index so client-side site search works with no
   # backend. Same JSON the dynamic /search-index.json endpoint serves.
   def generate_search_index
+    unless SiteConfig.search_enabled?
+      stale = @output_dir.join("search-index.json")
+      File.delete(stale) if stale.exist?
+      return
+    end
+
     puts "🔎 Generating search-index.json..."
     write_file("search-index.json", SearchIndexGenerator.build.to_json)
     puts "  ✓ search-index.json"

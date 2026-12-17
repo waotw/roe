@@ -372,6 +372,12 @@ class Admin::ConfigsController < Admin::BaseController
     search: {
       label: "Search",
       fields: {
+        "search.enabled" => {
+          type: :checkbox,
+          label: "Enable site search",
+          default: true,
+          hint: "Show the search button on your site and build the search index. Turn off for single-page sites or sites that don't need search."
+        },
         "search.all_pages" => {
           type: :checkbox,
           label: "Include all pages in search",
